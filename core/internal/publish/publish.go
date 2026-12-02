@@ -1,0 +1,457 @@
+// Package publish turns what was read (model.Data) into what is published:
+// life tables per launchpad, cohort and definition, the launch-to-listing
+// funnel, runners, causes of death, safety-check splits, sectors, buyers,
+// and one figure per published number with its sentence and sources.
+// It is pure: the same data and as_of give the same result.
+package publish
+
+import (
+	"fmt"
+	"sort"
+	"time"
+
+	"github.com/mide-clp/half-life/core/internal/figures"
+	"github.com/mide-clp/half-life/core/internal/lifetable"
+	"github.com/mide-clp/half-life/core/internal/model"
+	"github.com/mide-clp/half-life/core/internal/note"
+)
+
+// All is the launchpad id for every launchpad together.
+const All = "all"
+
+// HeadlineAge is the age the hanging figure is printed at.
+const HeadlineAge = "7d"
+
+// Week is one cohort: launches born Monday 00:00 UTC to the next Monday.
+type Week struct {
+	From time.Time `json:"from"`
+	To   time.Time `json:"to"` // the Sunday, for print; the week ends at From+7d
+	N    int       `json:"n"`
+}
+
+// Key is the week's id, its Monday.
+func (w Week) Key() string { return w.From.Format("2006-01-02") }
+
+// End is the instant the week ends.
+func (w Week) End() time.Time { return w.From.AddDate(0, 0, 7) }
+
+// Label is "30 Nov to 6 Dec".
+func (w Week) Label() string { return note.Short(w.From) + " to " + note.Short(w.To) }
+
+// Monday is the start of t's week.
+func Monday(t time.Time) time.Time {
+	t = t.UTC()
+	d := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+	off := (int(d.Weekday()) + 6) % 7
+	return d.AddDate(0, 0, -off)
+}
+
+// PadInfo is a launchpad as published.
+type PadInfo struct {
+	model.Pad
+	N            int      `json:"n"`
+	LineStyle    string   `json:"line_style"`
+	SampledShare *float64 `json:"sampled_share"`
+}
+
+// Cause is one cause of death with its count and share of deaths.
+type Cause struct {
+	Cause     string          `json:"cause"`
+	Label     string          `json:"label"`
+	Term      string          `json:"term"`
+	Count     int             `json:"count"`
+	Share     lifetable.Share `json:"share"`
+	ExampleTx string          `json:"example_tx"`
+	FigureID  string          `json:"figure_id"`
+}
+
+// Death is one launch's death at one floor.
+type Death struct {
+	Launch int64
+	Floor  string
+	Age    string
+	Cause  string
+	Tx     string
+}
+
+// CheckRow is one outcome of one safety check.
+type CheckRow struct {
+	Outcome    string          `json:"outcome"`
+	Label      string          `json:"label"`
+	N          int             `json:"n"`
+	Survival7d lifetable.Share `json:"survival_7d"`
+	FigureID   string          `json:"figure_id"`
+}
+
+// CheckSplit is one safety check and its outcomes.
+type CheckSplit struct {
+	CheckID  string        `json:"check_id"`
+	Label    string        `json:"label"`
+	Term     string        `json:"term"`
+	Rows     []CheckRow    `json:"rows"`
+	Sentence note.Sentence `json:"sentence"`
+}
+
+// SectorRow is one sector's launches and their survival.
+type SectorRow struct {
+	ID         string          `json:"id"`
+	Launches   int             `json:"launches"`
+	Survival7d lifetable.Share `json:"survival_7d"`
+	FigureID   string          `json:"figure_id"`
+}
+
+// Buyer is one wallet with enough early buys.
+type Buyer struct {
+	Wallet     string    `json:"wallet"`
+	EarlyBuys  int       `json:"early_buys"`
+	Known      int       `json:"known"`
+	Alive7d    int       `json:"alive_7d"`
+	Share      float64   `json:"share"`
+	Lo         float64   `json:"lo"`
+	Hi         float64   `json:"hi"`
+	Launchpads []string  `json:"launchpads"`
+	LastSeen   time.Time `json:"last_seen"`
+}
+
+// DayRow is one day of birth in the cohort grid.
+type DayRow struct {
+	Day   string    `json:"day"`
+	N     int       `json:"n"`
+	Cells []DayCell `json:"cells"`
+}
+
+// DayCell is one age of one day of birth.
+type DayCell struct {
+	Age      string   `json:"age"`
+	Survival *float64 `json:"survival"`
+	N        int      `json:"n"`
+	NotYet   bool     `json:"not_yet"`
+	Reason   string   `json:"reason,omitempty"`
+}
+
+// Result is everything published as of one time.
+type Result struct {
+	AsOf         time.Time
+	Kind         string // live, recorded, synthetic
+	Cohort       Week
+	Weeks        []Week
+	Pads         []PadInfo
+	Tables       map[string]lifetable.Table // TableKey(pad, def, week)
+	Funnels      map[string]lifetable.Funnel
+	Runners      map[string]lifetable.Share
+	Figures      map[string]figures.Figure
+	Causes       map[string][]Cause // pad|definition
+	Deaths       []Death
+	Checks       map[string][]CheckSplit // pad
+	Sectors      []SectorRow
+	NoSector     SectorRow
+	Buyers       []Buyer
+	BaseShare    *float64
+	Data         *model.Data
+	SampledShare *float64
+}
+
+// TableKey names one table.
+func TableKey(pad, def, week string) string { return pad + "|" + def + "|" + week }
+
+var lineStyles = []string{"solid", "dashed", "dotted", "dashdot", "longdash"}
+
+// Compute publishes data as of its AsOf.
+func Compute(d *model.Data, kind string) *Result {
+	asOf := d.AsOf
+	r := &Result{AsOf: asOf, Kind: kind, Tables: map[string]lifetable.Table{}, Funnels: map[string]lifetable.Funnel{},
+		Runners: map[string]lifetable.Share{}, Figures: map[string]figures.Figure{}, Causes: map[string][]Cause{},
+		Checks: map[string][]CheckSplit{}, Data: d}
+
+	// Weeks with launches, oldest first; the cohort is the last full week.
+	cur := Monday(asOf).AddDate(0, 0, -7)
+	byWeek := map[string][]lifetable.Launch{}
+	byPadWeek := map[string][]lifetable.Launch{}
+	for _, l := range d.Launches {
+		w := Monday(l.BornAt).Format("2006-01-02")
+		byWeek[w] = append(byWeek[w], l)
+		byPadWeek[l.Launchpad+"|"+w] = append(byPadWeek[l.Launchpad+"|"+w], l)
+	}
+	for k := range byWeek {
+		from, _ := time.Parse("2006-01-02", k)
+		if from.After(cur) {
+			continue // the week in progress is not a cohort yet
+		}
+		r.Weeks = append(r.Weeks, Week{From: from, To: from.AddDate(0, 0, 6), N: len(byWeek[k])})
+	}
+	sort.Slice(r.Weeks, func(i, j int) bool { return r.Weeks[i].From.Before(r.Weeks[j].From) })
+	r.Cohort = Week{From: cur, To: cur.AddDate(0, 0, 6), N: len(byWeek[cur.Format("2006-01-02")])}
+
+	// Launchpads, largest in the cohort first.
+	for _, p := range d.Pads {
+		pi := PadInfo{Pad: p, N: len(byPadWeek[p.ID+"|"+r.Cohort.Key()])}
+		if s, ok := d.SlotShare[p.ID]; ok {
+			s := s
+			pi.SampledShare = &s
+		}
+		r.Pads = append(r.Pads, pi)
+	}
+	sort.SliceStable(r.Pads, func(i, j int) bool {
+		if r.Pads[i].N != r.Pads[j].N {
+			return r.Pads[i].N > r.Pads[j].N
+		}
+		return r.Pads[i].ID < r.Pads[j].ID
+	})
+	for i := range r.Pads {
+		r.Pads[i].LineStyle = lineStyles[i%len(lineStyles)]
+	}
+	r.SampledShare = overallShare(d)
+
+	// Life tables, funnels and runners per launchpad and week.
+	scopes := append([]string{All}, padIDs(r.Pads)...)
+	for _, w := range r.Weeks {
+		for _, pad := range scopes {
+			ls := byWeek[w.Key()]
+			if pad != All {
+				ls = byPadWeek[pad+"|"+w.Key()]
+			}
+			for _, def := range lifetable.Definitions {
+				t := lifetable.Compute(ls, def, asOf)
+				t.Launchpad, t.From, t.To = pad, w.From, w.End()
+				r.Tables[TableKey(pad, def.Key, w.Key())] = t
+				r.tableFigures(t, w, ls)
+			}
+			fk := pad + "|" + w.Key()
+			r.Funnels[fk] = lifetable.ComputeFunnel(ls, asOf)
+			r.Runners[fk] = lifetable.Runners(ls)
+			r.funnelFigures(pad, w)
+		}
+	}
+
+	r.computeDeaths()
+	r.computeChecks()
+	r.computeSectors()
+	r.computeBuyers()
+	return r
+}
+
+func padIDs(ps []PadInfo) []string {
+	var out []string
+	for _, p := range ps {
+		out = append(out, p.ID)
+	}
+	return out
+}
+
+func overallShare(d *model.Data) *float64 {
+	if len(d.SlotShare) == 0 {
+		return nil
+	}
+	// Weighted by launches sampled per launchpad over the day before as_of:
+	// a launchpad that covers less of its hour weighs by its births.
+	var births, sampled float64
+	cut := d.AsOf.Add(-25 * time.Hour)
+	per := map[string]float64{}
+	for _, l := range d.Launches {
+		if l.BornAt.After(cut) {
+			per[l.Launchpad]++
+		}
+	}
+	for id, s := range d.SlotShare {
+		if s <= 0 {
+			continue
+		}
+		sampled += per[id]
+		births += per[id] / s
+	}
+	if births == 0 {
+		return nil
+	}
+	v := sampled / births
+	return &v
+}
+
+// PadName names a launchpad id.
+func (r *Result) PadName(id string) string {
+	if id == All {
+		return "Solana"
+	}
+	for _, p := range r.Pads {
+		if p.ID == id {
+			return p.Name
+		}
+	}
+	return id
+}
+
+// Pad finds a launchpad.
+func (r *Result) Pad(id string) (PadInfo, bool) {
+	for _, p := range r.Pads {
+		if p.ID == id {
+			return p, true
+		}
+	}
+	return PadInfo{}, false
+}
+
+// SurvivalID is the figure id of one table row.
+func SurvivalID(pad, def, week, age string) string {
+	return fmt.Sprintf("surv.%s.%s.%s.%s", pad, def, week, age)
+}
+
+// HalfLifeID is the figure id of a table's half-life.
+func HalfLifeID(pad, def, week string) string {
+	return fmt.Sprintf("halflife.%s.%s.%s", pad, def, week)
+}
+
+// FunnelID is the figure id of one funnel stage.
+func FunnelID(pad, week, stage string) string {
+	return fmt.Sprintf("funnel.%s.%s.%s", pad, week, stage)
+}
+
+// RunnersID is the figure id of the runners share.
+func RunnersID(pad, week string) string { return fmt.Sprintf("runners.%s.%s", pad, week) }
+
+func (r *Result) hashes(ls []lifetable.Launch, ages ...string) []string {
+	h := figures.HashSet{}
+	for _, l := range ls {
+		for _, a := range ages {
+			h.Add(r.Data.Hashes[l.ID][a])
+		}
+	}
+	return h.Sorted()
+}
+
+func defText(def lifetable.Definition) string {
+	if def.Trading {
+		return "A launch is alive at a reading if its pool had at least one swap in the 24 hours before it. Once a reading finds it not trading, it is dead from then on."
+	}
+	return fmt.Sprintf("A launch is alive at a reading if its pool held %s or more. Once a reading finds it below, it is dead from then on. A pool CoinGecko no longer returns is dead.", note.FormatUSD(def.Floor))
+}
+
+const notYetText = " A launch too young to have reached the age is left out of it, never counted as alive. A reading taken outside its window (10% of the age either side) is left out."
+
+func (r *Result) tableFigures(t lifetable.Table, w Week, ls []lifetable.Launch) {
+	def, _ := lifetable.DefinitionByKey(t.Definition)
+	for _, row := range t.Rows {
+		id := SurvivalID(t.Launchpad, t.Definition, w.Key(), row.Age)
+		s := lifetable.Share{K: row.Alive, N: row.AtRisk, Value: row.Survival, Lo: row.Lo, Hi: row.Hi, Reason: row.Reason}
+		title := fmt.Sprintf("Still alive at %s, %s, born %s", note.AgeWords(row.Age), r.PadName(t.Launchpad), w.Label())
+		f := figures.FromShare(id, title, s, figures.Scope{Launchpad: t.Launchpad, Definition: t.Definition, From: w.From, To: w.End(), Age: row.Age}, r.AsOf)
+		f.Definition = defText(def) + notYetText
+		f.Counts = map[string]int{"launches": t.N, "at_risk": row.AtRisk, "alive": row.Alive, "dead": row.Dead, "died_at_this_age": row.Deaths, "not_yet": row.NotYet, "unread": row.Unread}
+		f.Hashes = r.hashes(ls, upTo(row.Age)...)
+		if s.Value == nil {
+			f.Sentence = note.TooFew(s.N)
+		} else {
+			f.Sentence = fmt.Sprintf("%s of %s launches old enough to read %s at %s (range %s).", note.Pct(*s.Value), note.Thousands(int64(s.N)), note.AliveWords(def), note.AgeWords(row.Age), note.Range(*s.Lo, *s.Hi))
+		}
+		r.Figures[id] = f
+	}
+	hid := HalfLifeID(t.Launchpad, t.Definition, w.Key())
+	sc := figures.Scope{Launchpad: t.Launchpad, Definition: t.Definition, From: w.From, To: w.End()}
+	title := fmt.Sprintf("Half-life, %s, born %s", r.PadName(t.Launchpad), w.Label())
+	var f figures.Figure
+	switch t.HalfLife {
+	case "":
+		f = figures.Missing(hid, title, "not yet old enough: an age before half died has too few launches", sc, r.AsOf)
+	case "over_30d":
+		f = figures.Missing(hid, title, "over 30 days: more than half were alive at every age", sc, r.AsOf)
+	default:
+		f = figures.Figure{ID: hid, Title: title, Value: t.HalfLifeHours, Unit: "hours", Source: "life_tables", AsOf: r.AsOf, Scope: sc}
+		f.Sentence = fmt.Sprintf("Half were dead by %s.", "the "+note.AgeAdj(t.HalfLife)+" reading")
+	}
+	n := t.N
+	f.N = &n
+	f.Definition = "Half-life is the first reading age at which survival is 50% or less. " + defText(def)
+	f.Counts = map[string]int{"launches": t.N}
+	r.Figures[hid] = f
+}
+
+func upTo(age string) []string {
+	var out []string
+	for _, a := range lifetable.Ages {
+		out = append(out, a.Key)
+		if a.Key == age {
+			break
+		}
+	}
+	return out
+}
+
+func (r *Result) funnelFigures(pad string, w Week) {
+	fk := pad + "|" + w.Key()
+	fu := r.Funnels[fk]
+	sc := func(stage string) figures.Scope {
+		return figures.Scope{Launchpad: pad, Definition: "liquid_5k", From: w.From, To: w.End(), Split: "funnel:" + stage}
+	}
+	name := r.PadName(pad)
+	for _, st := range []struct {
+		stage string
+		v     int
+		title string
+	}{
+		{"launched", fu.Launched, "Launches sampled"},
+		{"graduated", fu.Graduated, "Graduated to an open pool"},
+		{"liquid_7d", fu.Liquid7d, "Still held $5,000 at 7 days"},
+		{"listed", fu.Listed, "Listed on CoinGecko"},
+	} {
+		id := FunnelID(pad, w.Key(), st.stage)
+		f := figures.Count(id, fmt.Sprintf("%s, %s, born %s", st.title, name, w.Label()), st.v, sc(st.stage), r.AsOf)
+		f.Definition = "Launch to listing counts each launch once at the furthest step it reached by the time of reading. Liquid at 7 days counts only launches old enough to be read at 7 days."
+		f.Counts["old_enough_7d"] = fu.Old7d
+		r.Figures[id] = f
+	}
+	rs := r.Runners[fk]
+	id := RunnersID(pad, w.Key())
+	f := figures.FromShare(id, fmt.Sprintf("Runners, %s, born %s", name, w.Label()), rs,
+		figures.Scope{Launchpad: pad, Definition: "liquid_5k", From: w.From, To: w.End(), Split: "runner"}, r.AsOf)
+	f.Definition = fmt.Sprintf("A runner is a launch whose price stood at %.0f times its first reading or more at two readings in a row, in a pool holding at least %s. Readings are taken at six fixed ages, so a spike between two readings is not seen. A launch with fewer than three priced readings is left out.", lifetable.RunnerMultiple, note.FormatUSD(lifetable.RunnerFloorUSD))
+	r.Figures[id] = f
+}
+
+// Headline is the hanging figure for a launchpad (or All) and definition.
+type Headline struct {
+	FigureID string          `json:"figure_id"`
+	Age      string          `json:"age"`
+	Share    lifetable.Share `json:"share"`
+	Label    string          `json:"label"`
+	Due      *string         `json:"due"`
+	DueAt    *time.Time      `json:"-"`
+}
+
+// HeadlineFor is the 7-day share of the cohort, or when it is due.
+func (r *Result) HeadlineFor(pad, def string) Headline {
+	t := r.Tables[TableKey(pad, def, r.Cohort.Key())]
+	row, _ := t.RowAt(HeadlineAge)
+	d, _ := lifetable.DefinitionByKey(def)
+	label := "still liquid after 7 days"
+	if d.Trading {
+		label = "still trading after 7 days"
+	}
+	h := Headline{FigureID: SurvivalID(pad, def, r.Cohort.Key(), HeadlineAge), Age: HeadlineAge, Label: label,
+		Share: lifetable.Share{K: row.Alive, N: row.AtRisk, Value: row.Survival, Lo: row.Lo, Hi: row.Hi, Reason: row.Reason}}
+	if row.Survival == nil && row.AtRisk < lifetable.MinSample {
+		// Due when the 30th launch of the cohort turns 7 days old.
+		var born []time.Time
+		for _, l := range r.Data.Launches {
+			if (pad == All || l.Launchpad == pad) && !l.BornAt.Before(r.Cohort.From) && l.BornAt.Before(r.Cohort.End()) {
+				born = append(born, l.BornAt)
+			}
+		}
+		sort.Slice(born, func(i, j int) bool { return born[i].Before(born[j]) })
+		if len(born) >= lifetable.MinSample {
+			at := born[lifetable.MinSample-1].Add(7 * 24 * time.Hour)
+			if at.After(r.AsOf) {
+				s := note.Short(at)
+				h.Due, h.DueAt = &s, &at
+			}
+		}
+	}
+	return h
+}
+
+// SentenceFor is the page's headline sentence.
+func (r *Result) SentenceFor(pad, def string) note.Sentence {
+	h := r.HeadlineFor(pad, def)
+	t := r.Tables[TableKey(pad, def, r.Cohort.Key())]
+	d, _ := lifetable.DefinitionByKey(def)
+	return note.Survival{Scope: r.PadName(pad), From: r.Cohort.From, To: r.Cohort.To, N: t.N, Age: HeadlineAge, Def: d,
+		Share: h.Share, HalfLife: t.HalfLife, Due: h.DueAt, AsOf: r.AsOf, Kind: r.Kind,
+		FigureIDs: []string{h.FigureID, HalfLifeID(pad, def, r.Cohort.Key())}}.Build()
+}

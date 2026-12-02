@@ -8,8 +8,11 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
+	"os/signal"
+	"syscall"
 )
 
 func main() {
@@ -19,8 +22,13 @@ func main() {
 	if len(args) > 0 {
 		cmd, args = args[0], args[1:]
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	cfg := loadConfig()
 	var err error
 	switch cmd {
+	case "tables":
+		err = runTables(ctx, cfg)
 	case "synth":
 		dir := "../fixtures/synthetic"
 		if len(args) > 0 {
