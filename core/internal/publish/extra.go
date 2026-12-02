@@ -3,6 +3,7 @@ package publish
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/mide-clp/half-life/core/internal/figures"
@@ -333,4 +334,66 @@ func (r *Result) computeBuyers() {
 		}
 		return r.Buyers[i].Wallet < r.Buyers[j].Wallet
 	})
+	r.BuyerBands = bands(r.Buyers, base)
+}
+
+// BuyerBand is one group of qualifying wallets, published without their
+// addresses: the top tenth by share, the middle, the bottom tenth.
+type BuyerBand struct {
+	Band     string   `json:"band"`
+	Label    string   `json:"label"`
+	Wallets  int      `json:"wallets"`
+	Buys     int      `json:"early_buys_known"`
+	Alive    int      `json:"alive_7d"`
+	Share    *float64 `json:"share"`
+	Lo       *float64 `json:"lo"`
+	Hi       *float64 `json:"hi"`
+	VsBase   *float64 `json:"times_base"` // share over the base share
+	Sentence string   `json:"sentence"`
+}
+
+// bands pools the wallets of each tenth (buyers sorted best first). Fewer
+// than 10 qualifying wallets give no bands: a tenth would be one wallet.
+func bands(bs []Buyer, base float64) []BuyerBand {
+	n := len(bs)
+	if n < 10 {
+		return nil
+	}
+	tenth := (n + 9) / 10
+	parts := []struct {
+		id, label string
+		rows      []Buyer
+	}{
+		{"top", "Top tenth", bs[:tenth]},
+		{"middle", "Middle", bs[tenth : n-tenth]},
+		{"bottom", "Bottom tenth", bs[n-tenth:]},
+	}
+	var out []BuyerBand
+	for _, p := range parts {
+		b := BuyerBand{Band: p.id, Label: p.label, Wallets: len(p.rows)}
+		for _, x := range p.rows {
+			b.Buys += x.Known
+			b.Alive += x.Alive7d
+		}
+		if b.Buys > 0 {
+			sh := float64(b.Alive) / float64(b.Buys)
+			lo, hi := lifetable.Wilson(b.Alive, b.Buys, lifetable.Z90)
+			b.Share, b.Lo, b.Hi = &sh, &lo, &hi
+			if base > 0 {
+				v := sh / base
+				b.VsBase = &v
+				b.Sentence = fmt.Sprintf("%s of early buyers (%d wallets) bought launches alive at 7 days %s as often as all launches.",
+					p.label, b.Wallets, timesWord(v))
+			}
+		}
+		out = append(out, b)
+	}
+	return out
+}
+
+func timesWord(v float64) string {
+	if v >= 0.95 && v <= 1.05 {
+		return "about as"
+	}
+	return strings.TrimSuffix(strings.TrimRight(fmt.Sprintf("%.1f", v), "0"), ".") + " times"
 }

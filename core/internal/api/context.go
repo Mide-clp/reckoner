@@ -127,12 +127,33 @@ func (s *Server) mood(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) buyers(w http.ResponseWriter, r *http.Request) {
 	res, _ := s.result()
-	ws := res.Buyers
-	if ws == nil {
-		ws = []publish.Buyer{}
+	bands := res.BuyerBands
+	if bands == nil {
+		bands = []publish.BuyerBand{}
 	}
-	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "base_share": res.BaseShare, "min_buys": publish.BuyerMin, "wallets": ws,
-		"note": "Early buys are read from CoinGecko pool trades, which return at most the last 300 trades of a pool in 24 hours, so busy pools are under-counted. Shares are pulled toward the average for small samples. No name or label is attached to any wallet. This is not advice."})
+	// a wallet is listed only when its owner chose to make it public
+	public := []publish.Buyer{}
+	if len(res.Buyers) > 0 {
+		opted := map[string]bool{}
+		rows, err := s.DB.Query(r.Context(), `select wallet from wallet_prefs where buyer_public`)
+		if err == nil {
+			for rows.Next() {
+				var wa string
+				if rows.Scan(&wa) == nil {
+					opted[wa] = true
+				}
+			}
+			rows.Close()
+		}
+		for _, b := range res.Buyers {
+			if opted[b.Wallet] {
+				public = append(public, b)
+			}
+		}
+	}
+	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "base_share": res.BaseShare, "min_buys": publish.BuyerMin,
+		"qualifying_wallets": len(res.Buyers), "bands": bands, "public_wallets": public,
+		"note": "Wallet addresses are personal: none is listed unless its owner signed in and chose to show it. Early buys are read from CoinGecko pool trades, at most 300 a pool, so busy pools are under-counted. Shares are pulled toward the average for small samples. This is not advice."})
 }
 
 // pipeline is the line of stations, counted over the 24 hours before as_of.

@@ -105,7 +105,8 @@ func runServe(ctx context.Context, cfg Config) error {
 	defer db.Close()
 	c := &core{cfg: cfg, db: db, running: map[string]bool{}}
 	settings := api.Settings{WebDir: cfg.WebDir, EditionsDir: cfg.EditionsDir, AdminToken: cfg.AdminToken, Fixtures: cfg.Fixtures,
-		SolanaRPC: cfg.browserRPC(proof.Mainnet), Cluster: proof.Mainnet, Secrets: []string{cfg.CoinGeckoKey, cfg.AdminToken, cfg.SolanaRPC, rpcKey(cfg.SolanaRPC)}}
+		SolanaRPC: cfg.browserRPC(proof.Mainnet), Cluster: proof.Mainnet, Secrets: []string{cfg.CoinGeckoKey, cfg.AdminToken, cfg.SolanaRPC, rpcKey(cfg.SolanaRPC)},
+		TrustProxy: cfg.TrustProxy, Domain: cfg.Domain}
 	if cfg.CoinGeckoKey != "" {
 		// a publisher signs only in live mode; replay never sends anything
 		if c.pub, err = loadPublisher(ctx, cfg); err != nil {

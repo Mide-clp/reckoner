@@ -276,5 +276,12 @@ func (s *Server) ops(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, "Collection status could not be read.")
 		return
 	}
+	// the key's plan and credits are the service operator's business
+	if m, ok := v.(map[string]any); ok && !s.isAdmin(r) {
+		if _, has := m["key"]; has {
+			m["key"] = nil
+			m["key_note"] = "Key usage is shown to the service operator only."
+		}
+	}
 	s.writeJSON(w, 200, v)
 }

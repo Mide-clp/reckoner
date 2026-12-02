@@ -33,6 +33,7 @@ var Loops = []Loop{
 	{"tables", "Life tables", "Every 30 minutes", 0, "F6 Life tables"},
 	{"edition", "Edition press", "Mondays, 00:30 UTC", 0, "F12 Editions"},
 	{"usage", "Key usage", "Every 15 minutes", 100, "F1 CoinGecko connection and call meter"},
+	{"retention", "Retention", "Daily, 00:40 UTC", 0, "Early buys older than 45 days are deleted"},
 }
 
 // Ceiling is a loop's daily ceiling.

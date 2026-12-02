@@ -145,7 +145,8 @@ type Result struct {
 	Checks       map[string][]CheckSplit // pad
 	Sectors      []SectorRow
 	NoSector     SectorRow
-	Buyers       []Buyer
+	Buyers       []Buyer // never served in public: wallet addresses are personal
+	BuyerBands   []BuyerBand
 	BaseShare    *float64
 	Data         *model.Data
 	SampledShare *float64

@@ -16,6 +16,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/auth"
 	"github.com/mide-clp/longtail-platform/go/clients"
 
+	"github.com/mide-clp/half-life/core/internal/account"
 	"github.com/mide-clp/half-life/core/internal/lifetable"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/publish"
@@ -33,6 +34,8 @@ type Settings struct {
 	SolanaRPC   string   // what the browser's Verify reads (public)
 	Cluster     string   // mainnet-beta or devnet
 	Fixtures    string
+	TrustProxy  bool   // the server sits behind our own proxy (X-Forwarded-For)
+	Domain      string // the site's host, named in the sign-in message
 }
 
 // Erratum says a source failed.
@@ -58,6 +61,8 @@ type Server struct {
 	S     Settings
 	Hooks Hooks
 	guard *auth.Guard
+	lim   *Limiter
+	acct  *account.Store
 
 	mu      sync.RWMutex
 	res     *publish.Result
@@ -67,7 +72,7 @@ type Server struct {
 
 // New makes a server.
 func New(db *pgxpool.Pool, s Settings, h Hooks) *Server {
-	return &Server{DB: db, S: s, Hooks: h, guard: auth.Bearer(s.AdminToken)}
+	return &Server{DB: db, S: s, Hooks: h, guard: auth.Bearer(s.AdminToken), lim: NewLimiter(s.TrustProxy), acct: &account.Store{DB: db}}
 }
 
 // SetResult swaps in a newly published result and its context.
@@ -118,13 +123,20 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/editions/{id}/anchor", s.write(s.anchor))
 	m.HandleFunc("POST /api/collect/pause", s.write(s.pause(true)))
 	m.HandleFunc("POST /api/collect/resume", s.write(s.pause(false)))
+	m.HandleFunc("GET /api/auth/nonce", s.authNonce)
+	m.HandleFunc("POST /api/auth/verify", s.user(s.authVerify))
+	m.HandleFunc("POST /api/auth/signout", s.user(s.authSignOut))
+	m.HandleFunc("GET /api/me", s.me)
+	m.HandleFunc("PUT /api/me/buyer-public", s.user(s.signedIn(s.setBuyerPublic)))
+	m.HandleFunc("PUT /api/me/follows", s.user(s.signedIn(s.setFollows)))
+	m.HandleFunc("DELETE /api/me", s.user(s.signedIn(s.deleteMe)))
 	m.HandleFunc("GET /card/launchpad/{file}", s.ready(s.cardLaunchpad))
 	m.HandleFunc("GET /card/edition/{file}", s.ready(s.cardEdition))
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "There is no such address in the API.")
 	})
 	m.Handle("/", spa(s.S.WebDir))
-	return securityHeaders(m)
+	return securityHeaders(s.fairUse(m))
 }
 
 func securityHeaders(h http.Handler) http.Handler {
@@ -149,7 +161,14 @@ func (s *Server) ready(h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// write lets a request through only with the admin token.
+// isAdmin is true for a request carrying the service operator's token.
+func (s *Server) isAdmin(r *http.Request) bool {
+	got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	return s.guard.Configured() && got != "" && s.guard.TokenMatches(got)
+}
+
+// write lets a request through only with the service operator's admin
+// token. Readers' own changes go through user and signedIn instead.
 func (s *Server) write(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !s.guard.Configured() {
@@ -158,7 +177,7 @@ func (s *Server) write(h http.HandlerFunc) http.HandlerFunc {
 		}
 		got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if got == "" || !s.guard.TokenMatches(got) {
-			writeErr(w, http.StatusUnauthorized, "Sign in with the admin token to do this.")
+			writeErr(w, http.StatusUnauthorized, "This is the service operator's control; it needs the admin token.")
 			return
 		}
 		h(w, r)

@@ -16,6 +16,8 @@ type Config struct {
 	SolanaRPC        string // reads and the publisher; may carry its own key, never served or logged
 	BrowserRPC       string // the public RPC the browser's Verify reads
 	AutoAnchor       bool   // send each new edition's memo after the Monday freeze
+	TrustProxy       bool   // behind our own TLS proxy: read X-Forwarded-For
+	Domain           string // the public host, named in the sign-in message
 	PublisherKeyFile string
 	Cluster          string // the cluster the publisher key signs on: devnet or mainnet-beta
 	AdminToken       string
@@ -49,6 +51,8 @@ func loadConfig() Config {
 		SolanaRPC:        secretOr("SOLANA_RPC_URL", PublicMainnetRPC),
 		BrowserRPC:       env("HALFLIFE_BROWSER_RPC", ""),
 		AutoAnchor:       env("HALFLIFE_AUTO_ANCHOR", "") == "true",
+		TrustProxy:       env("HALFLIFE_TRUST_PROXY", "") == "true",
+		Domain:           env("HALFLIFE_DOMAIN", ""),
 		PublisherKeyFile: env("PUBLISHER_KEY_FILE", ""),
 		Cluster:          env("HALFLIFE_CLUSTER", ""),
 		AdminToken:       secret("HALFLIFE_ADMIN_TOKEN"),

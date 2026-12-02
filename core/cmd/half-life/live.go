@@ -9,6 +9,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/clients"
 	"github.com/mide-clp/longtail-platform/go/loops"
 
+	"github.com/mide-clp/half-life/core/internal/account"
 	"github.com/mide-clp/half-life/core/internal/app"
 	"github.com/mide-clp/half-life/core/internal/cg"
 	"github.com/mide-clp/half-life/core/internal/collect"
@@ -77,6 +78,14 @@ func (c *core) startLive(ctx context.Context) error {
 	c.every(ctx, "deaths", 30*time.Minute, d.Events)
 	c.every(ctx, "usage", 15*time.Minute, func(ctx context.Context) error { return c.live.usage.Read(ctx, d) })
 	c.every(ctx, "tables", 30*time.Minute, c.publishNow)
+	acct := &account.Store{DB: c.db}
+	c.daily(ctx, "retention", 0, 40, func(ctx context.Context, _ time.Time) error {
+		n, err := acct.Retention(ctx, account.BuysKeep)
+		if n > 0 {
+			log.Printf("retention: %d early buys older than 45 days deleted", n)
+		}
+		return err
+	})
 
 	c.daily(ctx, "edition", 0, editions.FreezeMinute, func(ctx context.Context, now time.Time) error {
 		if now.UTC().Weekday() != time.Monday {

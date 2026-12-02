@@ -113,8 +113,10 @@ func (d *Deps) Buys(ctx context.Context) error {
 			if tr.Kind != "buy" || tr.Wallet == "" || tr.At.Before(t.born) || !tr.At.Before(t.born.Add(EarlyWindow)) {
 				continue
 			}
+			// a wallet whose owner deleted their data is never collected again
 			if _, err := d.DB.Exec(ctx, `insert into early_buys (launch_id, wallet, tx_signature, usd, at, resp_hash)
-				values ($1, $2, $3, $4, $5, $6) on conflict do nothing`, t.id, tr.Wallet, tr.TxHash, tr.USD, tr.At, hashOf(r)); err != nil {
+				select $1, $2, $3, $4, $5, $6 where not exists (select 1 from do_not_collect where wallet = $2)
+				on conflict do nothing`, t.id, tr.Wallet, tr.TxHash, tr.USD, tr.At, hashOf(r)); err != nil {
 				return err
 			}
 		}
