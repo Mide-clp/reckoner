@@ -3,6 +3,7 @@ package cg
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"sort"
@@ -20,7 +21,7 @@ type TokenInfo struct {
 	Name            string
 	Symbol          string
 	CoinGeckoID     string
-	Categories      []string // CoinGecko category ids
+	Categories      []string // GeckoTerminal category ids (gt_category_ids); often empty for a new token
 	MintAuthority   *string  // nil: no authority
 	FreezeAuthority *string
 	AuthorityKnown  bool     // the answer carried both authority fields
@@ -39,7 +40,7 @@ func (k *Caller) TokenInfo(ctx context.Context, mint string) (*TokenInfo, *clien
 		return nil, r, err
 	}
 	a := ti.Data.Attributes
-	out := &TokenInfo{Address: a.Address, Name: a.Name, Symbol: a.Symbol, Categories: a.Categories, DevPct: num(a.DeveloperHoldingPct),
+	out := &TokenInfo{Address: a.Address, Name: a.Name, Symbol: a.Symbol, Categories: a.GTCategoryIDs, DevPct: num(a.DeveloperHoldingPct),
 		Top10Pct: num(a.Holders.DistributionPct["top_10"])}
 	if a.CoinGeckoCoinID != nil {
 		out.CoinGeckoID = *a.CoinGeckoCoinID
@@ -51,7 +52,7 @@ func (k *Caller) TokenInfo(ctx context.Context, mint string) (*TokenInfo, *clien
 }
 
 // authority normalises an authority field: "", "no", "none" mean none.
-// CoinGecko may send the address or a yes/no word [VERIFY].
+// CoinGecko sends "no" for none (seen 3 Dec 2026) or the address.
 func authority(s *string) *string {
 	if s == nil {
 		return nil
@@ -150,7 +151,9 @@ func (k *Caller) LiquidityEvents(ctx context.Context, pool string) ([]LiquidityE
 // Named is an id and a name (a dex or an onchain category).
 type Named struct{ ID, Name string }
 
-// Dexes reads one page of Solana's venues.
+// Dexes reads one page of Solana's venues. The list fit on one page on
+// 3 Dec 2026 and a page past the last answers 400, so callers stop when
+// More says there is no next page.
 func (k *Caller) Dexes(ctx context.Context, page int) ([]Named, *clients.Resp, error) {
 	var l *clients.CGDexes
 	r, err := k.do(ctx, "dexes", func(ctx context.Context) (r *clients.Resp, err error) {
@@ -222,24 +225,33 @@ func (k *Caller) SOLDaily(ctx context.Context, days int) ([]DayPrice, *clients.R
 	return out, r, nil
 }
 
+// More says whether a list answer links a next page.
+func More(r *clients.Resp) bool {
+	if r == nil {
+		return false
+	}
+	var doc struct {
+		Links struct {
+			Next *string `json:"next"`
+		} `json:"links"`
+	}
+	return json.Unmarshal(r.Body, &doc) == nil && doc.Links.Next != nil && *doc.Links.Next != ""
+}
+
 // FearGreed reads the latest Fear and Greed value (0-100). The platform does
-// not carry this endpoint; the path and plan are [VERIFY].
+// not carry this endpoint. On 3 Dec 2026 /global/fear_and_greed_chart
+// answered {"fear_and_greed": [[time, value], ...]} on the operator's plan.
 func (k *Caller) FearGreed(ctx context.Context) (*int, *clients.Resp, error) {
 	var doc struct {
-		Data []struct {
-			Value clients.CGDec `json:"value"`
-		} `json:"data"`
-		Value clients.CGDec `json:"value"`
+		Pairs [][]clients.CGDec `json:"fear_and_greed"`
 	}
 	r, err := k.raw(ctx, "/global/fear_and_greed_chart", url.Values{"days": {"1"}}, &doc)
 	if err != nil {
 		return nil, r, err
 	}
-	v := num(doc.Value)
-	if n := len(doc.Data); n > 0 {
-		if x := num(doc.Data[n-1].Value); x != nil {
-			v = x
-		}
+	var v *float64
+	if n := len(doc.Pairs); n > 0 && len(doc.Pairs[n-1]) >= 2 {
+		v = num(doc.Pairs[n-1][1])
 	}
 	if v == nil {
 		return nil, r, nil

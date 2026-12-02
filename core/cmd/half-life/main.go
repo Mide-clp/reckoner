@@ -42,6 +42,8 @@ func main() {
 		err = runAnchor(ctx, cfg, args)
 	case "memodrill":
 		err = runMemoDrill(ctx)
+	case "probe":
+		err = runProbe(ctx, cfg)
 	case "tables":
 		err = runTables(ctx, cfg)
 	case "synth":

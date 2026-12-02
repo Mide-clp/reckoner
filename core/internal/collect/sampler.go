@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -37,54 +38,151 @@ type SlotRead struct {
 	Start     time.Time
 	Pages     int
 	ReadToEnd bool
+	Spread    bool // pages were read spread across the hour, not from its end
+	Estimated int  // the hour's pools on the venue: counted when read to the end, else estimated from the pages' times
 	Hashes    []string
 	Pools     []cg.Pool // in the hour, newest first, one per token
+	assigned  map[string]int
 }
 
-// ReadSlot pages through a venue's pools created in [start, start+1h),
-// newest first, until the answer runs out or every pad's cap could be met.
-// It never asks CoinGecko to sort or filter by anything but creation time
-// and venue.
+// ReadSlot reads a venue's pools created in [start, start+1h). A quiet
+// hour is read newest first to its end. A busy one (pump.fun makes about
+// 2,400 pools an hour, 20 to a page) is read at pages spread evenly
+// across the hour, so the sample is not the hour's last minutes. It never
+// asks CoinGecko to sort or filter by anything but creation time and
+// venue.
 func (d *Deps) ReadSlot(ctx context.Context, v Venue, start time.Time) (*SlotRead, error) {
 	c := d.CG.For(samplerLoop)
 	end := start.Add(time.Hour)
 	out := &SlotRead{Venue: v, Start: start}
 	want := PerPad * len(v.Pads)
 	seen := map[string]bool{}
-	for page := 1; page <= MaxPages; page++ {
-		ps, n, r, err := c.Megafilter(ctx, cg.Window{Dex: v.Dex, From: start, To: end, Page: page}, d.now())
+	now := d.now()
+	read := map[int]bool{}
+	// page reads one page; it reports the page's newest and oldest pool
+	// times, whether it held a pool older than the hour, and its size
+	page := func(n int) (newest, oldest time.Time, older bool, size int, err error) {
+		ps, size, r, err := c.Megafilter(ctx, cg.Window{Dex: v.Dex, From: start, To: end, Page: n}, now)
 		if err != nil {
-			return out, err
+			return newest, oldest, false, 0, err
 		}
-		out.Pages = page
+		read[n] = true
+		out.Pages++
 		if h := hashOf(r); h != nil {
 			out.Hashes = append(out.Hashes, *h)
 		}
-		older := false
 		for _, p := range ps {
 			if p.CreatedAt == nil || p.Dex != "" && p.Dex != v.Dex {
 				continue
 			}
-			if p.CreatedAt.Before(start) {
+			t := *p.CreatedAt
+			if newest.IsZero() || t.After(newest) {
+				newest = t
+			}
+			if oldest.IsZero() || t.Before(oldest) {
+				oldest = t
+			}
+			if t.Before(start) {
 				older = true
 				continue
 			}
-			if !p.CreatedAt.Before(end) || seen[p.BaseMint] {
+			if !t.Before(end) || seen[p.BaseMint] {
 				continue
 			}
 			seen[p.BaseMint] = true
 			out.Pools = append(out.Pools, p)
 		}
-		if n < cg.PageSize || older {
-			out.ReadToEnd = true
-			break
+		return newest, oldest, older, size, nil
+	}
+
+	new1, old1, older, size, err := page(1)
+	if err != nil {
+		return out, err
+	}
+	if size < cg.PageSize || older {
+		out.ReadToEnd, out.Estimated = true, len(out.Pools)
+		sortPools(out.Pools)
+		return out, nil
+	}
+	plan := PlanPages(new1, old1, start, end, want)
+	if plan == nil {
+		// few enough pages to read the hour to its end
+		for n := 2; n <= MaxPages; n++ {
+			_, _, older, size, err := page(n)
+			if err != nil {
+				return out, err
+			}
+			if size < cg.PageSize || older {
+				out.ReadToEnd = true
+				break
+			}
 		}
-		if len(out.Pools) >= want {
-			break
+		if out.ReadToEnd {
+			out.Estimated = len(out.Pools)
+		}
+	} else {
+		out.Spread = true
+		for _, n := range plan {
+			if read[n] || out.Pages >= MaxPages {
+				continue
+			}
+			if _, _, _, size, err := page(n); err != nil {
+				return out, err
+			} else if size == 0 {
+				break
+			}
 		}
 	}
-	sort.SliceStable(out.Pools, func(i, j int) bool { return out.Pools[i].CreatedAt.After(*out.Pools[j].CreatedAt) })
+	if out.Estimated == 0 {
+		out.Estimated = EstimateHour(new1, old1)
+	}
+	sortPools(out.Pools)
 	return out, nil
+}
+
+func sortPools(ps []cg.Pool) {
+	sort.SliceStable(ps, func(i, j int) bool { return ps[i].CreatedAt.After(*ps[j].CreatedAt) })
+}
+
+// secsPerPage is how long a page of pools spans, from page 1's newest
+// and oldest pool (at least a second).
+func secsPerPage(newest, oldest time.Time) float64 {
+	return math.Max(1, newest.Sub(oldest).Seconds())
+}
+
+// EstimateHour is the pools an hour holds at page 1's pace.
+func EstimateHour(newest, oldest time.Time) int {
+	return int(math.Round(3600 / secsPerPage(newest, oldest) * cg.PageSize))
+}
+
+// PlanPages picks the pages to read for a busy hour: one page at the
+// middle of each of want/20 equal parts of the hour, found from page 1's
+// pace (the megafilter lists newest first, so a page's number grows with
+// the time before page 1). nil when the hour is short enough to read to
+// its end within MaxPages.
+func PlanPages(newest, oldest, start, end time.Time, want int) []int {
+	spp := secsPerPage(newest, oldest)
+	toStart := int(math.Ceil(oldest.Sub(start).Seconds() / spp)) // pages after page 1 to reach the hour's start
+	if toStart+1 <= MaxPages && (toStart+1)*cg.PageSize <= want+cg.PageSize {
+		return nil
+	}
+	k := (want + cg.PageSize - 1) / cg.PageSize
+	if k > MaxPages {
+		k = MaxPages
+	}
+	part := end.Sub(start) / time.Duration(k)
+	var out []int
+	for j := 0; j < k; j++ {
+		t := end.Add(-part*time.Duration(j) - part/2)
+		n := 1
+		if t.Before(oldest) {
+			n = 1 + int(math.Round(oldest.Sub(t).Seconds()/spp))
+		}
+		if len(out) == 0 || out[len(out)-1] != n {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 // Sample reads the hours that ended before now and are not read yet, for
@@ -156,11 +254,15 @@ func (d *Deps) sampleSlot(ctx context.Context, v Venue, slot time.Time) error {
 func (d *Deps) assign(ctx context.Context, sr *SlotRead) ([]Taken, map[string]bool, error) {
 	count := map[string]int{}
 	capped := map[string]bool{}
+	assigned := map[string]int{}
 	var out []Taken
 	c := d.CG.For(samplerLoop)
 	for _, p := range sr.Pools {
 		t := Taken{Pool: p}
-		if len(sr.Venue.Pads) > 1 {
+		if len(sr.Venue.Pads) > 1 && sr.Venue.BySuffix() {
+			// told apart by the mint; token info comes later (Births)
+			t.Pad = sr.Venue.Assign(p.BaseMint, nil)
+		} else if len(sr.Venue.Pads) > 1 {
 			info, r, err := c.TokenInfo(ctx, p.BaseMint)
 			if err != nil {
 				if stopping(err) {
@@ -169,13 +271,14 @@ func (d *Deps) assign(ctx context.Context, sr *SlotRead) ([]Taken, map[string]bo
 				continue // cannot tell the pad apart; not taken
 			}
 			t.Info, t.Hash = info, hashOf(r)
-			t.Pad = sr.Venue.Assign(info.Categories)
+			t.Pad = sr.Venue.Assign(p.BaseMint, info.Categories)
 		} else {
 			t.Pad = sr.Venue.Pads[0].ID
 		}
 		if t.Pad == "" {
 			continue
 		}
+		assigned[t.Pad]++
 		if count[t.Pad] >= PerPad {
 			capped[t.Pad] = true
 			continue
@@ -183,6 +286,7 @@ func (d *Deps) assign(ctx context.Context, sr *SlotRead) ([]Taken, map[string]bo
 		count[t.Pad]++
 		out = append(out, t)
 	}
+	sr.assigned = assigned
 	return out, capped, nil
 }
 
@@ -255,11 +359,13 @@ func (d *Deps) saveSlot(ctx context.Context, sr *SlotRead, taken []Taken, capped
 			old = &o
 		}
 		end := sr.ReadToEnd && !capped[pad.ID]
-		if _, err := tx.Exec(ctx, `insert into sample_slots (launchpad_id, slot_start, source, pages_read, pools_taken, read_to_end, oldest_taken_at, resp_hashes, read_at)
-			values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		est := padEstimate(sr, pad.ID)
+		if _, err := tx.Exec(ctx, `insert into sample_slots (launchpad_id, slot_start, source, pages_read, pools_taken, read_to_end, oldest_taken_at, resp_hashes, read_at, pools_estimated)
+			values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 			on conflict (launchpad_id, slot_start, source) do update set pages_read = excluded.pages_read, pools_taken = sample_slots.pools_taken + excluded.pools_taken,
-				read_to_end = excluded.read_to_end, oldest_taken_at = excluded.oldest_taken_at, resp_hashes = excluded.resp_hashes, read_at = excluded.read_at`,
-			pad.ID, sr.Start, SampleSrc, sr.Pages, n[pad.ID], end, old, orEmpty(sr.Hashes), at); err != nil {
+				read_to_end = excluded.read_to_end, oldest_taken_at = excluded.oldest_taken_at, resp_hashes = excluded.resp_hashes, read_at = excluded.read_at,
+				pools_estimated = excluded.pools_estimated`,
+			pad.ID, sr.Start, SampleSrc, sr.Pages, n[pad.ID], end, old, orEmpty(sr.Hashes), at, est); err != nil {
 			return err
 		}
 	}
@@ -288,4 +394,25 @@ func containsStr(xs []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// padEstimate is pad's share of the venue's estimated hour, split by how
+// the pools read were assigned; nil when there is no estimate.
+func padEstimate(sr *SlotRead, pad string) *int {
+	if sr.Estimated <= 0 {
+		return nil
+	}
+	if len(sr.Venue.Pads) == 1 {
+		e := sr.Estimated
+		return &e
+	}
+	all := 0
+	for _, n := range sr.assigned {
+		all += n
+	}
+	if all == 0 {
+		return nil
+	}
+	e := int(math.Round(float64(sr.Estimated) * float64(sr.assigned[pad]) / float64(all)))
+	return &e
 }

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -30,6 +31,8 @@ type fakePool struct {
 
 // fakeCG is a CoinGecko stand-in holding a few pools.
 type fakeCG struct {
+	now     func() time.Time
+	pages   []int // megafilter pages asked for
 	bags    int
 	mu      sync.Mutex
 	pools   []fakePool
@@ -76,15 +79,22 @@ func (f *fakeCG) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	case path == "/onchain/pools/megafilter":
 		f.queries = append(f.queries, r.URL.RawQuery)
-		// pool_created_hour bounds age in whole hours; the fake answers
-		// every pool on the venue, newest first, and the sampler keeps the hour
-		if q.Get("page") == "1" {
-			for i := len(f.pools) - 1; i >= 0; i-- {
-				p := f.pools[i]
-				if p.dex == q.Get("dexes") {
-					data = append(data, f.item(p))
-				}
+		// pools on the venue whose age in hours is within the bounds,
+		// newest first, 20 to a page
+		lo, _ := strconv.ParseFloat(q.Get("pool_created_hour_min"), 64)
+		hi, _ := strconv.ParseFloat(q.Get("pool_created_hour_max"), 64)
+		page, _ := strconv.Atoi(q.Get("page"))
+		f.pages = append(f.pages, page)
+		var list []fakePool
+		for _, p := range f.pools {
+			age := f.now().Sub(p.created).Hours()
+			if p.dex == q.Get("dexes") && age >= lo && age <= hi {
+				list = append(list, p)
 			}
+		}
+		sort.SliceStable(list, func(i, j int) bool { return list[i].created.After(list[j].created) })
+		for i := (page - 1) * cg.PageSize; i < len(list) && i < page*cg.PageSize; i++ {
+			data = append(data, f.item(list[i]))
 		}
 	case strings.HasPrefix(path, "/onchain/networks/solana/pools/multi/"):
 		want := strings.Split(strings.TrimPrefix(path, "/onchain/networks/solana/pools/multi/"), ",")
@@ -98,7 +108,7 @@ func (f *fakeCG) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasSuffix(path, "/info"):
 		mint := strings.TrimSuffix(strings.TrimPrefix(path, "/onchain/networks/solana/tokens/"), "/info")
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"attributes": map[string]any{
-			"address": mint, "name": "Token " + mint, "symbol": "T" + mint, "categories": f.cats[mint],
+			"address": mint, "name": "Token " + mint, "symbol": "T" + mint, "categories": f.cats[mint], "gt_category_ids": f.cats[mint],
 			"mint_authority": nil, "freeze_authority": nil, "holders": map[string]any{"distribution_percentage": map[string]any{"top_10": "45"}},
 			"developer_holding_percentage": "2"}}})
 		return
@@ -111,12 +121,13 @@ func (f *fakeCG) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func setup(t *testing.T) (*Deps, *fakeCG, *time.Time) {
 	db := testdb.Open(t)
-	f := &fakeCG{cats: map[string][]string{"L1": {"letsbonk-fun-ecosystem"}, "L2": {"solana-meme-coins"}}}
+	f := &fakeCG{cats: map[string][]string{"L1bonk": {"letsbonk-fun-ecosystem"}, "L2": {"solana-meme-coins"}}}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
 	c := cg.NewTest(srv.URL)
 	now := time.Date(2026, 12, 1, 11, 10, 0, 0, time.UTC)
 	d := &Deps{DB: db, CG: c, Now: func() time.Time { return now }}
+	f.now = d.Now
 	d.Wire()
 	if err := d.Seed(context.Background()); err != nil {
 		t.Fatal(err)
@@ -126,7 +137,7 @@ func setup(t *testing.T) (*Deps, *fakeCG, *time.Time) {
 		{"PA", "A", "pump-fun", slot.Add(20 * time.Minute), 9000, false, ""},
 		{"PB", "B", "pump-fun", slot.Add(40 * time.Minute), 6000, false, ""},
 		{"PC", "C", "pump-fun", slot.Add(50 * time.Minute), 7000, false, ""},
-		{"PL1", "L1", "raydium-launchlab", slot.Add(30 * time.Minute), 8000, false, ""},
+		{"PL1", "L1bonk", "raydium-launchlab", slot.Add(30 * time.Minute), 8000, false, ""},
 		{"PL2", "L2", "raydium-launchlab", slot.Add(35 * time.Minute), 8000, false, ""},
 		{"POLD", "OLD", "pump-fun", slot.Add(-5 * time.Minute), 8000, false, ""},
 	}
@@ -158,9 +169,9 @@ func TestSamplerReaderBirths(t *testing.T) {
 		t.Fatalf("launches = %d, want 6", n)
 	}
 	var pad string
-	_ = d.DB.QueryRow(ctx, `select launchpad_id from launches where base_mint = 'L1'`).Scan(&pad)
+	_ = d.DB.QueryRow(ctx, `select launchpad_id from launches where base_mint = 'L1bonk'`).Scan(&pad)
 	if pad != "letsbonk" {
-		t.Errorf("L1 pad = %q, want letsbonk (by category)", pad)
+		t.Errorf("L1 pad = %q, want letsbonk (by its mint suffix)", pad)
 	}
 	_ = d.DB.QueryRow(ctx, `select launchpad_id from launches where base_mint = 'L2'`).Scan(&pad)
 	if pad != "raydium-launchlab" {
@@ -172,8 +183,9 @@ func TestSamplerReaderBirths(t *testing.T) {
 	if n := count(t, d, `select count(*) from sample_slots where slot_start = '2026-12-01 10:00Z' and read_to_end`); n != 5 {
 		t.Errorf("slots read to end at 10:00 = %d, want one per pad", n)
 	}
-	if n := count(t, d, `select count(*) from launch_sectors s join launches l on l.id = s.launch_id where l.base_mint = 'L2'`); n != 1 {
-		t.Errorf("L2 sectors = %d", n)
+	// the shared venue is told apart by the mint, with no token info call
+	if n := count(t, d, `select count(*) from launches where info_read_at is not null`); n != 0 {
+		t.Errorf("%d launches had token info read by the sampler", n)
 	}
 	for _, q := range f.queries {
 		for _, bad := range []string{"volume", "liquidity", "reserve", "trend", "score"} {
@@ -205,6 +217,10 @@ func TestSamplerReaderBirths(t *testing.T) {
 	if n := count(t, d, `select count(*) from launches where info_read_at is null and born_at > $1`, now.Add(-2*time.Hour)); n != 0 {
 		t.Errorf("%d launches without token info", n)
 	}
+	if n := count(t, d, `select count(*) from launch_sectors s join launches l on l.id = s.launch_id where l.base_mint = 'L2'`); n != 1 {
+		t.Errorf("L2 sectors = %d", n)
+	}
+
 	for _, row := range []struct{ id, want string }{{"mint_authority", "pass"}, {"top10_concentration", "fail"}, {"token_extensions", "could_not_run"}} {
 		var n, other int
 		_ = d.DB.QueryRow(ctx, `select count(*) filter (where outcome = $2), count(*) filter (where outcome <> $2) from birth_checks where check_id = $1`, row.id, row.want).Scan(&n, &other)
@@ -369,5 +385,62 @@ func TestNoKeyStopsBeforeAnyCall(t *testing.T) {
 	}
 	if !stopping(cg.ErrNoKey) {
 		t.Error("a loop keeps going without a key")
+	}
+}
+
+// TestBusyHourIsSampledAcrossIt: an hour holding far more pools than the
+// cap is read at pages spread across it, not only at its end, and its
+// sampled share is the pools taken over the hour's estimated pools.
+func TestBusyHourIsSampledAcrossIt(t *testing.T) {
+	d, f, _ := setup(t)
+	ctx := context.Background()
+	slot := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	f.pools = nil
+	for i := 0; i < 1200; i++ { // one every 3 seconds: 60 pages
+		at := slot.Add(time.Duration(i) * 3 * time.Second)
+		f.pools = append(f.pools, fakePool{fmt.Sprintf("P%04d", i), fmt.Sprintf("M%04d", i), "pump-fun", at, 9000, false, ""})
+	}
+	f.pages = nil
+	sr, err := d.ReadSlot(ctx, Venues()[0], slot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sr.Spread || sr.ReadToEnd || sr.Pages > MaxPages {
+		t.Fatalf("spread %v, read to end %v, pages %d", sr.Spread, sr.ReadToEnd, sr.Pages)
+	}
+	// every fifth of the hour holds some of the pools read
+	parts := map[int]int{}
+	for _, p := range sr.Pools {
+		parts[int(p.CreatedAt.Sub(slot)/(12*time.Minute))]++
+	}
+	for i := 0; i < 5; i++ {
+		if parts[i] == 0 {
+			t.Errorf("no pools from minutes %d to %d of the hour (pages %v)", i*12, i*12+12, f.pages)
+		}
+	}
+	if sr.Estimated < 1000 || sr.Estimated > 1400 {
+		t.Errorf("estimated %d pools, about 1,200 made", sr.Estimated)
+	}
+	if err := d.sampleSlot(ctx, Venues()[0], slot); err != nil {
+		t.Fatal(err)
+	}
+	var share float64
+	_ = d.DB.QueryRow(ctx, `select pools_taken::float8 / pools_estimated from sample_slots where launchpad_id = 'pump-fun' and slot_start = $1`, slot).Scan(&share)
+	if share < 0.06 || share > 0.1 {
+		t.Errorf("sampled share %.3f, about 100 of 1,200", share)
+	}
+}
+
+func TestPlanPages(t *testing.T) {
+	start := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	end := start.Add(time.Hour)
+	// page 1 spans the hour's last 60 s: 60 pages an hour
+	got := PlanPages(end.Add(-time.Second), end.Add(-time.Minute), start, end, 100)
+	if len(got) != 5 || got[0] != 6 || got[4] > 60 {
+		t.Errorf("pages %v", got)
+	}
+	// a quiet hour is read to its end
+	if got := PlanPages(end.Add(-time.Second), end.Add(-20*time.Minute), start, end, 100); got != nil {
+		t.Errorf("quiet hour pages %v", got)
 	}
 }

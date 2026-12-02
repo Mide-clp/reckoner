@@ -97,12 +97,13 @@ type Window struct {
 }
 
 // Filter is the megafilter query for w read at now. pool_created_hour
-// bounds a pool's age in hours, so the window is widened to whole hours of
-// age; the caller keeps only pools created inside [From, To) [VERIFY
-// whether fractional hours are accepted].
+// bounds a pool's age in hours and takes fractions (checked 3 Dec 2026),
+// so page 1 starts at the window's end; the bounds are rounded outward to
+// a thousandth of an hour (3.6 s) and the caller keeps only pools created
+// inside [From, To).
 func (w Window) Filter(now time.Time) clients.CGMegafilter {
-	young := math.Max(0, math.Floor(now.Sub(w.To).Hours()))
-	old := math.Ceil(now.Sub(w.From).Hours())
+	young := math.Max(0, math.Floor(now.Sub(w.To).Hours()*1000)/1000)
+	old := math.Ceil(now.Sub(w.From).Hours()*1000) / 1000
 	return clients.CGMegafilter{Networks: []string{clients.CGNetworkSolana}, Dexes: []string{w.Dex}, Include: []string{"base_token", "dex"},
 		Page: max(w.Page, 1), Sort: "pool_created_at_desc",
 		Min: map[string]float64{"pool_created_hour": young}, Max: map[string]float64{"pool_created_hour": old}}

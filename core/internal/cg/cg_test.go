@@ -38,8 +38,9 @@ func TestWindowQueryOnlyTimeVenueAndPage(t *testing.T) {
 			t.Errorf("query mentions %q: %s", bad, enc)
 		}
 	}
-	// read at 11:10, the 10:00-11:00 hour is 0 to 2 whole hours of age
-	if q.Get("pool_created_hour_min") != "0" || q.Get("pool_created_hour_max") != "2" {
+	// read at 11:10, the 10:00-11:00 hour is 10 to 70 minutes of age,
+	// rounded outward to a thousandth of an hour
+	if q.Get("pool_created_hour_min") != "0.166" || q.Get("pool_created_hour_max") != "1.167" {
 		t.Errorf("window = %s..%s", q.Get("pool_created_hour_min"), q.Get("pool_created_hour_max"))
 	}
 }

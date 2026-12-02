@@ -237,10 +237,12 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 	}
 
 	// Sampled share over the day of slots before as_of: a slot read to its
-	// end covers its hour; otherwise the minutes from the oldest pool taken
-	// to the end of the hour.
+	// end covers its hour; one read at spread pages, the pools taken over
+	// the hour's estimated pools; else the minutes from the oldest pool
+	// taken to the end of the hour.
 	rows, err = q.Query(ctx, `select launchpad_id,
 			avg(case when read_to_end then 1.0
+			         when pools_estimated > 0 then least(1.0, pools_taken::float8 / pools_estimated)
 			         when oldest_taken_at is null then 0.0
 			         else extract(epoch from (slot_start + interval '1 hour' - oldest_taken_at)) / 3600.0 end)::float8
 		from sample_slots where read_at <= $1 and slot_start > $1::timestamptz - interval '25 hours'

@@ -5,28 +5,37 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/mide-clp/half-life/core/internal/cg"
 )
 
 // Pad is one launchpad as configured: its birth venue comes first in
 // Dexes; later venues are where its tokens graduate.
 type Pad struct {
-	ID, Name  string
-	Dexes     []string
-	Cats      []string // CoinGecko categories that tell it apart on a shared venue
-	Separable bool
-	Note      string
+	ID, Name string
+	Dexes    []string
+	Cats     []string // GeckoTerminal category ids that tell it apart on a shared venue
+	// MintSuffix tells it apart on a shared venue without a call: its
+	// tokens' mint addresses end in it (LetsBonk's end in "bonk")
+	MintSuffix string
+	Separable  bool
+	Note       string
 }
 
-// Pads is the launchpad map (F2). Which dex and category ids CoinGecko uses
-// is [VERIFY] on day 1; the daily map loop says when a venue is unknown.
+// Pads is the launchpad map (F2). The venue ids were checked against
+// CoinGecko's Solana dex list on 3 Dec 2026: there is no "raydium-cpmm";
+// Raydium's CPMM pools, where LaunchLab tokens graduate, are listed under
+// "raydium". New tokens carry no categories yet, so LetsBonk is told apart
+// on the shared LaunchLab venue by its mints' "bonk" suffix (its own
+// "letsbonk-fun" venue held one pool an hour).
 var Pads = []Pad{
-	{"pump-fun", "pump.fun", []string{"pump-fun", "pumpswap"}, []string{"pump-fun"}, true, ""},
-	{"letsbonk", "LetsBonk", []string{"raydium-launchlab"}, []string{"letsbonk-fun-ecosystem"}, true,
-		"Shares the Raydium LaunchLab venue; told apart by its CoinGecko category."},
-	{"meteora-dbc", "Meteora DBC", []string{"meteora-dbc", "meteora-damm-v2"}, nil, true, ""},
-	{"raydium-launchlab", "LaunchLab", []string{"raydium-launchlab", "raydium-cpmm"}, nil, true,
+	{"pump-fun", "pump.fun", []string{"pump-fun", "pumpswap"}, []string{"pump-fun"}, "", true, ""},
+	{"letsbonk", "LetsBonk", []string{"raydium-launchlab", "raydium"}, []string{"letsbonk-fun-ecosystem"}, "bonk", true,
+		"Shares the Raydium LaunchLab venue; told apart by its mint addresses, which end in \"bonk\"."},
+	{"meteora-dbc", "Meteora DBC", []string{"meteora-dbc", "meteora-damm-v2"}, nil, "", true, ""},
+	{"raydium-launchlab", "LaunchLab", []string{"raydium-launchlab", "raydium"}, nil, "", true,
 		"LaunchLab launches not made through LetsBonk."},
-	{"moonshot", "Moonshot", []string{"moonshot"}, nil, true, ""},
+	{"moonshot", "Moonshot", []string{"moonshot"}, nil, "", true, ""},
 }
 
 // Sector is one kept Solana sector (F22).
@@ -35,13 +44,14 @@ type Sector struct {
 	Cats     []string
 }
 
-// Sectors is the kept sector list [VERIFY the category ids on day 1].
+// Sectors is the kept sector list; the ids were checked against
+// /coins/categories on 3 Dec 2026 (there is no "solana-defi").
 var Sectors = []Sector{
 	{"solana-meme", "Memes", []string{"solana-meme-coins"}},
 	{"ai-agents", "AI agents", []string{"ai-agents"}},
 	{"depin", "DePIN", []string{"depin"}},
 	{"gaming", "Gaming", []string{"gaming"}},
-	{"defi", "DeFi", []string{"solana-defi"}},
+	{"defi", "DeFi", []string{"decentralized-finance-defi"}},
 	{"pumpfun-ecosystem", "pump.fun ecosystem", []string{"pump-fun"}},
 }
 
@@ -90,18 +100,32 @@ func Venues() []Venue {
 	return out
 }
 
-// Assign picks the launchpad of a token born on v from its CoinGecko
-// categories: a pad whose category matches, else the pad without
-// categories. "" when none fits.
-func (v Venue) Assign(cats []string) string {
+// BySuffix says whether every told-apart pad on v has a mint suffix, so
+// Assign needs no token info.
+func (v Venue) BySuffix() bool {
+	for _, p := range v.Pads {
+		if len(p.Cats) > 0 && p.MintSuffix == "" {
+			return false
+		}
+	}
+	return true
+}
+
+// Assign picks the launchpad of a token born on v from its mint suffix or
+// its categories: a pad that matches, else the pad without either. ""
+// when none fits.
+func (v Venue) Assign(mint string, cats []string) string {
 	if len(v.Pads) == 1 {
 		return v.Pads[0].ID
 	}
 	rest := ""
 	for _, p := range v.Pads {
-		if len(p.Cats) == 0 {
+		if len(p.Cats) == 0 && p.MintSuffix == "" {
 			rest = p.ID
 			continue
+		}
+		if p.MintSuffix != "" && strings.HasSuffix(mint, p.MintSuffix) {
+			return p.ID
 		}
 		for _, c := range cats {
 			if slices.Contains(p.Cats, c) {
@@ -140,7 +164,7 @@ func (d *Deps) MapLaunchpads(ctx context.Context) error {
 		for _, x := range ds {
 			known[strings.TrimPrefix(x.ID, "solana_")] = true
 		}
-		if len(ds) == 0 {
+		if len(ds) == 0 || !cg.More(r) {
 			break
 		}
 	}
