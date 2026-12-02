@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -113,8 +114,18 @@ func ReadRows(dir, name string) ([]byte, error) {
 	return io.ReadAll(zr)
 }
 
+// WalletColumns are the columns that hold a wallet address or a
+// transaction that names one. A recording replaces each with a salted
+// pseudonym: the same value reads the same within one set, so the buyer
+// tables still count, but no address ships.
+var WalletColumns = map[string][]string{"early_buys": {"wallet", "tx_signature"}}
+
 // Dump writes every recorded table from the database to dir, with set.json.
-func Dump(ctx context.Context, db *pgxpool.Pool, dir string, m Manifest) (Manifest, error) {
+// salt keys the wallet pseudonyms; pass a fresh random value per set.
+func Dump(ctx context.Context, db *pgxpool.Pool, dir string, m Manifest, salt string) (Manifest, error) {
+	if salt == "" {
+		return m, fmt.Errorf("dump: a salt for the wallet pseudonyms is required")
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return m, err
 	}
@@ -122,9 +133,17 @@ func Dump(ctx context.Context, db *pgxpool.Pool, dir string, m Manifest) (Manife
 	for _, t := range RecordedTables {
 		var rows []byte
 		var n int
-		q := fmt.Sprintf(`select coalesce(jsonb_agg(to_jsonb(x) order by %s), '[]'::jsonb)::text, count(*) from %s x`, t.Order, t.Name)
+		row := "to_jsonb(x)"
+		for _, col := range WalletColumns[t.Name] {
+			row += fmt.Sprintf(` || jsonb_build_object('%s', 'masked-' || left(encode(sha256(convert_to($1 || x.%s, 'UTF8')), 'hex'), 16))`, col, col)
+		}
+		q := fmt.Sprintf(`select coalesce(jsonb_agg(%s order by %s), '[]'::jsonb)::text, count(*) from %s x`, row, t.Order, t.Name)
 		var s string
-		if err := db.QueryRow(ctx, q).Scan(&s, &n); err != nil {
+		var args []any
+		if strings.Contains(q, "$1") {
+			args = append(args, salt)
+		}
+		if err := db.QueryRow(ctx, q, args...).Scan(&s, &n); err != nil {
 			return m, fmt.Errorf("dump %s: %w", t.Name, err)
 		}
 		rows = []byte(s)

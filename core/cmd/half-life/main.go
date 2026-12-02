@@ -31,6 +31,12 @@ func main() {
 	switch cmd {
 	case "serve":
 		err = runServe(ctx, cfg)
+	case "record":
+		dir := "../fixtures/recorded"
+		if len(args) > 0 {
+			dir = args[0]
+		}
+		err = runRecord(ctx, cfg, dir)
 	case "memodrill":
 		err = runMemoDrill(ctx)
 	case "tables":

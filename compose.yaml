@@ -1,0 +1,39 @@
+# docker compose up: replay mode with no key, live mode with one.
+# Postgres is never published to the host.
+name: ${COMPOSE_PROJECT_NAME:-half-life}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: halflife
+      POSTGRES_USER: halflife
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-halflife-local-only}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U halflife -d halflife"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  core:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://halflife:${POSTGRES_PASSWORD:-halflife-local-only}@db:5432/halflife?sslmode=disable
+    ports:
+      - "127.0.0.1:${HALFLIFE_PORT:-8802}:8802"
+    volumes:
+      - editions:/app/editions
+    restart: unless-stopped
+
+volumes:
+  db:
+  editions:
