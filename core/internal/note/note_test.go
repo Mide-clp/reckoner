@@ -19,22 +19,22 @@ func def(k string) lifetable.Definition { d, _ := lifetable.DefinitionByKey(k); 
 
 func TestFormatters(t *testing.T) {
 	cases := map[string]string{
-		Pct(0.031):               "3.1%",
-		Pct(0.0042):              "0.42%",
-		Pct(0.31):                "31%",
-		Pct(0):                   "0%",
-		Range(0.029, 0.034):      "2.9% to 3.4%",
-		Thousands(18420):         "18,420",
-		Thousands(1234567):       "1,234,567",
-		Thousands(999):           "999",
-		FormatUSD(5000):          "$5,000",
-		FormatUSD(1.25):          "$1.25",
-		FormatUSDCompact(2.1e6):  "$2.1M",
-		FormatUSDCompact(120000): "$120k",
-		Points(1.84):             "+1.8 points",
-		Points(-0.5):             "-0.5 points",
+		Pct(0.031):                       "3.1%",
+		Pct(0.0042):                      "0.42%",
+		Pct(0.31):                        "31%",
+		Pct(0):                           "0%",
+		Range(0.029, 0.034):              "2.9% to 3.4%",
+		Thousands(18420):                 "18,420",
+		Thousands(1234567):               "1,234,567",
+		Thousands(999):                   "999",
+		FormatUSD(5000):                  "$5,000",
+		FormatUSD(1.25):                  "$1.25",
+		FormatUSDCompact(2.1e6):          "$2.1M",
+		FormatUSDCompact(120000):         "$120k",
+		Points(1.84):                     "+1.8 points",
+		Points(-0.5):                     "-0.5 points",
 		FormatDuration(49 * time.Minute): "49 min",
-		DayMonth(from):           "30 November",
+		DayMonth(from):                   "30 November",
 	}
 	for got, want := range cases {
 		if got != want {

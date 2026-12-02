@@ -1,0 +1,40 @@
+{
+  "kind": "synthetic",
+  "recorded_on": "2026-12-02",
+  "as_of": "2026-12-02T12:00:00Z",
+  "note": "Synthetic data made by `half-life synth` with a fixed seed. Not recorded from CoinGecko; every address is random.",
+  "files": {
+    "birth_checks.json.gz": "118d1ab0d2480eb0fbcf24ee5d4991a3bae9603b5d90a2703c1634b3959b38e5",
+    "category_snapshots.json.gz": "92c139767de0bca94e1ac6be4eb27f93506bb7c39bd2510c71600c6d43297370",
+    "early_buys.json.gz": "7207ff3790cd9a1b90934082fbc439438be2382e46dc847367c52ccb6691630e",
+    "launch_pools.json.gz": "02051c50480df6372e7376db00c09f2da712a80c01d4dfa03f3eadfb286dc273",
+    "launch_sectors.json.gz": "080cbf0624e2fb793160ede170e84f60101a6fb865d836d1bdae4a86f0b41336",
+    "launches.json.gz": "bb19e29bd62ba7320b7ec9fd445835ba0b8e48617fd28ff0ed683a2a9e8bc8dd",
+    "launchpads.json.gz": "d265de2f2ccec4a686b2a7c6402635f777f666b6b6ca084b6b1bb7acd5c801bf",
+    "liquidity_events.json.gz": "d1a2aaea96ca9885b634f15df811bb30676a26377606006cc016d544bfac67b6",
+    "market_mood.json.gz": "d3ddf520b9571356c4b11f25285aee6b6737ed7a65fb8fe7679e7e1555211c14",
+    "observations.json.gz": "9946f613738e0c472188f9be647d41bab514cccf2a0b4984c669076a7c2514db",
+    "pool_daily.json.gz": "2876a82d609c2fbaba2f3ba1c595403034868e29e6487087e4eb858a07e5d251",
+    "responses.json.gz": "5af7fcb4fcec5a0afa9535013c91b7aa0d1b72360fc1731af59180143c43155e",
+    "sample_slots.json.gz": "105a75829de940d59fe633e1082e584044fdd6973e60511ad383893b04722eaa",
+    "sectors.json.gz": "3deedcb99cf6559285b7365427159b98e82b999d9c6e919abb99449d4d430288",
+    "sol_price_daily.json.gz": "b68ea959ffac92943ac20be5b0c62700889a4248007dd61fa80a5d5e97245496"
+  },
+  "rows": {
+    "birth_checks": 18425,
+    "category_snapshots": 396,
+    "early_buys": 9780,
+    "launch_pools": 11525,
+    "launch_sectors": 8971,
+    "launches": 10722,
+    "launchpads": 5,
+    "liquidity_events": 2030,
+    "market_mood": 66,
+    "observations": 64332,
+    "pool_daily": 0,
+    "responses": 21592,
+    "sample_slots": 4255,
+    "sectors": 6,
+    "sol_price_daily": 66
+  }
+}
