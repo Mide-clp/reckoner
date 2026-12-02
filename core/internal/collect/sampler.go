@@ -51,18 +51,14 @@ func (d *Deps) ReadSlot(ctx context.Context, v Venue, start time.Time) (*SlotRea
 	out := &SlotRead{Venue: v, Start: start}
 	want := PerPad * len(v.Pads)
 	seen := map[string]bool{}
-	full := 0
 	for page := 1; page <= MaxPages; page++ {
-		ps, n, r, err := c.Megafilter(ctx, cg.Window{Dex: v.Dex, From: start, To: end, Page: page})
+		ps, n, r, err := c.Megafilter(ctx, cg.Window{Dex: v.Dex, From: start, To: end, Page: page}, d.now())
 		if err != nil {
 			return out, err
 		}
 		out.Pages = page
 		if h := hashOf(r); h != nil {
 			out.Hashes = append(out.Hashes, *h)
-		}
-		if page == 1 {
-			full = n
 		}
 		older := false
 		for _, p := range ps {
@@ -79,7 +75,7 @@ func (d *Deps) ReadSlot(ctx context.Context, v Venue, start time.Time) (*SlotRea
 			seen[p.BaseMint] = true
 			out.Pools = append(out.Pools, p)
 		}
-		if n == 0 || n < full || older {
+		if n < cg.PageSize || older {
 			out.ReadToEnd = true
 			break
 		}

@@ -1,31 +1,24 @@
-// Package cg is Half-Life's CoinGecko Pro client for the onchain endpoints
-// the platform does not carry yet (platform change C3, requested in
-// requests/half-life.md). It sits on the platform's clients.Client, so the
-// process-wide pro-api.coingecko.com limiter, retries and key-free URLs
-// come from there. Every call is counted against its loop's daily ceiling
-// before it is sent, and its answer's fingerprint is stored in responses.
-//
-// The pool and token parsers are carried from crypto-research-harness
-// (meme/core/internal/signals/gecko.go ParseGeckoPools and gtItem;
-// meme/core/internal/series/mapping/geckoterminal.go gtPool and numStr).
-// Those read the keyless GeckoTerminal body; whether the Pro /onchain body
-// matches it field for field is unverified until a key is available.
+// Package cg is how Half-Life's loops call CoinGecko. The calls themselves
+// are the platform's (platform/go/clients, v0.2 onchain methods); this
+// package adds what Half-Life needs around each one: the pause switch and
+// the loop's daily ceiling are asked before the call is sent, the answer is
+// never memoised, its fingerprint is handed to a recorder, and the
+// platform's JSON:API shapes are turned into the few fields the life tables
+// use.
 package cg
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
 )
 
-// MultiMax is the most pools one pools/multi call takes on the paid plans.
-const MultiMax = 50
+// MultiMax is the most pools one pools/multi call takes.
+const MultiMax = clients.CGOnchainMultiMax
 
 // Gate is asked before every call; an error refuses the call.
 type Gate func(ctx context.Context, loop string) error
@@ -35,16 +28,25 @@ type Recorder func(ctx context.Context, r *clients.Resp)
 
 // Client calls the Pro API.
 type Client struct {
-	HTTP   *clients.Client
-	Base   string // clients.CoinGeckoProRoot; a test server's URL in tests
-	key    string
+	G      *clients.CoinGecko
 	Gate   Gate
 	Record Recorder
+	// raw calls, for the one endpoint the platform does not carry yet
+	// (Fear and Greed)
+	http *clients.Client
+	base string
+	key  string
 }
 
 // New is the Pro client for key.
 func New(h *clients.Client, key string) *Client {
-	return &Client{HTTP: h, Base: clients.CoinGeckoProRoot, key: key}
+	return &Client{G: clients.NewCoinGeckoPro(h, key), http: h, base: clients.CoinGeckoProRoot, key: key}
+}
+
+// NewTest points every call at base with no key and no rate limit.
+func NewTest(base string) *Client {
+	tc := clients.NewTestClients(base)
+	return &Client{G: tc.CoinGecko, http: tc.HTTP, base: base}
 }
 
 // Caller is the client as one loop uses it: its calls count against that
@@ -57,89 +59,53 @@ type Caller struct {
 // For is the client for loop.
 func (c *Client) For(loop string) *Caller { return &Caller{c: c, loop: loop} }
 
-// Get calls path (under /api/v3) with q and decodes the answer into out.
-// Answers are never memoised: each loop wants this minute's state.
-func (k *Caller) Get(ctx context.Context, path string, q url.Values, out any) (*clients.Resp, error) {
-	c := k.c
-	if c.Gate != nil {
-		if err := c.Gate(ctx, k.loop); err != nil {
+// do runs one call: gate, fresh context, record, key-free error.
+func (k *Caller) do(ctx context.Context, what string, call func(ctx context.Context) (*clients.Resp, error)) (*clients.Resp, error) {
+	if g := k.c.Gate; g != nil {
+		if err := g(ctx, k.loop); err != nil {
 			return nil, err
 		}
 	}
-	u := strings.TrimRight(c.Base, "/") + "/api/v3" + path
-	if len(q) > 0 {
-		u += "?" + q.Encode()
-	}
-	var h map[string]string
-	if c.key != "" {
-		h = map[string]string{"x-cg-pro-api-key": c.key}
-	}
-	r, err := c.HTTP.GetJSON(clients.Fresh(clients.NoSnapshot(ctx)), u, h, out)
-	if r != nil && c.Record != nil {
-		c.Record(ctx, r)
+	r, err := call(clients.Fresh(clients.NoSnapshot(ctx)))
+	if r != nil && k.c.Record != nil {
+		k.c.Record(ctx, r)
 	}
 	if err != nil {
-		return r, fmt.Errorf("%s: %s", path, clients.RedactText(err.Error()))
+		return r, fmt.Errorf("%s: %s", what, clients.RedactText(err.Error()))
 	}
 	return r, nil
 }
 
-// Num reads a number CoinGecko sends either as a JSON number or as a
-// decimal string; null, "" and anything else read as absent.
-type Num struct{ V *float64 }
-
-func (n *Num) UnmarshalJSON(b []byte) error {
-	n.V = nil
-	s := strings.TrimSpace(string(b))
-	if s == "null" || s == "" {
-		return nil
-	}
-	if strings.HasPrefix(s, `"`) {
-		var str string
-		if err := json.Unmarshal(b, &str); err != nil {
-			return nil
+// raw is a GET for endpoints the platform does not carry.
+func (k *Caller) raw(ctx context.Context, path string, q url.Values, out any) (*clients.Resp, error) {
+	return k.do(ctx, path, func(ctx context.Context) (*clients.Resp, error) {
+		u := strings.TrimRight(k.c.base, "/") + "/api/v3" + path
+		if len(q) > 0 {
+			u += "?" + q.Encode()
 		}
-		s = strings.TrimSpace(str)
+		var h map[string]string
+		if k.c.key != "" {
+			h = map[string]string{"x-cg-pro-api-key": k.c.key}
+		}
+		return k.c.http.GetJSON(ctx, u, h, out)
+	})
+}
+
+func num(d clients.CGDec) *float64 {
+	if v, ok := d.Float(); ok {
+		return &v
 	}
-	if s == "" {
-		return nil
-	}
-	v, err := strconv.ParseFloat(s, 64)
-	if err != nil {
-		return nil
-	}
-	n.V = &v
 	return nil
 }
 
-// Int is Num rounded down; nil when absent.
-func (n Num) Int() *int {
-	if n.V == nil {
-		return nil
-	}
-	v := int(*n.V)
-	return &v
-}
-
-type rel struct {
-	Data *struct {
-		ID string `json:"id"`
-	} `json:"data"`
-}
-
-// id is the relationship's id without its network prefix ("solana_<mint>").
-func (r rel) id() string {
-	if r.Data == nil {
-		return ""
-	}
-	return strings.TrimPrefix(r.Data.ID, "solana_")
-}
+// id is a resource id without its network prefix ("solana_<mint>").
+func id(s string) string { return strings.TrimPrefix(s, "solana_") }
 
 func parseTime(s string) *time.Time {
 	if s == "" {
 		return nil
 	}
-	for _, f := range []string{time.RFC3339Nano, time.RFC3339, "2006-01-02 15:04:05 MST", "2006-01-02T15:04:05Z"} {
+	for _, f := range []string{time.RFC3339Nano, time.RFC3339, "2006-01-02 15:04:05 MST"} {
 		if t, err := time.Parse(f, s); err == nil {
 			t = t.UTC()
 			return &t

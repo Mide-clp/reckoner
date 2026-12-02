@@ -13,8 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mide-clp/longtail-platform/go/clients"
-
 	"github.com/mide-clp/half-life/core/internal/cg"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/publish"
@@ -69,12 +67,12 @@ func (f *fakeCG) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	case path == "/onchain/pools/megafilter":
 		f.queries = append(f.queries, r.URL.RawQuery)
-		lo, _ := strconv.ParseInt(q.Get("pool_created_hour_min"), 10, 64)
-		hi, _ := strconv.ParseInt(q.Get("pool_created_hour_max"), 10, 64)
+		// pool_created_hour bounds age in whole hours; the fake answers
+		// every pool on the venue, newest first, and the sampler keeps the hour
 		if q.Get("page") == "1" {
 			for i := len(f.pools) - 1; i >= 0; i-- {
 				p := f.pools[i]
-				if p.dex == q.Get("dexes") && p.created.Unix() >= lo && p.created.Unix() < hi {
+				if p.dex == q.Get("dexes") {
 					data = append(data, f.item(p))
 				}
 			}
@@ -107,8 +105,7 @@ func setup(t *testing.T) (*Deps, *fakeCG, *time.Time) {
 	f := &fakeCG{cats: map[string][]string{"L1": {"letsbonk-fun-ecosystem"}, "L2": {"solana-meme-coins"}}}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
-	c := cg.New(clients.NewTestClients(srv.URL).HTTP, "test-key-not-real")
-	c.Base = srv.URL
+	c := cg.NewTest(srv.URL)
 	now := time.Date(2026, 12, 1, 11, 10, 0, 0, time.UTC)
 	d := &Deps{DB: db, CG: c, Now: func() time.Time { return now }}
 	d.Wire()

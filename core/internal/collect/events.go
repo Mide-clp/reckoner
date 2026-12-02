@@ -63,9 +63,9 @@ func (d *Deps) Events(ctx context.Context) error {
 }
 
 // Buys reads the first hour's buys of launches in the fixed subsample once
-// they are past an hour old (F27). CoinGecko returns at most the last 300
-// trades of 24 hours, so a busy pool's first hour may be cut short; that
-// is said on the page.
+// they are past an hour old (F27), from the trades range endpoint: one
+// page of at most 300 trades, so a busy pool's first hour may be cut
+// short; that is said on the page.
 func (d *Deps) Buys(ctx context.Context) error {
 	now := d.now()
 	rows, err := d.DB.Query(ctx, `select id, base_mint, first_pool, born_at from launches
@@ -102,7 +102,7 @@ func (d *Deps) Buys(ctx context.Context) error {
 			break
 		}
 		read++
-		trades, r, err := c.Trades(ctx, t.pool)
+		trades, r, err := c.TradesBetween(ctx, t.pool, t.born, t.born.Add(EarlyWindow))
 		if err != nil {
 			if stopping(err) {
 				return err

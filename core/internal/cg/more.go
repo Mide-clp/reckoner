@@ -1,72 +1,59 @@
 package cg
 
 import (
+	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/url"
+	"sort"
 	"strconv"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
 )
 
-// TokenInfo is what /onchain/networks/solana/tokens/{address}/info says
-// about a token [VERIFY every field name on day 1].
+const sol = clients.CGNetworkSolana
+
+// TokenInfo is what Half-Life reads from a token's info.
 type TokenInfo struct {
 	Address         string
 	Name            string
 	Symbol          string
 	CoinGeckoID     string
 	Categories      []string // CoinGecko category ids
-	MintAuthority   *string  // nil: no authority; "" never stored
+	MintAuthority   *string  // nil: no authority
 	FreezeAuthority *string
-	AuthorityKnown  bool     // the answer carried the authority fields
+	AuthorityKnown  bool     // the answer carried both authority fields
 	Top10Pct        *float64 // share of supply the ten largest holders own, 0-100
 	DevPct          *float64 // developer_holding_percentage, 0-100
 }
 
 // TokenInfo reads one token's info.
 func (k *Caller) TokenInfo(ctx context.Context, mint string) (*TokenInfo, *clients.Resp, error) {
-	var doc struct {
-		Data struct {
-			Attributes struct {
-				Address         string          `json:"address"`
-				Name            string          `json:"name"`
-				Symbol          string          `json:"symbol"`
-				CoinGeckoID     *string         `json:"coingecko_coin_id"`
-				Categories      []string        `json:"categories"`
-				MintAuthority   json.RawMessage `json:"mint_authority"`
-				FreezeAuthority json.RawMessage `json:"freeze_authority"`
-				Holders         *struct {
-					Distribution map[string]Num `json:"distribution_percentage"`
-				} `json:"holders"`
-				DevPct Num `json:"developer_holding_percentage"`
-			} `json:"attributes"`
-		} `json:"data"`
-	}
-	r, err := k.Get(ctx, "/onchain/networks/solana/tokens/"+url.PathEscape(mint)+"/info", nil, &doc)
+	var ti *clients.CGTokenInfo
+	r, err := k.do(ctx, "token info", func(ctx context.Context) (r *clients.Resp, err error) {
+		ti, r, err = k.c.G.OnchainTokenInfo(ctx, sol, mint)
+		return r, err
+	})
 	if err != nil {
 		return nil, r, err
 	}
-	a := doc.Data.Attributes
-	ti := &TokenInfo{Address: a.Address, Name: a.Name, Symbol: a.Symbol, Categories: a.Categories, DevPct: a.DevPct.V}
-	if a.CoinGeckoID != nil {
-		ti.CoinGeckoID = *a.CoinGeckoID
+	a := ti.Data.Attributes
+	out := &TokenInfo{Address: a.Address, Name: a.Name, Symbol: a.Symbol, Categories: a.Categories, DevPct: num(a.DeveloperHoldingPct),
+		Top10Pct: num(a.Holders.DistributionPct["top_10"])}
+	if a.CoinGeckoCoinID != nil {
+		out.CoinGeckoID = *a.CoinGeckoCoinID
 	}
-	ti.MintAuthority, ti.FreezeAuthority = authority(a.MintAuthority), authority(a.FreezeAuthority)
-	ti.AuthorityKnown = len(a.MintAuthority) > 0 && len(a.FreezeAuthority) > 0
-	if a.Holders != nil {
-		ti.Top10Pct = a.Holders.Distribution["top_10"].V
-	}
-	return ti, r, nil
+	// the platform reads a null as nil, so "known" needs the raw body
+	out.MintAuthority, out.FreezeAuthority = authority(a.MintAuthority), authority(a.FreezeAuthority)
+	out.AuthorityKnown = r != nil && hasFields(r.Body, "mint_authority", "freeze_authority")
+	return out, r, nil
 }
 
-// authority reads an authority field: null, "", "no" or "none" mean none.
+// authority normalises an authority field: "", "no", "none" mean none.
 // CoinGecko may send the address or a yes/no word [VERIFY].
-func authority(b json.RawMessage) *string {
-	var s *string
-	if len(b) == 0 || json.Unmarshal(b, &s) != nil || s == nil {
+func authority(s *string) *string {
+	if s == nil {
 		return nil
 	}
 	switch *s {
@@ -76,7 +63,16 @@ func authority(b json.RawMessage) *string {
 	return s
 }
 
-// Trade is one swap from a pool's trades answer.
+func hasFields(body []byte, names ...string) bool {
+	for _, n := range names {
+		if !bytes.Contains(body, []byte(`"`+n+`"`)) {
+			return false
+		}
+	}
+	return true
+}
+
+// Trade is one swap.
 type Trade struct {
 	TxHash string
 	Wallet string // tx_from_address
@@ -85,36 +81,35 @@ type Trade struct {
 	At     time.Time
 }
 
-// TradesMax is the most trades the endpoint returns (the last 300 in 24 h).
+// TradesMax is the most trades one page returns.
 const TradesMax = 300
 
-// Trades reads a pool's latest trades, oldest first.
-func (k *Caller) Trades(ctx context.Context, pool string) ([]Trade, *clients.Resp, error) {
-	var doc struct {
-		Data []struct {
-			Attributes struct {
-				TxHash    string `json:"tx_hash"`
-				TxFrom    string `json:"tx_from_address"`
-				Kind      string `json:"kind"`
-				VolumeUSD Num    `json:"volume_in_usd"`
-				At        string `json:"block_timestamp"`
-			} `json:"attributes"`
-		} `json:"data"`
-	}
-	r, err := k.Get(ctx, "/onchain/networks/solana/pools/"+url.PathEscape(pool)+"/trades", nil, &doc)
+// TradesBetween reads a pool's trades from from to to (one page of up to
+// 300, Analyst plan and up), oldest first.
+func (k *Caller) TradesBetween(ctx context.Context, pool string, from, to time.Time) ([]Trade, *clients.Resp, error) {
+	var l *clients.CGTrades
+	r, err := k.do(ctx, "trades", func(ctx context.Context) (r *clients.Resp, err error) {
+		l, r, err = k.c.G.OnchainPoolTradesRange(ctx, sol, pool, clients.CGTime(from), clients.CGTime(to), clients.CGTradesOpts{PerPage: TradesMax})
+		return r, err
+	})
 	if err != nil {
 		return nil, r, err
 	}
-	out := make([]Trade, 0, len(doc.Data))
-	for i := len(doc.Data) - 1; i >= 0; i-- {
-		a := doc.Data[i].Attributes
-		t := parseTime(a.At)
+	out := make([]Trade, 0, len(l.Data))
+	for _, d := range l.Data {
+		a := d.Attributes
+		t := parseTime(a.BlockTimestamp)
 		if a.TxHash == "" || t == nil {
 			continue
 		}
-		out = append(out, Trade{TxHash: a.TxHash, Wallet: a.TxFrom, Kind: a.Kind, USD: a.VolumeUSD.V, At: *t})
+		out = append(out, Trade{TxHash: a.TxHash, Wallet: a.TxFromAddress, Kind: a.Kind, USD: num(a.VolumeInUSD), At: *t})
 	}
+	sortTrades(out)
 	return out, r, nil
+}
+
+func sortTrades(t []Trade) {
+	sort.SliceStable(t, func(i, j int) bool { return t[i].At.Before(t[j].At) })
 }
 
 // LiquidityEvent is one add or removal of liquidity on a covered venue.
@@ -125,117 +120,72 @@ type LiquidityEvent struct {
 	At     time.Time
 }
 
-// LiquidityEvents reads a pool's liquidity adds and removals. CoinGecko
-// documents the endpoint for PumpSwap and Meteora DAMM v2 only [VERIFY the
-// path and field names on day 1].
+// LiquidityEvents reads a pool's latest liquidity adds and removals (one
+// page of 50). CoinGecko documents the endpoint for PumpSwap and Meteora
+// DAMM v2 pools only. The event time field is [VERIFY]: the platform's
+// shape carries none, so the time is read from block_timestamp in the body.
 func (k *Caller) LiquidityEvents(ctx context.Context, pool string) ([]LiquidityEvent, *clients.Resp, error) {
-	var doc struct {
-		Data []struct {
-			Attributes struct {
-				TxHash    string `json:"tx_hash"`
-				Kind      string `json:"kind"`
-				EventType string `json:"event_type"`
-				VolumeUSD Num    `json:"volume_in_usd"`
-				ValueUSD  Num    `json:"value_in_usd"`
-				At        string `json:"block_timestamp"`
-			} `json:"attributes"`
-		} `json:"data"`
-	}
-	r, err := k.Get(ctx, "/onchain/networks/solana/pools/"+url.PathEscape(pool)+"/liquidity_events", nil, &doc)
+	var l *clients.CGLiquidityEvents
+	r, err := k.do(ctx, "liquidity events", func(ctx context.Context) (r *clients.Resp, err error) {
+		l, r, err = k.c.G.OnchainPoolLiquidityEvents(ctx, sol, pool, clients.CGLiquidityOpts{PerPage: 50})
+		return r, err
+	})
 	if err != nil {
 		return nil, r, err
 	}
+	times := eventTimes(r)
 	var out []LiquidityEvent
-	for _, d := range doc.Data {
+	for _, d := range l.Data {
 		a := d.Attributes
-		kind := a.Kind
-		if kind == "" {
-			kind = a.EventType
-		}
-		switch kind {
-		case "remove", "remove_liquidity", "withdraw", "burn":
-			kind = "remove"
-		case "add", "add_liquidity", "deposit", "mint":
-			kind = "add"
-		default:
+		usd := num(a.VolumeInUSD)
+		t, ok := times[a.TxHash]
+		if a.TxHash == "" || usd == nil || !ok || (a.Kind != "add" && a.Kind != "remove") {
 			continue
 		}
-		usd := a.VolumeUSD.V
-		if usd == nil {
-			usd = a.ValueUSD.V
-		}
-		t := parseTime(a.At)
-		if a.TxHash == "" || usd == nil || t == nil {
-			continue
-		}
-		out = append(out, LiquidityEvent{TxHash: a.TxHash, Kind: kind, USD: *usd, At: *t})
+		out = append(out, LiquidityEvent{TxHash: a.TxHash, Kind: a.Kind, USD: *usd, At: t})
 	}
 	return out, r, nil
 }
 
 // Named is an id and a name (a dex or an onchain category).
-type Named struct {
-	ID   string
-	Name string
-}
+type Named struct{ ID, Name string }
 
-func (k *Caller) named(ctx context.Context, path string, page int) ([]Named, *clients.Resp, error) {
-	var doc struct {
-		Data []struct {
-			ID         string `json:"id"`
-			Attributes struct {
-				Name string `json:"name"`
-			} `json:"attributes"`
-		} `json:"data"`
-	}
-	var q url.Values
-	if page > 0 {
-		q = url.Values{"page": {strconv.Itoa(page)}}
-	}
-	r, err := k.Get(ctx, path, q, &doc)
+// Dexes reads one page of Solana's venues.
+func (k *Caller) Dexes(ctx context.Context, page int) ([]Named, *clients.Resp, error) {
+	var l *clients.CGDexes
+	r, err := k.do(ctx, "dexes", func(ctx context.Context) (r *clients.Resp, err error) {
+		l, r, err = k.c.G.OnchainDexes(ctx, sol, page)
+		return r, err
+	})
 	if err != nil {
 		return nil, r, err
 	}
-	out := make([]Named, 0, len(doc.Data))
-	for _, d := range doc.Data {
-		out = append(out, Named{ID: d.ID, Name: d.Attributes.Name})
+	out := make([]Named, 0, len(l.Data))
+	for _, d := range l.Data {
+		out = append(out, Named{ID: id(d.ID), Name: d.Attributes.Name})
 	}
 	return out, r, nil
 }
 
-// Dexes reads one page of Solana's venues.
-func (k *Caller) Dexes(ctx context.Context, page int) ([]Named, *clients.Resp, error) {
-	return k.named(ctx, "/onchain/networks/solana/dexes", page)
-}
-
-// OnchainCategories reads one page of the onchain categories.
-func (k *Caller) OnchainCategories(ctx context.Context, page int) ([]Named, *clients.Resp, error) {
-	return k.named(ctx, "/onchain/categories", page)
-}
-
 // Category is one row of /coins/categories.
 type Category struct {
-	ID        string
-	Name      string
-	MarketCap *float64
-	Volume24h *float64
+	ID, Name             string
+	MarketCap, Volume24h *float64
 }
 
 // Categories reads every coin category's market value and volume.
 func (k *Caller) Categories(ctx context.Context) ([]Category, *clients.Resp, error) {
-	var doc []struct {
-		ID        string `json:"id"`
-		Name      string `json:"name"`
-		MarketCap Num    `json:"market_cap"`
-		Volume    Num    `json:"volume_24h"`
-	}
-	r, err := k.Get(ctx, "/coins/categories", nil, &doc)
+	var cs []clients.CGCategory
+	r, err := k.do(ctx, "categories", func(ctx context.Context) (r *clients.Resp, err error) {
+		cs, r, err = k.c.G.Categories(ctx)
+		return r, err
+	})
 	if err != nil {
 		return nil, r, err
 	}
-	out := make([]Category, 0, len(doc))
-	for _, d := range doc {
-		out = append(out, Category{ID: d.ID, Name: d.Name, MarketCap: d.MarketCap.V, Volume24h: d.Volume.V})
+	out := make([]Category, 0, len(cs))
+	for _, c := range cs {
+		out = append(out, Category{ID: c.ID, Name: c.Name, MarketCap: c.MarketCap, Volume24h: c.Volume24h})
 	}
 	return out, r, nil
 }
@@ -248,22 +198,22 @@ type DayPrice struct {
 
 // SOLDaily reads SOL's daily USD price for the last days days.
 func (k *Caller) SOLDaily(ctx context.Context, days int) ([]DayPrice, *clients.Resp, error) {
-	var doc struct {
-		Prices [][2]float64 `json:"prices"`
-	}
-	q := url.Values{"vs_currency": {"usd"}, "days": {strconv.Itoa(days)}, "interval": {"daily"}}
-	r, err := k.Get(ctx, "/coins/solana/market_chart", q, &doc)
+	var ch *clients.CGChart
+	r, err := k.do(ctx, "market chart", func(ctx context.Context) (r *clients.Resp, err error) {
+		ch, r, err = k.c.G.MarketChartWith(ctx, "solana", clients.CGMarketChartOpts{Days: strconv.Itoa(days), Interval: "daily"})
+		return r, err
+	})
 	if err != nil {
 		return nil, r, err
 	}
 	byDay := map[time.Time]float64{}
 	var order []time.Time
-	for _, p := range doc.Prices {
+	for _, p := range ch.Prices {
 		d := time.UnixMilli(int64(p[0])).UTC().Truncate(24 * time.Hour)
 		if _, ok := byDay[d]; !ok {
 			order = append(order, d)
 		}
-		byDay[d] = p[1] // the last price of a day is its close
+		byDay[d] = p[1] // a day's last price is its close
 	}
 	out := make([]DayPrice, 0, len(order))
 	for _, d := range order {
@@ -272,29 +222,33 @@ func (k *Caller) SOLDaily(ctx context.Context, days int) ([]DayPrice, *clients.R
 	return out, r, nil
 }
 
-// FearGreed reads the latest Fear and Greed value (0-100) [VERIFY the path
-// and plan on day 1]. Answers nil when the answer holds no value.
+// FearGreed reads the latest Fear and Greed value (0-100). The platform does
+// not carry this endpoint; the path and plan are [VERIFY].
 func (k *Caller) FearGreed(ctx context.Context) (*int, *clients.Resp, error) {
 	var doc struct {
 		Data []struct {
-			Value Num `json:"value"`
+			Value clients.CGDec `json:"value"`
 		} `json:"data"`
-		Value Num `json:"value"`
+		Value clients.CGDec `json:"value"`
 	}
-	r, err := k.Get(ctx, "/global/fear_and_greed_chart", url.Values{"days": {"1"}}, &doc)
+	r, err := k.raw(ctx, "/global/fear_and_greed_chart", url.Values{"days": {"1"}}, &doc)
 	if err != nil {
 		return nil, r, err
 	}
-	v := doc.Value.Int()
-	if len(doc.Data) > 0 {
-		if x := doc.Data[len(doc.Data)-1].Value.Int(); x != nil {
+	v := num(doc.Value)
+	if n := len(doc.Data); n > 0 {
+		if x := num(doc.Data[n-1].Value); x != nil {
 			v = x
 		}
 	}
-	if v != nil && (*v < 0 || *v > 100) {
-		return nil, r, fmt.Errorf("fear and greed value %d is outside 0 to 100", *v)
+	if v == nil {
+		return nil, r, nil
 	}
-	return v, r, nil
+	if *v < 0 || *v > 100 {
+		return nil, r, fmt.Errorf("fear and greed value %v is outside 0 to 100", *v)
+	}
+	n := int(*v)
+	return &n, r, nil
 }
 
 // KeyUsage is the key's plan and this month's calls.
@@ -303,7 +257,7 @@ type KeyUsage = clients.KeyUsage
 // Key reads the key's plan and monthly use.
 func (k *Caller) Key(ctx context.Context) (*KeyUsage, *clients.Resp, error) {
 	var out KeyUsage
-	r, err := k.Get(ctx, "/key", nil, &out)
+	r, err := k.raw(ctx, "/key", nil, &out)
 	if err != nil {
 		return nil, r, err
 	}
