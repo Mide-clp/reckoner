@@ -52,7 +52,7 @@ func (s *Server) scanEdition(row interface{ Scan(...any) error }) (editionRow, e
 	switch e.MemoStatus {
 	case "confirmed":
 		e.Proof = "Proof on Solana"
-	case "sent":
+	case "sending", "sent":
 		e.Proof = "Memo sent, not yet confirmed"
 	case "failed":
 		e.Proof = "The memo failed. The edition is published without proof on Solana"

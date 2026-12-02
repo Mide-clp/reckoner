@@ -15,6 +15,7 @@ type Config struct {
 	CoinGeckoKey     string
 	SolanaRPC        string
 	PublisherKeyFile string
+	Cluster          string // the cluster the publisher key signs on: devnet or mainnet-beta
 	AdminToken       string
 }
 
@@ -45,6 +46,7 @@ func loadConfig() Config {
 		CoinGeckoKey:     secret("COINGECKO_API_KEY"),
 		SolanaRPC:        env("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com"),
 		PublisherKeyFile: env("PUBLISHER_KEY_FILE", ""),
+		Cluster:          env("HALFLIFE_CLUSTER", ""),
 		AdminToken:       secret("HALFLIFE_ADMIN_TOKEN"),
 	}
 }

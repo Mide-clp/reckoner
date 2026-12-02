@@ -15,6 +15,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/collect"
 	"github.com/mide-clp/half-life/core/internal/editions"
 	"github.com/mide-clp/half-life/core/internal/model"
+	"github.com/mide-clp/half-life/core/internal/proof"
 	"github.com/mide-clp/half-life/core/internal/publish"
 	"github.com/mide-clp/half-life/core/internal/replay"
 	"github.com/mide-clp/half-life/core/internal/store"
@@ -31,6 +32,7 @@ type core struct {
 	running map[string]bool
 	pubMu   sync.Mutex
 	live    *liveDeps
+	pub     *publisher
 }
 
 // publishNow counts the tables as of now and hands them to the API.
@@ -71,9 +73,9 @@ func (c *core) ops(ctx context.Context) (any, error) {
 		if k := c.live.keyUsage(); k != nil {
 			out["key"] = k
 		}
-		if pub := c.live.publisherInfo(ctx); pub != nil {
-			out["publisher"] = pub
-		}
+	}
+	if pub := c.pub.info(ctx); pub != nil {
+		out["publisher"] = pub
 	}
 	rows, err := c.db.Query(ctx, `select life_tables.launchpad_id, launchpads.name, sampled_share::float8 from life_tables
 		join launchpads on launchpads.id = life_tables.launchpad_id
@@ -103,7 +105,16 @@ func runServe(ctx context.Context, cfg Config) error {
 	defer db.Close()
 	c := &core{cfg: cfg, db: db, running: map[string]bool{}}
 	settings := api.Settings{WebDir: cfg.WebDir, EditionsDir: cfg.EditionsDir, AdminToken: cfg.AdminToken, Fixtures: cfg.Fixtures,
-		SolanaRPC: cfg.SolanaRPC, Cluster: "mainnet-beta", Secrets: []string{cfg.CoinGeckoKey, cfg.AdminToken}}
+		SolanaRPC: cfg.SolanaRPC, Cluster: proof.Mainnet, Secrets: []string{cfg.CoinGeckoKey, cfg.AdminToken}}
+	if cfg.CoinGeckoKey != "" {
+		// a publisher signs only in live mode; replay never sends anything
+		if c.pub, err = loadPublisher(ctx, cfg); err != nil {
+			return err
+		}
+		if c.pub != nil {
+			settings.Cluster = c.pub.cluster
+		}
+	}
 
 	if cfg.CoinGeckoKey == "" {
 		set, err := replay.Find(cfg.Fixtures)
@@ -127,13 +138,17 @@ func runServe(ctx context.Context, cfg Config) error {
 		settings.Mode, settings.Kind = "live", "live"
 	}
 
-	c.srv = api.New(db, settings, api.Hooks{
+	hooks := api.Hooks{
 		Ops:     c.ops,
 		Publish: c.publishNow,
 		Freeze: func(ctx context.Context) (int, error) {
 			return editions.Freeze(ctx, db, c.asOf(), c.kind, cfg.EditionsDir)
 		},
-	})
+	}
+	if c.pub != nil {
+		hooks.Anchor = func(ctx context.Context, id int) error { return editions.Anchor(ctx, db, c.pub.pub, id) }
+	}
+	c.srv = api.New(db, settings, hooks)
 
 	if c.mode == "live" {
 		if err := c.startLive(ctx); err != nil {

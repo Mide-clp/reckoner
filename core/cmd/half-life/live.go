@@ -22,9 +22,6 @@ type liveDeps struct {
 
 func (l *liveDeps) keyUsage() any { return l.usage.Snapshot() }
 
-// publisherInfo is nil until the memo signer lands (platform change W1).
-func (l *liveDeps) publisherInfo(ctx context.Context) any { return nil }
-
 // every runs fn now and then every d, recorded under name in loop_runs.
 func (c *core) every(ctx context.Context, name string, d time.Duration, fn func(ctx context.Context) error) {
 	c.running[name] = true
@@ -80,10 +77,11 @@ func (c *core) startLive(ctx context.Context) error {
 			return nil
 		}
 		_, err := editions.Freeze(ctx, c.db, now, c.kind, c.cfg.EditionsDir)
-		if err == editions.ErrExists {
-			return nil
+		if err != nil && err != editions.ErrExists {
+			return err
 		}
-		return err
+		c.anchorPending(ctx)
+		return nil
 	})
 	log.Printf("live: %d loops started", len(c.running))
 	return nil

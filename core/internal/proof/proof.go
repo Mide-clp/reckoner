@@ -1,0 +1,193 @@
+// Package proof writes an edition's fingerprint to Solana as one SPL Memo
+// and reads it back (F13). The transaction holds the memo and nothing
+// else; the platform's inspector checks that before it is signed, and the
+// RPC simulates it before it is sent.
+//
+// Half-Life never makes or funds a mainnet key. A mainnet memo is sent
+// only with a key file the operator provides; tests and the drill use an
+// ephemeral key made in memory on devnet.
+package proof
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/mide-clp/longtail-platform/go/wallet"
+)
+
+// Clusters.
+const (
+	Devnet  = "devnet"
+	Mainnet = "mainnet-beta"
+)
+
+// Genesis hashes tell the clusters apart whatever the RPC URL says.
+var Genesis = map[string]string{
+	"EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG": Devnet,
+	"5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d": Mainnet,
+}
+
+// MaxMemoBytes caps the memo; an edition's is about 90 bytes.
+const MaxMemoBytes = 128
+
+// RPC is what sending and reading a memo needs (wallet.Client has it).
+type RPC interface {
+	GetLatestBlockhash(ctx context.Context) (wallet.Hash, uint64, error)
+	GetBlockHeight(ctx context.Context) (uint64, error)
+	SimulateTransaction(ctx context.Context, tx []byte, o wallet.SimOptions) (*wallet.SimResult, error)
+	SendTransaction(ctx context.Context, tx []byte) (wallet.Signature, error)
+	GetSignatureStatuses(ctx context.Context, sigs []wallet.Signature) ([]*wallet.SignatureStatus, error)
+	GetTransaction(ctx context.Context, sig wallet.Signature) (*wallet.TxMeta, error)
+}
+
+// Publisher sends memos.
+type Publisher struct {
+	RPC    RPC
+	Signer wallet.TxSigner
+	Poll   time.Duration // between status checks; 2 s when zero
+}
+
+// Landed is a memo that reached the cluster.
+type Landed struct {
+	Signature string
+	Slot      uint64
+	BlockTime *time.Time
+}
+
+// Build makes the signed one-memo transaction and its last valid height.
+func (p *Publisher) Build(ctx context.Context, memo string) (*wallet.Transaction, uint64, error) {
+	if len(memo) == 0 || len(memo) > MaxMemoBytes {
+		return nil, 0, fmt.Errorf("a memo of %d bytes; it must be 1 to %d", len(memo), MaxMemoBytes)
+	}
+	bh, last, err := p.RPC.GetLatestBlockhash(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("blockhash: %w", err)
+	}
+	me := p.Signer.PublicKey()
+	tx, err := wallet.Compile(me, []wallet.Instruction{wallet.Memo(me, []byte(memo))}, bh, nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := wallet.Inspect(tx, nil, wallet.Policy{Wallet: me, MaxMemoBytes: MaxMemoBytes}); err != nil {
+		return nil, 0, err
+	}
+	if _, err := p.Signer.SignTransaction(tx); err != nil {
+		return nil, 0, err
+	}
+	if err := wallet.Verify(tx); err != nil {
+		return nil, 0, err
+	}
+	return tx, last, nil
+}
+
+// ErrExpired is returned when the blockhash expired before the memo landed.
+var ErrExpired = errors.New("the memo did not land before its blockhash expired")
+
+// Send simulates, sends and waits for the memo to be confirmed, sending
+// the same bytes again while it waits. sent is called with the signature
+// as soon as it is known, so a crash after sending leaves it on record.
+func (p *Publisher) Send(ctx context.Context, memo string, sent func(sig string)) (*Landed, error) {
+	tx, last, err := p.Build(ctx, memo)
+	if err != nil {
+		return nil, err
+	}
+	raw := tx.Serialize()
+	sim, err := p.RPC.SimulateTransaction(ctx, raw, wallet.SimOptions{SigVerify: true, Commitment: wallet.Confirmed})
+	if err != nil {
+		return nil, fmt.Errorf("simulate: %w", err)
+	}
+	if !sim.OK() {
+		return nil, fmt.Errorf("the simulation failed: %s %s", string(sim.Err), strings.Join(sim.Logs, " | "))
+	}
+	sig := tx.ID()
+	if sent != nil {
+		sent(sig.String())
+	}
+	poll := p.Poll
+	if poll <= 0 {
+		poll = 2 * time.Second
+	}
+	for i := 0; ; i++ {
+		if i%5 == 0 { // send, and send again every five checks
+			if _, err := p.RPC.SendTransaction(ctx, raw); err != nil && i == 0 {
+				return nil, fmt.Errorf("send: %w", err)
+			}
+		}
+		st, err := p.RPC.GetSignatureStatuses(ctx, []wallet.Signature{sig})
+		if err == nil && len(st) == 1 && st[0] != nil {
+			if st[0].Failed() {
+				return nil, fmt.Errorf("the memo landed with an error: %s", string(st[0].Err))
+			}
+			if st[0].Landed() {
+				l := &Landed{Signature: sig.String(), Slot: st[0].Slot}
+				if m, err := p.RPC.GetTransaction(ctx, sig); err == nil && m != nil {
+					l.BlockTime = m.BlockTime
+				}
+				return l, nil
+			}
+		}
+		if h, err := p.RPC.GetBlockHeight(ctx); err == nil && h > last {
+			return nil, ErrExpired
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(poll):
+		}
+	}
+}
+
+// Read is a memo as found on the cluster.
+type Read struct {
+	Found     bool
+	Memo      string
+	Signer    string
+	Slot      uint64
+	BlockTime *time.Time
+	Failed    bool
+}
+
+// ReadMemo reads a transaction and the memo in it.
+func ReadMemo(ctx context.Context, rpc RPC, signature string) (*Read, error) {
+	sig, err := wallet.ParseSignature(signature)
+	if err != nil {
+		return nil, err
+	}
+	m, err := rpc.GetTransaction(ctx, sig)
+	if err != nil {
+		return nil, err
+	}
+	if m == nil || m.Message == nil {
+		return &Read{}, nil
+	}
+	out := &Read{Found: true, Slot: m.Slot, BlockTime: m.BlockTime, Failed: m.Failed(), Signer: m.Message.FeePayer().String()}
+	ixs, err := m.Message.Decompile(nil)
+	if err != nil {
+		return out, err
+	}
+	for _, ix := range ixs {
+		if ix.ProgramID == wallet.MemoProgram {
+			out.Memo = string(ix.Data)
+			break
+		}
+	}
+	return out, nil
+}
+
+// Check says whether r proves memo signed by publisher.
+func Check(r *Read, memo, publisher string) error {
+	switch {
+	case r == nil || !r.Found:
+		return errors.New("the transaction was not found")
+	case r.Failed:
+		return errors.New("the transaction failed")
+	case r.Memo != memo:
+		return fmt.Errorf("the memo reads %q, not %q", r.Memo, memo)
+	case publisher != "" && r.Signer != publisher:
+		return fmt.Errorf("signed by %s, not the publisher %s", r.Signer, publisher)
+	}
+	return nil
+}

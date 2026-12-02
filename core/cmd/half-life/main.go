@@ -4,7 +4,7 @@
 //	half-life            serve (the default)
 //	half-life synth DIR  write the synthetic recording set
 //	half-life record DIR write a recording set from the database
-//	half-life freeze     freeze an edition now
+//	half-life memodrill  send one memo on devnet with a key made in memory
 package main
 
 import (
@@ -31,6 +31,8 @@ func main() {
 	switch cmd {
 	case "serve":
 		err = runServe(ctx, cfg)
+	case "memodrill":
+		err = runMemoDrill(ctx)
 	case "tables":
 		err = runTables(ctx, cfg)
 	case "synth":
