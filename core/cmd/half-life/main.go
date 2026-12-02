@@ -13,10 +13,12 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 )
 
 func main() {
 	log.SetFlags(log.LstdFlags | log.LUTC)
+	time.Local = time.UTC // every time the app prints or serves is UTC
 	args := os.Args[1:]
 	cmd := "serve"
 	if len(args) > 0 {
@@ -27,6 +29,8 @@ func main() {
 	cfg := loadConfig()
 	var err error
 	switch cmd {
+	case "serve":
+		err = runServe(ctx, cfg)
 	case "tables":
 		err = runTables(ctx, cfg)
 	case "synth":

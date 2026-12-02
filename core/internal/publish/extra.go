@@ -94,6 +94,9 @@ func (r *Result) computeDeaths() {
 					break
 				}
 				for _, s := range []string{All, l.Launchpad} {
+					if counts[s] == nil {
+						continue
+					}
 					counts[s][c]++
 					if tx != "" && example[s][c] == "" {
 						example[s][c] = tx

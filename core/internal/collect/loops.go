@@ -1,0 +1,128 @@
+// Package collect names Half-Life's background loops, their schedules and
+// their daily CoinGecko call ceilings, and reports their state.
+package collect
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Loop is one background loop.
+type Loop struct {
+	Name     string `json:"name"`
+	Label    string `json:"label"`
+	Schedule string `json:"schedule"`
+	Ceiling  int    `json:"ceiling"` // CoinGecko calls a day; 0 for none
+	Feature  string `json:"feature"`
+}
+
+// Loops are every loop, in the order the collection page lists them.
+var Loops = []Loop{
+	{"launchpads.map", "Launchpad map", "Daily, 00:05 UTC", 10, "F2 Launchpad map"},
+	{"sampler", "Sampler", "Hourly, at 10 past", 1200, "F3 Sampler"},
+	{"reader", "Reader", "Every 10 minutes", 3000, "F4 Readings as a pool ages"},
+	{"backfill", "Older cohorts", "Once, resumable", 6000, "F5 Older cohorts on day one"},
+	{"birth", "Safety checks at birth", "With the sampler", 1500, "F17 Did the safety checks predict death?"},
+	{"narratives", "Narratives", "Daily, 00:20 UTC", 10, "F22 Narratives"},
+	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "F23 Market mood"},
+	{"buyers", "Early buys", "With the 1-hour readings", 500, "F27 Who buys the survivors"},
+	{"deaths", "Liquidity events", "Every 30 minutes", 1000, "F18 Cause of death"},
+	{"sol.price", "SOL price", "Daily, 00:15 UTC", 2, "F6 Life tables"},
+	{"tables", "Life tables", "Every 30 minutes", 0, "F6 Life tables"},
+	{"edition", "Edition press", "Mondays, 00:30 UTC", 0, "F12 Editions"},
+	{"usage", "Key usage", "Every 15 minutes", 100, "F1 CoinGecko connection and call meter"},
+}
+
+// Ceiling is a loop's daily ceiling.
+func Ceiling(name string) int {
+	for _, l := range Loops {
+		if l.Name == name {
+			return l.Ceiling
+		}
+	}
+	return 0
+}
+
+// QuotaHost is the api_calls host a loop's CoinGecko calls are counted under.
+func QuotaHost(loop string) string { return "coingecko-" + loop }
+
+// TotalCeiling is the sum of the daily ceilings.
+func TotalCeiling() int {
+	n := 0
+	for _, l := range Loops {
+		n += l.Ceiling
+	}
+	return n
+}
+
+// State is one loop as the collection page shows it.
+type State struct {
+	Loop
+	Running      bool       `json:"running"`
+	State        string     `json:"state"`
+	LastStarted  *time.Time `json:"last_started"`
+	LastFinished *time.Time `json:"last_finished"`
+	LastOK       *bool      `json:"last_ok"`
+	LastError    *string    `json:"last_error"`
+	CallsToday   int        `json:"calls_today"`
+}
+
+// States reads every loop's last run and today's calls. running says which
+// loops this process started.
+func States(ctx context.Context, db *pgxpool.Pool, running map[string]bool, replay bool) ([]State, int, error) {
+	type row struct {
+		started, finished *time.Time
+		ok                *bool
+		err               *string
+	}
+	runs := map[string]row{}
+	rows, err := db.Query(ctx, `select name, last_started, last_finished, last_ok, last_error from loop_runs`)
+	if err != nil {
+		return nil, 0, err
+	}
+	for rows.Next() {
+		var n string
+		var x row
+		if rows.Scan(&n, &x.started, &x.finished, &x.ok, &x.err) == nil {
+			runs[n] = x
+		}
+	}
+	rows.Close()
+	calls := map[string]int{}
+	rows, err = db.Query(ctx, `select host, calls from api_calls where day = (now() at time zone 'utc')::date`)
+	if err != nil {
+		return nil, 0, err
+	}
+	for rows.Next() {
+		var h string
+		var n int
+		if rows.Scan(&h, &n) == nil {
+			calls[h] = n
+		}
+	}
+	rows.Close()
+	var out []State
+	total := 0
+	for _, l := range Loops {
+		x := runs[l.Name]
+		st := State{Loop: l, Running: running[l.Name], LastStarted: x.started, LastFinished: x.finished, LastOK: x.ok, LastError: x.err,
+			CallsToday: calls[QuotaHost(l.Name)]}
+		total += st.CallsToday
+		switch {
+		case replay:
+			st.State = "not running"
+		case !st.Running:
+			st.State = "off"
+		case x.ok != nil && !*x.ok:
+			st.State = "failed last time"
+		case x.finished != nil:
+			st.State = "running"
+		default:
+			st.State = "starting"
+		}
+		out = append(out, st)
+	}
+	return out, total, nil
+}

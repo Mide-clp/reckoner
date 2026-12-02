@@ -90,7 +90,7 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 		Pools: map[int64][]PoolRef{}, Events: map[string][]Event{}, Hashes: map[int64]map[string]string{}, SlotShare: map[string]float64{}}
 
 	rows, err := q.Query(ctx, `select id, name, dex_ids, category_ids, separable, note, read_at
-		from launchpads where read_at is null or read_at <= $1 order by id`, asOf)
+		from launchpads order by id`)
 	if err != nil {
 		return nil, err
 	}

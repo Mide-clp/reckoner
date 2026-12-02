@@ -156,15 +156,21 @@ func TableKey(pad, def, week string) string { return pad + "|" + def + "|" + wee
 
 var lineStyles = []string{"solid", "dashed", "dotted", "dashdot", "longdash"}
 
-// Compute publishes data as of its AsOf.
+// Compute publishes data as of its AsOf, with the last full week as the
+// cohort.
 func Compute(d *model.Data, kind string) *Result {
+	return ComputeFor(d, kind, Monday(d.AsOf).AddDate(0, 0, -7))
+}
+
+// ComputeFor publishes with the cohort week starting at cohort (a Monday).
+func ComputeFor(d *model.Data, kind string, cohort time.Time) *Result {
 	asOf := d.AsOf
 	r := &Result{AsOf: asOf, Kind: kind, Tables: map[string]lifetable.Table{}, Funnels: map[string]lifetable.Funnel{},
 		Runners: map[string]lifetable.Share{}, Figures: map[string]figures.Figure{}, Causes: map[string][]Cause{},
 		Checks: map[string][]CheckSplit{}, Data: d}
 
 	// Weeks with launches, oldest first; the cohort is the last full week.
-	cur := Monday(asOf).AddDate(0, 0, -7)
+	cur := Monday(cohort)
 	byWeek := map[string][]lifetable.Launch{}
 	byPadWeek := map[string][]lifetable.Launch{}
 	for _, l := range d.Launches {
@@ -174,7 +180,7 @@ func Compute(d *model.Data, kind string) *Result {
 	}
 	for k := range byWeek {
 		from, _ := time.Parse("2006-01-02", k)
-		if from.After(cur) {
+		if from.After(Monday(asOf).AddDate(0, 0, -7)) {
 			continue // the week in progress is not a cohort yet
 		}
 		r.Weeks = append(r.Weeks, Week{From: from, To: from.AddDate(0, 0, 6), N: len(byWeek[k])})
