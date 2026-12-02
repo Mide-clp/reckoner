@@ -21,16 +21,12 @@ type publisher struct {
 }
 
 // genesisCluster asks the RPC which cluster it serves.
-func genesisCluster(ctx context.Context, rpc *wallet.Client) (string, error) {
+func genesisCluster(ctx context.Context, rpc *wallet.Client, rpcURL string) (string, error) {
 	var h string
 	if err := rpc.Call(ctx, "getGenesisHash", []any{}, &h); err != nil {
 		return "", err
 	}
-	c, ok := proof.Genesis[h]
-	if !ok {
-		return "", fmt.Errorf("the RPC serves an unknown cluster (genesis %s)", h)
-	}
-	return c, nil
+	return proof.ClusterOf(h, rpcURL)
 }
 
 // loadPublisher loads the operator's key file. It refuses unless
@@ -41,13 +37,15 @@ func loadPublisher(ctx context.Context, cfg Config) (*publisher, error) {
 	if cfg.PublisherKeyFile == "" {
 		return nil, nil
 	}
-	if cfg.Cluster != proof.Devnet && cfg.Cluster != proof.Mainnet {
-		return nil, fmt.Errorf("PUBLISHER_KEY_FILE is set but HALFLIFE_CLUSTER is %q; set devnet or mainnet-beta", cfg.Cluster)
+	switch cfg.Cluster {
+	case proof.Localnet, proof.Devnet, proof.Mainnet:
+	default:
+		return nil, fmt.Errorf("PUBLISHER_KEY_FILE is set but HALFLIFE_CLUSTER is %q; set localnet, devnet or mainnet-beta", cfg.Cluster)
 	}
 	rpc := wallet.NewClient(cfg.SolanaRPC, nil)
 	cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	got, err := genesisCluster(cctx, rpc)
+	got, err := genesisCluster(cctx, rpc, cfg.SolanaRPC)
 	if err != nil {
 		return nil, fmt.Errorf("publisher: %w", err)
 	}

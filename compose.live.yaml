@@ -1,8 +1,10 @@
-# make live: mounts the CoinGecko key file read-only; the key never enters
-# the image, the repo or the environment.
+# make live: mounts the key files read-only; no key enters the image, the
+# repo or the environment. RPC_FILE may name an empty file for the public RPC.
 services:
   core:
     environment:
       COINGECKO_API_KEY_FILE: /run/secrets/coingecko_api_key
+      SOLANA_RPC_URL_FILE: /run/secrets/solana_rpc_url
     volumes:
       - ${KEY_FILE:?set KEY_FILE to the CoinGecko key file}:/run/secrets/coingecko_api_key:ro
+      - ${RPC_FILE:?set RPC_FILE to the Solana RPC URL file}:/run/secrets/solana_rpc_url:ro

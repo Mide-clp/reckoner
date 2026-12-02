@@ -16,26 +16,31 @@ import (
 	"github.com/mide-clp/half-life/core/internal/proof"
 )
 
-// runMemoDrill proves the memo path on devnet: a key made in memory, a
-// devnet airdrop, one memo sent and read back. It refuses any RPC whose
-// genesis hash is not devnet's; the key is never written anywhere.
+// DrillRPC is the local test validator make drill starts in Docker.
+const DrillRPC = "http://127.0.0.1:5892"
+
+// runMemoDrill proves the memo path on a local test validator (or devnet):
+// a key made in memory, an airdrop, one memo sent and read back. It
+// refuses mainnet and testnet by genesis hash; the key is never written
+// anywhere.
 func runMemoDrill(ctx context.Context) error {
-	url := env("HALFLIFE_DEVNET_RPC", "https://api.devnet.solana.com")
+	url := env("HALFLIFE_DRILL_RPC", DrillRPC)
 	rpc := wallet.NewClient(url, nil)
-	cluster, err := genesisCluster(ctx, rpc)
+	cluster, err := genesisCluster(ctx, rpc, url)
 	if err != nil {
 		return err
 	}
-	if cluster != proof.Devnet {
-		return fmt.Errorf("the drill runs on devnet only; this RPC serves %s", cluster)
+	if cluster != proof.Localnet && cluster != proof.Devnet {
+		return fmt.Errorf("the drill runs on a local validator or devnet only; this RPC serves %s", cluster)
 	}
 	key, err := hotkey.NewEphemeral()
 	if err != nil {
 		return err
 	}
 	me := key.PublicKey()
-	log.Printf("drill: ephemeral devnet key %s", me)
+	log.Printf("drill: key made in memory %s", me)
 
+	log.Printf("drill: cluster %s", cluster)
 	// before funding: the cluster must parse and verify the signed memo;
 	// an unfunded payer can only fail on its missing account
 	sum0 := sha256.Sum256([]byte("drill-precheck"))
@@ -45,15 +50,15 @@ func runMemoDrill(ctx context.Context) error {
 	}
 	sim, err := rpc.SimulateTransaction(ctx, tx.Serialize(), wallet.SimOptions{SigVerify: true, Commitment: wallet.Confirmed})
 	if err != nil {
-		return fmt.Errorf("devnet simulate: %w", err)
+		return fmt.Errorf("simulate: %w", err)
 	}
-	fmt.Printf("drill: devnet parsed the signed memo; unfunded simulation says %s\n", string(sim.Err))
+	fmt.Printf("drill: %s parsed the signed memo; unfunded simulation says %s\n", cluster, string(sim.Err))
 
 	wait := 90 * time.Second
 	var airdrop string
 	if err := rpc.Call(ctx, "requestAirdrop", []any{me.String(), 10_000_000}, &airdrop); err != nil {
-		// the public devnet RPC faucet is closed; a person funds the key
-		// at faucet.solana.com while the drill waits
+		// the public devnet RPC faucet is closed; on devnet a person funds
+		// the key at faucet.solana.com while the drill waits
 		wait = 15 * time.Minute
 		if d, perr := time.ParseDuration(env("HALFLIFE_DRILL_WAIT", "")); perr == nil {
 			wait = d
@@ -64,7 +69,7 @@ func runMemoDrill(ctx context.Context) error {
 	for {
 		bal, err := rpc.GetBalance(ctx, me)
 		if err == nil && bal > 0 {
-			log.Printf("drill: funded with %.3f devnet SOL", float64(bal)/wallet.LamportsPerSOL)
+			log.Printf("drill: funded with %.3f SOL (not mainnet)", float64(bal)/wallet.LamportsPerSOL)
 			break
 		}
 		if time.Now().After(deadline) {
@@ -95,6 +100,9 @@ func runMemoDrill(ctx context.Context) error {
 	if err := proof.Check(r, memo, me.String()); err != nil {
 		return fmt.Errorf("read back: %w", err)
 	}
-	fmt.Printf("MEMO DRILL OK cluster=devnet slot=%d memo=%s\n%s\n", landed.Slot, memo, links.TxLink(landed.Signature, proof.Devnet))
+	fmt.Printf("MEMO DRILL OK cluster=%s slot=%d signature=%s memo=%s\n", cluster, landed.Slot, landed.Signature, memo)
+	if cluster == proof.Devnet {
+		fmt.Println(links.TxLink(landed.Signature, proof.Devnet))
+	}
 	return nil
 }

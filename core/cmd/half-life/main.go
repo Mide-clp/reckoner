@@ -4,7 +4,8 @@
 //	half-life            serve (the default)
 //	half-life synth DIR  write the synthetic recording set
 //	half-life record DIR write a recording set from the database
-//	half-life memodrill  send one memo on devnet with a key made in memory
+//	half-life memodrill  send one memo on a local test validator with a key made in memory
+//	half-life anchor ID  the operator's proof run: send edition ID's memo (or "pending")
 package main
 
 import (
@@ -37,6 +38,8 @@ func main() {
 			dir = args[0]
 		}
 		err = runRecord(ctx, cfg, dir)
+	case "anchor":
+		err = runAnchor(ctx, cfg, args)
 	case "memodrill":
 		err = runMemoDrill(ctx)
 	case "tables":

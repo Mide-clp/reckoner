@@ -5,10 +5,16 @@ PROJECT ?= half-life
 MODULE  ?= github.com/mide-clp/half-life/core
 TEST_PG_PORT ?= 5542
 TEST_PG ?= $(PROJECT)-test-pg
-KEY_FILE ?= ../../.keys/coingecko_api_key
+SOLANA_PORT ?= 5892
+SOLANA_IMAGE ?= anzaxyz/agave:v2.3.13
+TEST_SOLANA ?= $(PROJECT)-solana
+KEYS ?= $(abspath ../../.keys)
+KEY_FILE ?= $(KEYS)/coingecko_api_key
+RPC_FILE ?= $(KEYS)/solana_rpc_url
+PUBLISHER_FILE ?= $(KEYS)/half_life_publisher.json
 COMPOSE = docker compose -p $(PROJECT)
 
-.PHONY: up down live record build vet test check test-db test-db-stop synth drill scan
+.PHONY: up down live record build vet test check test-db test-db-stop synth drill scan solana-up solana-down proof-run
 
 up: ## replay mode (or live, if .env holds a key)
 	$(COMPOSE) up --build
@@ -47,8 +53,21 @@ check: vet test scan
 synth: ## regenerate the synthetic set
 	cd core && go run ./cmd/$(BINARY) synth ../fixtures/synthetic
 
-drill: ## one memo on devnet with a key made in memory
-	cd core && go run ./cmd/$(BINARY) memodrill
+solana-up: ## a local test validator on 127.0.0.1:$(SOLANA_PORT) (Memo program built in)
+	@docker rm -f $(TEST_SOLANA) >/dev/null 2>&1 || true
+	docker run -d --name $(TEST_SOLANA) --platform linux/amd64 -p 127.0.0.1:$(SOLANA_PORT):8899 --entrypoint solana-test-validator $(SOLANA_IMAGE) --ledger /tmp/ledger --reset --quiet >/dev/null
+	@until curl -s -m 3 http://127.0.0.1:$(SOLANA_PORT) -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' | grep -q ok; do sleep 2; done
+
+solana-down:
+	@docker rm -f $(TEST_SOLANA) >/dev/null 2>&1 || true
+
+drill: ## the memo path on a local validator with a key made in memory, then editions anchored end to end
+	$(MAKE) solana-up
+	$(MAKE) test-db
+	cd core && go run ./cmd/$(BINARY) memodrill && HALFLIFE_TEST_SOLANA_RPC=http://127.0.0.1:$(SOLANA_PORT) HALFLIFE_TEST_DATABASE_URL=postgres://postgres:test-only@127.0.0.1:$(TEST_PG_PORT)/postgres?sslmode=disable go test -run TestAnchorOnLocalValidator -count=1 ./internal/editions/ ; s=$$?; cd .. && $(MAKE) solana-down test-db-stop; exit $$s
+
+proof-run: ## the operator's mainnet proof run (key in .keys/half_life_publisher.json); EDITION=n or pending
+	$(COMPOSE) -f compose.yaml -f compose.live.yaml -f compose.publisher.yaml run --rm core anchor $(or $(EDITION),pending)
 
 scan: ## no keys, tokens or private files in what git would publish
 	python3 scripts/check-no-secrets.py

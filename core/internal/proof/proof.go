@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -20,14 +21,34 @@ import (
 
 // Clusters.
 const (
-	Devnet  = "devnet"
-	Mainnet = "mainnet-beta"
+	Localnet = "localnet"
+	Devnet   = "devnet"
+	Testnet  = "testnet"
+	Mainnet  = "mainnet-beta"
 )
 
-// Genesis hashes tell the clusters apart whatever the RPC URL says.
+// Genesis hashes tell the public clusters apart whatever the RPC URL says.
+// A local test validator makes a new genesis on every reset.
 var Genesis = map[string]string{
 	"EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG": Devnet,
+	"4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY": Testnet,
 	"5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d": Mainnet,
+}
+
+// ClusterOf names the cluster behind an RPC from its genesis hash: a
+// public cluster by its hash, else localnet when the RPC is on this
+// machine. Anything else is refused.
+func ClusterOf(genesis, rpcURL string) (string, error) {
+	if c, ok := Genesis[genesis]; ok {
+		return c, nil
+	}
+	if u, err := url.Parse(rpcURL); err == nil {
+		switch u.Hostname() {
+		case "127.0.0.1", "localhost", "::1":
+			return Localnet, nil
+		}
+	}
+	return "", fmt.Errorf("the RPC serves an unknown cluster (genesis %s)", genesis)
 }
 
 // MaxMemoBytes caps the memo; an edition's is about 90 bytes.

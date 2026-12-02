@@ -13,7 +13,9 @@ type Config struct {
 	WebDir           string
 	EditionsDir      string
 	CoinGeckoKey     string
-	SolanaRPC        string
+	SolanaRPC        string // reads and the publisher; may carry its own key, never served or logged
+	BrowserRPC       string // the public RPC the browser's Verify reads
+	AutoAnchor       bool   // send each new edition's memo after the Monday freeze
 	PublisherKeyFile string
 	Cluster          string // the cluster the publisher key signs on: devnet or mainnet-beta
 	AdminToken       string
@@ -44,9 +46,34 @@ func loadConfig() Config {
 		WebDir:           env("HALFLIFE_WEB", "../web/build"),
 		EditionsDir:      env("HALFLIFE_EDITIONS", "../editions"),
 		CoinGeckoKey:     secret("COINGECKO_API_KEY"),
-		SolanaRPC:        env("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com"),
+		SolanaRPC:        secretOr("SOLANA_RPC_URL", PublicMainnetRPC),
+		BrowserRPC:       env("HALFLIFE_BROWSER_RPC", ""),
+		AutoAnchor:       env("HALFLIFE_AUTO_ANCHOR", "") == "true",
 		PublisherKeyFile: env("PUBLISHER_KEY_FILE", ""),
 		Cluster:          env("HALFLIFE_CLUSTER", ""),
 		AdminToken:       secret("HALFLIFE_ADMIN_TOKEN"),
 	}
+}
+
+// PublicMainnetRPC is the public mainnet endpoint, used when no RPC URL is
+// configured and for the browser's Verify.
+const PublicMainnetRPC = "https://api.mainnet-beta.solana.com"
+
+// secretOr is secret(name), or def when neither NAME_FILE nor NAME is set.
+func secretOr(name, def string) string {
+	if v := secret(name); v != "" {
+		return v
+	}
+	return def
+}
+
+// browserRPC is the public RPC for a cluster's Verify in the browser.
+func (c Config) browserRPC(cluster string) string {
+	if c.BrowserRPC != "" {
+		return c.BrowserRPC
+	}
+	if cluster == "devnet" {
+		return "https://api.devnet.solana.com"
+	}
+	return PublicMainnetRPC
 }

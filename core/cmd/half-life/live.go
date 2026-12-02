@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"os"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
@@ -51,6 +52,11 @@ func (c *core) daily(ctx context.Context, name string, hh, mm int, fn func(ctx c
 // startLive starts the collection loops and the presses.
 func (c *core) startLive(ctx context.Context) error {
 	clients.UserAgent = app.UserAgent
+	// the platform reads SOLANA_RPC_URL only; hand it the URL read from
+	// SOLANA_RPC_URL_FILE until it reads the _FILE form itself (requested)
+	if os.Getenv("SOLANA_RPC_URL") == "" && c.cfg.SolanaRPC != PublicMainnetRPC {
+		_ = os.Setenv("SOLANA_RPC_URL", c.cfg.SolanaRPC)
+	}
 	pc := clients.NewClients("") // no snapshot store: Half-Life keeps fingerprints in responses
 	pc.HTTP.UserAgent = app.UserAgent
 	d := &collect.Deps{DB: c.db, CG: cg.New(pc.HTTP, c.cfg.CoinGeckoKey), RPC: pc.Solana}
@@ -80,7 +86,9 @@ func (c *core) startLive(ctx context.Context) error {
 		if err != nil && err != editions.ErrExists {
 			return err
 		}
-		c.anchorPending(ctx)
+		if c.cfg.AutoAnchor {
+			c.anchorPending(ctx)
+		}
 		return nil
 	})
 	log.Printf("live: %d loops started", len(c.running))
