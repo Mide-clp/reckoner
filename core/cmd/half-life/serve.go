@@ -135,6 +135,11 @@ func runServe(ctx context.Context, cfg Config) error {
 		},
 	})
 
+	if c.mode == "live" {
+		if err := c.startLive(ctx); err != nil {
+			return err
+		}
+	}
 	t0 := time.Now()
 	if err := c.publishNow(ctx); err != nil {
 		return fmt.Errorf("first count: %w", err)
@@ -146,10 +151,6 @@ func runServe(ctx context.Context, cfg Config) error {
 			log.Printf("editions: %v", err)
 		} else if len(ids) > 0 {
 			log.Printf("editions frozen from the recording: %v", ids)
-		}
-	} else {
-		if err := c.startLive(ctx); err != nil {
-			return err
 		}
 	}
 

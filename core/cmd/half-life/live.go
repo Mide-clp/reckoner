@@ -5,15 +5,24 @@ import (
 	"log"
 	"time"
 
+	"github.com/mide-clp/longtail-platform/go/clients"
 	"github.com/mide-clp/longtail-platform/go/loops"
 
+	"github.com/mide-clp/half-life/core/internal/app"
+	"github.com/mide-clp/half-life/core/internal/cg"
+	"github.com/mide-clp/half-life/core/internal/collect"
 	"github.com/mide-clp/half-life/core/internal/editions"
 )
 
 // liveDeps are what live mode holds beyond the database.
-type liveDeps struct{}
+type liveDeps struct {
+	deps  *collect.Deps
+	usage collect.Usage
+}
 
-func (l *liveDeps) keyUsage() any                         { return nil }
+func (l *liveDeps) keyUsage() any { return l.usage.Snapshot() }
+
+// publisherInfo is nil until the memo signer lands (platform change W1).
 func (l *liveDeps) publisherInfo(ctx context.Context) any { return nil }
 
 // every runs fn now and then every d, recorded under name in loop_runs.
@@ -33,24 +42,49 @@ func (c *core) every(ctx context.Context, name string, d time.Duration, fn func(
 	})
 }
 
-// startLive starts the background loops.
-func (c *core) startLive(ctx context.Context) error {
-	c.live = &liveDeps{}
-	c.every(ctx, "tables", 30*time.Minute, c.publishNow)
-	c.running["edition"] = true
-	loops.Go(ctx, "edition", func(ctx context.Context) {
-		loops.DailyAt(ctx, c.db, "edition", func(context.Context) (int, int, *time.Location) { return 0, editions.FreezeMinute, time.UTC }, nil,
-			func(ctx context.Context, now time.Time) error {
-				if now.UTC().Weekday() != time.Monday {
-					return nil
-				}
-				_, err := editions.Freeze(ctx, c.db, now, c.kind, c.cfg.EditionsDir)
-				if err == editions.ErrExists {
-					return nil
-				}
-				return err
-			})
+// daily runs fn once a day at hh:mm UTC (and at start when that slot was
+// missed).
+func (c *core) daily(ctx context.Context, name string, hh, mm int, fn func(ctx context.Context, now time.Time) error) {
+	c.running[name] = true
+	loops.Go(ctx, name, func(ctx context.Context) {
+		loops.DailyAt(ctx, c.db, name, func(context.Context) (int, int, *time.Location) { return hh, mm, time.UTC }, nil, fn)
 	})
-	log.Printf("live: loops started")
+}
+
+// startLive starts the collection loops and the presses.
+func (c *core) startLive(ctx context.Context) error {
+	clients.UserAgent = app.UserAgent
+	pc := clients.NewClients("") // no snapshot store: Half-Life keeps fingerprints in responses
+	pc.HTTP.UserAgent = app.UserAgent
+	d := &collect.Deps{DB: c.db, CG: cg.New(pc.HTTP, c.cfg.CoinGeckoKey), RPC: pc.Solana}
+	d.Wire()
+	if err := d.Seed(ctx); err != nil {
+		return err
+	}
+	c.live = &liveDeps{deps: d}
+
+	c.daily(ctx, "launchpads.map", 0, 5, func(ctx context.Context, _ time.Time) error { return d.MapLaunchpads(ctx) })
+	c.daily(ctx, "sol.price", 0, 15, func(ctx context.Context, _ time.Time) error { return d.SOLPrice(ctx) })
+	c.daily(ctx, "narratives", 0, 20, func(ctx context.Context, _ time.Time) error { return d.Narratives(ctx) })
+	c.daily(ctx, "mood", 0, 25, func(ctx context.Context, _ time.Time) error { return d.Mood(ctx) })
+	c.every(ctx, "sampler", 10*time.Minute, d.Sample)
+	c.every(ctx, "birth", 10*time.Minute, d.Births)
+	c.every(ctx, "reader", 10*time.Minute, d.Read)
+	c.every(ctx, "buyers", 10*time.Minute, d.Buys)
+	c.every(ctx, "deaths", 30*time.Minute, d.Events)
+	c.every(ctx, "usage", 15*time.Minute, func(ctx context.Context) error { return c.live.usage.Read(ctx, d) })
+	c.every(ctx, "tables", 30*time.Minute, c.publishNow)
+
+	c.daily(ctx, "edition", 0, editions.FreezeMinute, func(ctx context.Context, now time.Time) error {
+		if now.UTC().Weekday() != time.Monday {
+			return nil
+		}
+		_, err := editions.Freeze(ctx, c.db, now, c.kind, c.cfg.EditionsDir)
+		if err == editions.ErrExists {
+			return nil
+		}
+		return err
+	})
+	log.Printf("live: %d loops started", len(c.running))
 	return nil
 }

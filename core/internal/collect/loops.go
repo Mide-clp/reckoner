@@ -21,13 +21,13 @@ type Loop struct {
 // Loops are every loop, in the order the collection page lists them.
 var Loops = []Loop{
 	{"launchpads.map", "Launchpad map", "Daily, 00:05 UTC", 10, "F2 Launchpad map"},
-	{"sampler", "Sampler", "Hourly, at 10 past", 1200, "F3 Sampler"},
+	{"sampler", "Sampler", "Hourly, at 10 past", 6000, "F3 Sampler"},
 	{"reader", "Reader", "Every 10 minutes", 3000, "F4 Readings as a pool ages"},
 	{"backfill", "Older cohorts", "Once, resumable", 6000, "F5 Older cohorts on day one"},
-	{"birth", "Safety checks at birth", "With the sampler", 1500, "F17 Did the safety checks predict death?"},
+	{"birth", "Token info and safety checks", "Every 10 minutes", 5000, "F17 Did the safety checks predict death?"},
 	{"narratives", "Narratives", "Daily, 00:20 UTC", 10, "F22 Narratives"},
 	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "F23 Market mood"},
-	{"buyers", "Early buys", "With the 1-hour readings", 500, "F27 Who buys the survivors"},
+	{"buyers", "Early buys", "Every 10 minutes", 500, "F27 Who buys the survivors"},
 	{"deaths", "Liquidity events", "Every 30 minutes", 1000, "F18 Cause of death"},
 	{"sol.price", "SOL price", "Daily, 00:15 UTC", 2, "F6 Life tables"},
 	{"tables", "Life tables", "Every 30 minutes", 0, "F6 Life tables"},

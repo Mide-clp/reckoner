@@ -1,0 +1,88 @@
+package collect
+
+import (
+	"context"
+	"errors"
+	"hash/fnv"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mide-clp/longtail-platform/go/clients"
+
+	"github.com/mide-clp/half-life/core/internal/cg"
+	"github.com/mide-clp/half-life/core/internal/quota"
+)
+
+// ErrPaused is returned by a call made while collection is paused.
+var ErrPaused = errors.New("collection is paused")
+
+// Deps are what the loops need.
+type Deps struct {
+	DB  *pgxpool.Pool
+	CG  *cg.Client
+	RPC *clients.Solana // public mainnet RPC, reads only; nil skips the RPC checks
+	Now func() time.Time
+}
+
+// Wire sets the client's gate (pause switch, then the loop's daily
+// ceiling) and its recorder (the answer's fingerprint in responses).
+func (d *Deps) Wire() {
+	d.CG.Gate = func(ctx context.Context, loop string) error {
+		if d.Paused(ctx) {
+			return ErrPaused
+		}
+		return quota.Must(ctx, d.DB, QuotaHost(loop), Ceiling(loop))
+	}
+	d.CG.Record = func(ctx context.Context, r *clients.Resp) {
+		if r.Hash == "" {
+			return
+		}
+		_, _ = d.DB.Exec(ctx, `insert into responses (hash, url, fetched_at, bytes) values ($1, $2, $3, $4)
+			on conflict (hash) do nothing`, r.Hash, clients.SafeURL(r.URL), r.FetchedAt, len(r.Body))
+	}
+}
+
+// Paused reads the switch; a database error reads as paused, so no call
+// goes out unaccounted.
+func (d *Deps) Paused(ctx context.Context) bool {
+	var p bool
+	if err := d.DB.QueryRow(ctx, `select paused from collect_state`).Scan(&p); err != nil {
+		return true
+	}
+	return p
+}
+
+func (d *Deps) now() time.Time {
+	if d.Now != nil {
+		return d.Now().UTC()
+	}
+	return time.Now().UTC()
+}
+
+// InSubsample is the fixed subsample a launch belongs to: pct of every
+// launch, chosen by its mint so the choice never depends on how it fares.
+func InSubsample(mint string, pct int) bool {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(mint))
+	return int(h.Sum32()%100) < pct
+}
+
+// hashOf is r's fingerprint, or nil.
+func hashOf(r *clients.Resp) *string {
+	if r == nil || r.Hash == "" {
+		return nil
+	}
+	return &r.Hash
+}
+
+// stopping is true for errors that end a loop's run early (ceiling,
+// pause, cancelled).
+func stopping(err error) bool {
+	return errors.Is(err, quota.ErrCeiling) || errors.Is(err, ErrPaused) || errors.Is(err, context.Canceled)
+}
+
+// execer is a pool or a transaction.
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}

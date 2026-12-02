@@ -1,0 +1,315 @@
+package collect
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/mide-clp/longtail-platform/go/clients"
+
+	"github.com/mide-clp/half-life/core/internal/cg"
+	"github.com/mide-clp/half-life/core/internal/model"
+	"github.com/mide-clp/half-life/core/internal/publish"
+	"github.com/mide-clp/half-life/core/internal/quota"
+	"github.com/mide-clp/half-life/core/internal/testdb"
+)
+
+type fakePool struct {
+	addr, mint, dex string
+	created         time.Time
+	reserve         float64
+	completed       bool
+	migrated        string
+}
+
+// fakeCG is a CoinGecko stand-in holding a few pools.
+type fakeCG struct {
+	mu      sync.Mutex
+	pools   []fakePool
+	cats    map[string][]string
+	queries []string
+	calls   int
+}
+
+func (f *fakeCG) item(p fakePool) map[string]any {
+	attrs := map[string]any{"address": p.addr, "name": "T" + p.mint + " / SOL", "pool_created_at": p.created.Format(time.RFC3339),
+		"base_token_price_usd": "0.00001", "reserve_in_usd": strconv.FormatFloat(p.reserve, 'f', 2, 64),
+		"volume_usd": map[string]any{"h24": "1000"}, "transactions": map[string]any{"h24": map[string]any{"buys": 10, "sells": 5}}}
+	if p.completed {
+		attrs["launchpad_details"] = map[string]any{"completed": true, "migrated_destination_pool_address": p.migrated}
+	}
+	return map[string]any{"id": "solana_" + p.addr, "attributes": attrs, "relationships": map[string]any{
+		"base_token": map[string]any{"data": map[string]any{"id": "solana_" + p.mint}},
+		"dex":        map[string]any{"data": map[string]any{"id": p.dex}}}}
+}
+
+func (f *fakeCG) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls++
+	path := strings.TrimPrefix(r.URL.Path, "/api/v3")
+	q := r.URL.Query()
+	data := []any{}
+	switch {
+	case path == "/onchain/networks/solana/dexes":
+		if q.Get("page") == "1" {
+			for _, p := range Pads {
+				for _, d := range p.Dexes {
+					data = append(data, map[string]any{"id": d, "attributes": map[string]any{"name": d}})
+				}
+			}
+		}
+	case path == "/onchain/pools/megafilter":
+		f.queries = append(f.queries, r.URL.RawQuery)
+		lo, _ := strconv.ParseInt(q.Get("pool_created_hour_min"), 10, 64)
+		hi, _ := strconv.ParseInt(q.Get("pool_created_hour_max"), 10, 64)
+		if q.Get("page") == "1" {
+			for i := len(f.pools) - 1; i >= 0; i-- {
+				p := f.pools[i]
+				if p.dex == q.Get("dexes") && p.created.Unix() >= lo && p.created.Unix() < hi {
+					data = append(data, f.item(p))
+				}
+			}
+		}
+	case strings.HasPrefix(path, "/onchain/networks/solana/pools/multi/"):
+		want := strings.Split(strings.TrimPrefix(path, "/onchain/networks/solana/pools/multi/"), ",")
+		for _, a := range want {
+			for _, p := range f.pools {
+				if p.addr == a && p.reserve >= 0 {
+					data = append(data, f.item(p))
+				}
+			}
+		}
+	case strings.HasSuffix(path, "/info"):
+		mint := strings.TrimSuffix(strings.TrimPrefix(path, "/onchain/networks/solana/tokens/"), "/info")
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"attributes": map[string]any{
+			"address": mint, "name": "Token " + mint, "symbol": "T" + mint, "categories": f.cats[mint],
+			"mint_authority": nil, "freeze_authority": nil, "holders": map[string]any{"distribution_percentage": map[string]any{"top_10": "45"}},
+			"developer_holding_percentage": "2"}}})
+		return
+	default:
+		http.NotFound(w, r)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+}
+
+func setup(t *testing.T) (*Deps, *fakeCG, *time.Time) {
+	db := testdb.Open(t)
+	f := &fakeCG{cats: map[string][]string{"L1": {"letsbonk-fun-ecosystem"}, "L2": {"solana-meme-coins"}}}
+	srv := httptest.NewServer(f)
+	t.Cleanup(srv.Close)
+	c := cg.New(clients.NewTestClients(srv.URL).HTTP, "test-key-not-real")
+	c.Base = srv.URL
+	now := time.Date(2026, 12, 1, 11, 10, 0, 0, time.UTC)
+	d := &Deps{DB: db, CG: c, Now: func() time.Time { return now }}
+	d.Wire()
+	if err := d.Seed(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	slot := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	f.pools = []fakePool{
+		{"PA", "A", "pump-fun", slot.Add(20 * time.Minute), 9000, false, ""},
+		{"PB", "B", "pump-fun", slot.Add(40 * time.Minute), 6000, false, ""},
+		{"PC", "C", "pump-fun", slot.Add(50 * time.Minute), 7000, false, ""},
+		{"PL1", "L1", "raydium-launchlab", slot.Add(30 * time.Minute), 8000, false, ""},
+		{"PL2", "L2", "raydium-launchlab", slot.Add(35 * time.Minute), 8000, false, ""},
+		{"POLD", "OLD", "pump-fun", slot.Add(-5 * time.Minute), 8000, false, ""},
+	}
+	return d, f, &now
+}
+
+func count(t *testing.T, d *Deps, sql string, args ...any) int {
+	t.Helper()
+	var n int
+	if err := d.DB.QueryRow(context.Background(), sql, args...).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+func TestSamplerReaderBirths(t *testing.T) {
+	d, f, now := setup(t)
+	ctx := context.Background()
+
+	if err := d.MapLaunchpads(ctx); err != nil {
+		t.Fatalf("map: %v", err)
+	}
+	if err := d.Sample(ctx); err != nil {
+		t.Fatalf("sample: %v", err)
+	}
+	// slot 10:00 holds A, B, C on pump.fun and L1, L2 on the shared venue;
+	// OLD was born in the 09:00 slot, which the catch-up also reads
+	if n := count(t, d, `select count(*) from launches`); n != 6 {
+		t.Fatalf("launches = %d, want 6", n)
+	}
+	var pad string
+	_ = d.DB.QueryRow(ctx, `select launchpad_id from launches where base_mint = 'L1'`).Scan(&pad)
+	if pad != "letsbonk" {
+		t.Errorf("L1 pad = %q, want letsbonk (by category)", pad)
+	}
+	_ = d.DB.QueryRow(ctx, `select launchpad_id from launches where base_mint = 'L2'`).Scan(&pad)
+	if pad != "raydium-launchlab" {
+		t.Errorf("L2 pad = %q, want raydium-launchlab (no LetsBonk category)", pad)
+	}
+	if n := count(t, d, `select count(*) from observations`); n != 36 {
+		t.Errorf("observations = %d, want 6 ages x 6 launches", n)
+	}
+	if n := count(t, d, `select count(*) from sample_slots where slot_start = '2026-12-01 10:00Z' and read_to_end`); n != 5 {
+		t.Errorf("slots read to end at 10:00 = %d, want one per pad", n)
+	}
+	if n := count(t, d, `select count(*) from launch_sectors s join launches l on l.id = s.launch_id where l.base_mint = 'L2'`); n != 1 {
+		t.Errorf("L2 sectors = %d", n)
+	}
+	for _, q := range f.queries {
+		for _, bad := range []string{"volume", "liquidity", "reserve", "trend", "score"} {
+			if strings.Contains(strings.ToLower(q), bad) {
+				t.Errorf("sampler query mentions %s: %s", bad, q)
+			}
+		}
+	}
+	if n := count(t, d, `select count(*) from responses`); n == 0 {
+		t.Error("answer fingerprints were not stored")
+	}
+	if n := count(t, d, `select coalesce(sum(calls), 0) from api_calls where host = 'coingecko-sampler'`); n == 0 {
+		t.Error("sampler calls were not counted")
+	}
+
+	// idempotent: a second run reads nothing again
+	calls := f.calls
+	if err := d.Sample(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if f.calls != calls || count(t, d, `select count(*) from launches`) != 6 {
+		t.Errorf("second run called %d times and changed launches", f.calls-calls)
+	}
+
+	// births: token info for every launch not yet read, checks on the subsample
+	if err := d.Births(ctx); err != nil {
+		t.Fatalf("births: %v", err)
+	}
+	if n := count(t, d, `select count(*) from launches where info_read_at is null and born_at > $1`, now.Add(-2*time.Hour)); n != 0 {
+		t.Errorf("%d launches without token info", n)
+	}
+	for _, row := range []struct{ id, want string }{{"mint_authority", "pass"}, {"top10_concentration", "fail"}, {"token_extensions", "could_not_run"}} {
+		var n, other int
+		_ = d.DB.QueryRow(ctx, `select count(*) filter (where outcome = $2), count(*) filter (where outcome <> $2) from birth_checks where check_id = $1`, row.id, row.want).Scan(&n, &other)
+		if other != 0 {
+			t.Errorf("%s: %d results not %s", row.id, other, row.want)
+		}
+	}
+
+	// readings at 1 hour: A graduates to PA2, C has vanished
+	f.mu.Lock()
+	f.pools[0].completed, f.pools[0].migrated = true, "PA2"
+	f.pools = append(f.pools, fakePool{"PA2", "A", "pumpswap", now.Add(time.Minute), 31000, false, ""})
+	f.pools[2].reserve = -1
+	f.mu.Unlock()
+	*now = time.Date(2026, 12, 1, 11, 44, 0, 0, time.UTC) // B is due at 11:40
+	if err := d.Read(ctx); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	*now = time.Date(2026, 12, 1, 11, 52, 0, 0, time.UTC) // C is due at 11:50
+	if err := d.Read(ctx); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	type obs struct {
+		status, pool string
+		reserve      *float64
+		grad         bool
+	}
+	get := func(mint, age string) obs {
+		var o obs
+		_ = d.DB.QueryRow(ctx, `select o.status, o.pool_address, o.reserve_usd::float8, o.graduated from observations o join launches l on l.id = o.launch_id
+			where l.base_mint = $1 and o.age = $2`, mint, age).Scan(&o.status, &o.pool, &o.reserve, &o.grad)
+		return o
+	}
+	if o := get("A", "1h"); o.status != "late" || o.pool != "PA2" || o.reserve == nil || *o.reserve != 31000 || !o.grad {
+		// A was due at 11:20; read at 11:44 is outside 10% of an hour
+		t.Errorf("A 1h = %+v", o)
+	}
+	if o := get("B", "1h"); o.status != "ok" || o.reserve == nil || *o.reserve != 6000 {
+		t.Errorf("B 1h = %+v", o)
+	}
+	if o := get("C", "1h"); o.status != "missing" {
+		t.Errorf("C 1h = %+v", o)
+	}
+	if o := get("A", "6h"); o.status != "due" || o.pool != "PA2" {
+		t.Errorf("A's later readings should move to the new pool: %+v", o)
+	}
+	var cur string
+	_ = d.DB.QueryRow(ctx, `select current_pool from launches where base_mint = 'A'`).Scan(&cur)
+	if cur != "PA2" || count(t, d, `select count(*) from launch_pools where role = 'graduated'`) != 1 {
+		t.Errorf("graduation not recorded: current pool %s", cur)
+	}
+
+	// the as-of reader and the tables accept what live mode wrote
+	data, err := model.Load(ctx, d.DB, *now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := publish.Compute(data, "live"); r == nil {
+		t.Fatal("no result")
+	}
+}
+
+func TestPauseAndCeilingStopCalls(t *testing.T) {
+	d, f, _ := setup(t)
+	ctx := context.Background()
+	if _, err := d.DB.Exec(ctx, `update collect_state set paused = true`); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Sample(ctx); !errors.Is(err, ErrPaused) {
+		t.Errorf("paused sample err = %v", err)
+	}
+	if f.calls != 0 {
+		t.Errorf("%d calls while paused", f.calls)
+	}
+	if _, err := d.DB.Exec(ctx, `update collect_state set paused = false`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.DB.Exec(ctx, `insert into api_calls (day, host, calls) values ((now() at time zone 'utc')::date, $1, $2)`,
+		QuotaHost("sampler"), Ceiling("sampler")); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Sample(ctx); !errors.Is(err, quota.ErrCeiling) {
+		t.Errorf("over-ceiling sample err = %v", err)
+	}
+	if f.calls != 0 {
+		t.Errorf("%d calls over the ceiling", f.calls)
+	}
+	ok, n, err := quota.Take(ctx, d.DB, "coingecko-test", 2)
+	ok2, _, _ := quota.Take(ctx, d.DB, "coingecko-test", 2)
+	ok3, n3, _ := quota.Take(ctx, d.DB, "coingecko-test", 2)
+	if err != nil || !ok || n != 1 || !ok2 || ok3 || n3 != 2 {
+		t.Errorf("take: %v %d %v %v %v %d", ok, n, err, ok2, ok3, n3)
+	}
+	if u := quota.Used(ctx, d.DB, "coingecko-test"); u != 2 {
+		t.Errorf("used = %d", u)
+	}
+}
+
+func TestStatusWindow(t *testing.T) {
+	due := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	for _, c := range []struct {
+		age  string
+		at   time.Duration
+		want string
+	}{{"1h", 5 * time.Minute, "ok"}, {"1h", 7 * time.Minute, "late"}, {"24h", 2 * time.Hour, "ok"}, {"7d", -16 * time.Hour, "ok"}, {"7d", 17 * time.Hour, "late"}} {
+		if got := Status(c.age, due, due.Add(c.at)); got != c.want {
+			t.Errorf("%s at %v: %s, want %s", c.age, c.at, got, c.want)
+		}
+	}
+	if !InSubsample("x", 100) || InSubsample("x", 0) {
+		t.Error("subsample bounds")
+	}
+	_ = fmt.Sprint()
+}
