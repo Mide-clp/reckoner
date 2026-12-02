@@ -89,7 +89,7 @@ func Sentences(text string) []string {
 // "still traded".
 func AliveWords(d lifetable.Definition) string {
 	if d.Trading {
-		return "still traded at least once a day"
+		return "were still trading"
 	}
 	return "still held " + FormatUSD(d.Floor)
 }
@@ -113,22 +113,17 @@ func AgeWords(age string) string {
 	return age
 }
 
-func readingWords(age string) string {
-	switch age {
-	case "1h":
-		return "the 1-hour reading"
-	case "6h":
-		return "the 6-hour reading"
-	case "24h":
-		return "the 24-hour reading"
-	case "3d":
-		return "the 3-day reading"
-	case "7d":
-		return "the 7-day reading"
-	case "30d":
-		return "the 30-day reading"
+// AgeAdj prints an age as a modifier: "7-day", "1-hour".
+func AgeAdj(age string) string {
+	w := strings.SplitN(AgeWords(age), " ", 2)
+	if len(w) != 2 {
+		return age
 	}
-	return age
+	return w[0] + "-" + strings.TrimSuffix(w[1], "s")
+}
+
+func readingWords(age string) string {
+	return "the " + AgeAdj(age) + " reading"
 }
 
 // TooFew is the sentence for a figure under the sample floor.
@@ -164,7 +159,7 @@ func (s Survival) Build() Sentence {
 	case s.Due != nil:
 		text = join(
 			fmt.Sprintf("Of %s sampled %s, none is %s old yet.", who, span, AgeWords(s.Age)),
-			fmt.Sprintf("The first %s figure is due %s.", AgeWords(s.Age), DayMonth(*s.Due)),
+			fmt.Sprintf("The first %s figure is due %s.", AgeAdj(s.Age), DayMonth(*s.Due)),
 			halfLine(s.HalfLife, s.Def),
 		)
 	case s.Share.Value == nil:
