@@ -17,6 +17,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/clients"
 
 	"github.com/mide-clp/half-life/core/internal/account"
+	"github.com/mide-clp/half-life/core/internal/cg"
 	"github.com/mide-clp/half-life/core/internal/lifetable"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/publish"
@@ -30,9 +31,10 @@ type Settings struct {
 	AdminToken  string
 	WebDir      string
 	EditionsDir string
-	Secrets     []string // values that must never appear in a response
-	SolanaRPC   string   // what the browser's Verify reads (public)
-	Cluster     string   // mainnet-beta or devnet
+	Secrets     []string        // values that must never appear in a response
+	SecretsOf   func() []string // the same, read again for each response (key files change)
+	SolanaRPC   string          // what the browser's Verify reads (public)
+	Cluster     string          // mainnet-beta or devnet
 	Fixtures    string
 	TrustProxy  bool   // the server sits behind our own proxy (X-Forwarded-For)
 	Domain      string // the site's host, named in the sign-in message
@@ -53,6 +55,8 @@ type Hooks struct {
 	Anchor  func(ctx context.Context, id int) error
 	Ops     func(ctx context.Context) (any, error)
 	Publish func(ctx context.Context) error // recount the tables now
+	// Bags reads a signed-in wallet's holdings (F21); nil in replay mode.
+	Bags func(ctx context.Context, wallet string) ([]cg.Holding, time.Time, error)
 }
 
 // Server is the HTTP side of the core.
@@ -130,6 +134,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("PUT /api/me/buyer-public", s.user(s.signedIn(s.setBuyerPublic)))
 	m.HandleFunc("PUT /api/me/follows", s.user(s.signedIn(s.setFollows)))
 	m.HandleFunc("DELETE /api/me", s.user(s.signedIn(s.deleteMe)))
+	m.HandleFunc("GET /api/me/bags", s.ready(s.signedIn(s.bags)))
 	m.HandleFunc("GET /card/launchpad/{file}", s.ready(s.cardLaunchpad))
 	m.HandleFunc("GET /card/edition/{file}", s.ready(s.cardEdition))
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -213,7 +218,11 @@ func (s *Server) writeJSON(w http.ResponseWriter, code int, v any) {
 // values, and the configured secret values themselves.
 func (s *Server) redact(b []byte) []byte {
 	out := clients.RedactText(string(b))
-	for _, sec := range s.S.Secrets {
+	secs := s.S.Secrets
+	if s.S.SecretsOf != nil {
+		secs = append(append([]string(nil), secs...), s.S.SecretsOf()...)
+	}
+	for _, sec := range secs {
 		if len(sec) >= 8 {
 			out = strings.ReplaceAll(out, sec, "REDACTED")
 		}

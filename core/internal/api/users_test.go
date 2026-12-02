@@ -17,6 +17,8 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
 	"github.com/mide-clp/half-life/core/internal/api"
+	"github.com/mide-clp/half-life/core/internal/cg"
+	"github.com/mide-clp/half-life/core/internal/collect"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/publish"
 	"github.com/mide-clp/half-life/core/internal/replay"
@@ -100,6 +102,10 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 		t.Errorf("a change without sign-in: %d", code)
 	}
 
+	if code, _, _ := do("GET", "/api/me/bags", nil); code != 401 {
+		t.Errorf("bags without sign-in: %d", code)
+	}
+
 	// sign in
 	_, ch, _ := do("GET", "/api/auth/nonce?address="+me, nil)
 	msg := ch["message"].(string)
@@ -157,6 +163,37 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 		if resp.StatusCode != 403 {
 			t.Errorf("cross-site change: %d", resp.StatusCode)
 		}
+	}
+
+	// My bags: replay mode has no live balances
+	if code, _, _ := do("GET", "/api/me/bags", nil); code != 409 {
+		t.Errorf("bags in replay: %d", code)
+	}
+	// with a balances hook, a sampled launch is placed on its table and
+	// the hook is asked for this wallet only
+	var asked []string
+	var mint string
+	_ = db.QueryRow(ctx, `select base_mint from launches order by born_at limit 1`).Scan(&mint)
+	srv.Hooks.Bags = func(_ context.Context, w string) ([]cg.Holding, time.Time, error) {
+		asked = append(asked, w)
+		v := 3.0
+		return []cg.Holding{{Mint: mint, Symbol: "IN", ValueUSD: &v}, {Mint: "NotSampled111", Symbol: "OUT"}}, time.Now(), nil
+	}
+	code, out, raw = do("GET", "/api/me/bags", nil)
+	if code != 200 || len(out["in_sample"].([]any)) != 1 || len(out["not_in_sample"].([]any)) != 1 {
+		t.Fatalf("bags: %d %.400s", code, raw)
+	}
+	if row := out["in_sample"].([]any)[0].(map[string]any); row["age"] == "" || row["cohort_week"] == "" {
+		t.Errorf("bag row = %v", row)
+	}
+	if len(asked) != 1 || asked[0] != me {
+		t.Errorf("balances asked for %v", asked)
+	}
+	srv.Hooks.Bags = func(context.Context, string) ([]cg.Holding, time.Time, error) {
+		return nil, time.Time{}, collect.ErrAllowance
+	}
+	if code, out, _ := do("GET", "/api/me/bags", nil); code != 429 || !strings.Contains(out["error"].(string), "10 reads") {
+		t.Errorf("over the allowance: %d %v", code, out)
 	}
 
 	// delete my data

@@ -32,7 +32,7 @@ type TokenInfo struct {
 func (k *Caller) TokenInfo(ctx context.Context, mint string) (*TokenInfo, *clients.Resp, error) {
 	var ti *clients.CGTokenInfo
 	r, err := k.do(ctx, "token info", func(ctx context.Context) (r *clients.Resp, err error) {
-		ti, r, err = k.c.G.OnchainTokenInfo(ctx, sol, mint)
+		ti, r, err = k.c.g().OnchainTokenInfo(ctx, sol, mint)
 		return r, err
 	})
 	if err != nil {
@@ -89,7 +89,7 @@ const TradesMax = 300
 func (k *Caller) TradesBetween(ctx context.Context, pool string, from, to time.Time) ([]Trade, *clients.Resp, error) {
 	var l *clients.CGTrades
 	r, err := k.do(ctx, "trades", func(ctx context.Context) (r *clients.Resp, err error) {
-		l, r, err = k.c.G.OnchainPoolTradesRange(ctx, sol, pool, clients.CGTime(from), clients.CGTime(to), clients.CGTradesOpts{PerPage: TradesMax})
+		l, r, err = k.c.g().OnchainPoolTradesRange(ctx, sol, pool, clients.CGTime(from), clients.CGTime(to), clients.CGTradesOpts{PerPage: TradesMax})
 		return r, err
 	})
 	if err != nil {
@@ -127,7 +127,7 @@ type LiquidityEvent struct {
 func (k *Caller) LiquidityEvents(ctx context.Context, pool string) ([]LiquidityEvent, *clients.Resp, error) {
 	var l *clients.CGLiquidityEvents
 	r, err := k.do(ctx, "liquidity events", func(ctx context.Context) (r *clients.Resp, err error) {
-		l, r, err = k.c.G.OnchainPoolLiquidityEvents(ctx, sol, pool, clients.CGLiquidityOpts{PerPage: 50})
+		l, r, err = k.c.g().OnchainPoolLiquidityEvents(ctx, sol, pool, clients.CGLiquidityOpts{PerPage: 50})
 		return r, err
 	})
 	if err != nil {
@@ -154,7 +154,7 @@ type Named struct{ ID, Name string }
 func (k *Caller) Dexes(ctx context.Context, page int) ([]Named, *clients.Resp, error) {
 	var l *clients.CGDexes
 	r, err := k.do(ctx, "dexes", func(ctx context.Context) (r *clients.Resp, err error) {
-		l, r, err = k.c.G.OnchainDexes(ctx, sol, page)
+		l, r, err = k.c.g().OnchainDexes(ctx, sol, page)
 		return r, err
 	})
 	if err != nil {
@@ -177,7 +177,7 @@ type Category struct {
 func (k *Caller) Categories(ctx context.Context) ([]Category, *clients.Resp, error) {
 	var cs []clients.CGCategory
 	r, err := k.do(ctx, "categories", func(ctx context.Context) (r *clients.Resp, err error) {
-		cs, r, err = k.c.G.Categories(ctx)
+		cs, r, err = k.c.g().Categories(ctx)
 		return r, err
 	})
 	if err != nil {
@@ -200,7 +200,7 @@ type DayPrice struct {
 func (k *Caller) SOLDaily(ctx context.Context, days int) ([]DayPrice, *clients.Resp, error) {
 	var ch *clients.CGChart
 	r, err := k.do(ctx, "market chart", func(ctx context.Context) (r *clients.Resp, err error) {
-		ch, r, err = k.c.G.MarketChartWith(ctx, "solana", clients.CGMarketChartOpts{Days: strconv.Itoa(days), Interval: "daily"})
+		ch, r, err = k.c.g().MarketChartWith(ctx, "solana", clients.CGMarketChartOpts{Days: strconv.Itoa(days), Interval: "daily"})
 		return r, err
 	})
 	if err != nil {
@@ -262,4 +262,35 @@ func (k *Caller) Key(ctx context.Context) (*KeyUsage, *clients.Resp, error) {
 		return nil, r, err
 	}
 	return &out, r, nil
+}
+
+// Holding is one token a wallet holds.
+type Holding struct {
+	Mint     string   `json:"mint"`
+	Symbol   string   `json:"symbol"`
+	Name     string   `json:"name"`
+	ValueUSD *float64 `json:"value_usd"`
+}
+
+// Balances reads a wallet's Solana token balances (Analyst plan). They are
+// handed to the caller and never stored.
+func (k *Caller) Balances(ctx context.Context, wallet string) ([]Holding, *clients.Resp, error) {
+	var b *clients.CGWalletBalances
+	p := *k
+	p.private = true // the URL holds the wallet: never recorded
+	r, err := p.do(ctx, "wallet balances", func(ctx context.Context) (r *clients.Resp, err error) {
+		b, r, err = k.c.g().OnchainWalletBalances(ctx, wallet, []string{sol}, url.Values{"per_page": {"100"}})
+		return r, err
+	})
+	if err != nil {
+		return nil, r, err
+	}
+	var out []Holding
+	for _, x := range b.Data.Attributes.Balances {
+		if x.TokenType == "native" || x.Address == "" {
+			continue
+		}
+		out = append(out, Holding{Mint: x.Address, Symbol: x.Symbol, Name: x.Name, ValueUSD: num(x.ValueUSD)})
+	}
+	return out, r, nil
 }

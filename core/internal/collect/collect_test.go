@@ -30,6 +30,7 @@ type fakePool struct {
 
 // fakeCG is a CoinGecko stand-in holding a few pools.
 type fakeCG struct {
+	bags    int
 	mu      sync.Mutex
 	pools   []fakePool
 	cats    map[string][]string
@@ -57,6 +58,14 @@ func (f *fakeCG) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	data := []any{}
 	switch {
+	case strings.HasPrefix(path, "/onchain/wallets/") && strings.HasSuffix(path, "/balances"):
+		f.bags++
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"id": "w", "type": "wallet", "attributes": map[string]any{
+			"wallet_address": "W", "balances": []any{
+				map[string]any{"address": "", "token_type": "native", "symbol": "SOL", "value_usd": "10"},
+				map[string]any{"address": "MINTA", "token_type": "token", "symbol": "A", "name": "A coin", "value_usd": "12.5"},
+			}}}})
+		return
 	case path == "/onchain/networks/solana/dexes":
 		if q.Get("page") == "1" {
 			for _, p := range Pads {
@@ -309,4 +318,56 @@ func TestStatusWindow(t *testing.T) {
 		t.Error("subsample bounds")
 	}
 	_ = fmt.Sprint()
+}
+
+// TestBagsAllowanceCacheAndNoStorage: My bags reads through the shared
+// key at most ten times a wallet a day, answers repeats from memory and
+// stores no balance or address.
+func TestBagsAllowanceCacheAndNoStorage(t *testing.T) {
+	d, f, now := setup(t)
+	ctx := context.Background()
+	b := &Bags{D: d}
+	h, _, err := b.Read(ctx, "WalletOne")
+	if err != nil || len(h) != 1 || h[0].Mint != "MINTA" || *h[0].ValueUSD != 12.5 {
+		t.Fatalf("holdings = %+v, %v", h, err)
+	}
+	if _, _, err := b.Read(ctx, "WalletOne"); err != nil || f.bags != 1 {
+		t.Fatalf("a repeat within ten minutes called again: %d calls, %v", f.bags, err)
+	}
+	for i := 1; i < BagsPerWallet; i++ {
+		*now = now.Add(BagsCache + time.Minute)
+		if _, _, err := b.Read(ctx, "WalletOne"); err != nil {
+			t.Fatalf("read %d: %v", i+1, err)
+		}
+	}
+	*now = now.Add(BagsCache + time.Minute)
+	if _, _, err := b.Read(ctx, "WalletOne"); !errors.Is(err, ErrAllowance) {
+		t.Fatalf("the 11th read: %v", err)
+	}
+	if f.bags != BagsPerWallet {
+		t.Errorf("%d calls for %d allowed", f.bags, BagsPerWallet)
+	}
+	if _, _, err := b.Read(ctx, "WalletTwo"); err != nil {
+		t.Errorf("another wallet was limited: %v", err)
+	}
+	if n := count(t, d, `select count(*) from api_calls where host like '%Wallet%'`); n != 0 {
+		t.Error("a wallet address is stored in the allowance counter")
+	}
+	if n := count(t, d, `select count(*) from responses where url like '%Wallet%'`); n != 0 {
+		t.Errorf("%d stored responses hold the wallet or its balances", n)
+	}
+}
+
+// TestNoKeyStopsBeforeAnyCall: with the key file empty, a loop spends no
+// allowance and makes no request; it runs once the key is filled.
+func TestNoKeyStopsBeforeAnyCall(t *testing.T) {
+	c := cg.New(nil, func() string { return "" })
+	gated := 0
+	c.Gate = func(context.Context, string) error { gated++; return nil }
+	if _, _, err := c.For("sampler").Dexes(context.Background(), 1); !errors.Is(err, cg.ErrNoKey) || gated != 0 {
+		t.Fatalf("err = %v, gate asked %d times", err, gated)
+	}
+	if !stopping(cg.ErrNoKey) {
+		t.Error("a loop keeps going without a key")
+	}
 }

@@ -2,14 +2,17 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"log"
 	"time"
 
+	"github.com/mide-clp/longtail-platform/go/clients"
 	"github.com/mide-clp/longtail-platform/go/wallet"
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
 	"github.com/mide-clp/half-life/core/internal/editions"
+	"github.com/mide-clp/half-life/core/internal/keys"
 	"github.com/mide-clp/half-life/core/internal/proof"
 )
 
@@ -32,9 +35,10 @@ func genesisCluster(ctx context.Context, rpc *wallet.Client, rpcURL string) (str
 // loadPublisher loads the operator's key file. It refuses unless
 // HALFLIFE_CLUSTER names the cluster and the RPC's genesis hash agrees, so
 // a key meant for devnet never signs on mainnet by a wrong URL. Half-Life
-// never makes or funds a key itself.
+// never makes or funds a key itself. A missing or empty key file is no key
+// (nil, nil): the operator may not have put it in yet.
 func loadPublisher(ctx context.Context, cfg Config) (*publisher, error) {
-	if cfg.PublisherKeyFile == "" {
+	if cfg.PublisherKeyFile == "" || keys.File(cfg.PublisherKeyFile) == "" {
 		return nil, nil
 	}
 	switch cfg.Cluster {
@@ -42,12 +46,13 @@ func loadPublisher(ctx context.Context, cfg Config) (*publisher, error) {
 	default:
 		return nil, fmt.Errorf("PUBLISHER_KEY_FILE is set but HALFLIFE_CLUSTER is %q; set localnet, devnet or mainnet-beta", cfg.Cluster)
 	}
-	rpc := wallet.NewClient(cfg.SolanaRPC, nil)
+	url := cfg.RPC()
+	rpc := wallet.NewClient(url, nil)
 	cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	got, err := genesisCluster(cctx, rpc, cfg.SolanaRPC)
+	got, err := genesisCluster(cctx, rpc, url)
 	if err != nil {
-		return nil, fmt.Errorf("publisher: %w", err)
+		return nil, fmt.Errorf("publisher: %s", clients.RedactText(err.Error()))
 	}
 	if got != cfg.Cluster {
 		return nil, fmt.Errorf("publisher: HALFLIFE_CLUSTER is %s but the RPC serves %s", cfg.Cluster, got)
@@ -59,8 +64,31 @@ func loadPublisher(ctx context.Context, cfg Config) (*publisher, error) {
 	if err := key.SelfCheck(); err != nil {
 		return nil, err
 	}
-	log.Printf("publisher: editions are signed by %s on %s", key.PublicKey(), got)
 	return &publisher{pub: &proof.Publisher{RPC: rpc, Signer: key}, rpc: rpc, cluster: got}, nil
+}
+
+// publisher is the memo signer as the key file and RPC URL file hold them
+// now: both are re-read on every use and the signer is reloaded when
+// either changed. nil when there is no key.
+func (c *core) publisher(ctx context.Context) (*publisher, error) {
+	if c.cfg.PublisherKeyFile == "" {
+		return nil, nil
+	}
+	sum := sha256.Sum256([]byte(keys.File(c.cfg.PublisherKeyFile) + "\x00" + c.cfg.RPC()))
+	c.keyMu.Lock()
+	defer c.keyMu.Unlock()
+	if c.pub != nil && sum == c.pubSum {
+		return c.pub, nil
+	}
+	p, err := loadPublisher(ctx, c.cfg)
+	if err != nil {
+		return nil, err
+	}
+	if p != nil {
+		log.Printf("publisher: editions are signed by %s on %s", p.pub.Signer.PublicKey(), p.cluster)
+	}
+	c.pub, c.pubSum = p, sum
+	return p, nil
 }
 
 // info is the publisher as the collection page shows it.
@@ -77,7 +105,13 @@ func (p *publisher) info(ctx context.Context) any {
 
 // anchorPending sends the memo of every edition not yet anchored.
 func (c *core) anchorPending(ctx context.Context) {
-	if c.pub == nil {
+	pub, err := c.publisher(ctx)
+	if err != nil {
+		log.Printf("anchor: %v", err)
+		return
+	}
+	if pub == nil {
+		log.Printf("anchor: no publisher key yet; editions wait unanchored")
 		return
 	}
 	ids, err := editions.Unanchored(ctx, c.db)
@@ -86,7 +120,7 @@ func (c *core) anchorPending(ctx context.Context) {
 		return
 	}
 	for _, id := range ids {
-		if err := editions.Anchor(ctx, c.db, c.pub.pub, id); err != nil {
+		if err := editions.Anchor(ctx, c.db, pub.pub, id); err != nil {
 			log.Printf("anchor edition %d: %v", id, err)
 		}
 	}

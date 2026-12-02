@@ -44,7 +44,7 @@ func runRecord(ctx context.Context, cfg Config, dir string) error {
 	if m, err = store.Dump(ctx, db, dir, m, hex.EncodeToString(salt)); err != nil {
 		return err
 	}
-	if err := scanSet(dir, []string{cfg.CoinGeckoKey, cfg.AdminToken, rpcKey(cfg.SolanaRPC)}); err != nil {
+	if err := scanSet(dir, cfg.secrets()); err != nil {
 		return err
 	}
 	fmt.Printf("recorded set written to %s: %d launches, %d readings, as of %s\n", dir, m.Rows["launches"], m.Rows["observations"], m.AsOf.Format(time.RFC3339))

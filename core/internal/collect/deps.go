@@ -19,9 +19,11 @@ var ErrPaused = errors.New("collection is paused")
 
 // Deps are what the loops need.
 type Deps struct {
-	DB  *pgxpool.Pool
-	CG  *cg.Client
-	RPC *clients.Solana // public mainnet RPC, reads only; nil skips the RPC checks
+	DB *pgxpool.Pool
+	CG *cg.Client
+	// RPC is the mainnet RPC for reads, asked for again on every run so a
+	// changed URL file is picked up; nil (or a nil answer) skips the RPC checks
+	RPC func() *clients.Solana
 	Now func() time.Time
 }
 
@@ -79,7 +81,7 @@ func hashOf(r *clients.Resp) *string {
 // stopping is true for errors that end a loop's run early (ceiling,
 // pause, cancelled).
 func stopping(err error) bool {
-	return errors.Is(err, quota.ErrCeiling) || errors.Is(err, ErrPaused) || errors.Is(err, context.Canceled)
+	return errors.Is(err, quota.ErrCeiling) || errors.Is(err, ErrPaused) || errors.Is(err, cg.ErrNoKey) || errors.Is(err, context.Canceled)
 }
 
 // execer is a pool or a transaction.

@@ -53,15 +53,16 @@ func (c *core) daily(ctx context.Context, name string, hh, mm int, fn func(ctx c
 // startLive starts the collection loops and the presses.
 func (c *core) startLive(ctx context.Context) error {
 	clients.UserAgent = app.UserAgent
-	// the platform reads SOLANA_RPC_URL only; hand it the URL read from
-	// SOLANA_RPC_URL_FILE until it reads the _FILE form itself (requested)
-	if os.Getenv("SOLANA_RPC_URL") == "" && c.cfg.SolanaRPC != PublicMainnetRPC {
-		_ = os.Setenv("SOLANA_RPC_URL", c.cfg.SolanaRPC)
-	}
 	pc := clients.NewClients("") // no snapshot store: Half-Life keeps fingerprints in responses
 	pc.HTTP.UserAgent = app.UserAgent
-	d := &collect.Deps{DB: c.db, CG: cg.New(pc.HTTP, c.cfg.CoinGeckoKey), RPC: pc.Solana}
+	// both keys are read from their files again before every use
+	d := &collect.Deps{DB: c.db, CG: cg.New(pc.HTTP, c.cfg.CGKey), RPC: c.mainnetRPC}
 	d.Wire()
+	if c.cfg.CGKey() == "" {
+		log.Printf("live: the CoinGecko key file is empty or missing; the loops wait until it is filled")
+	}
+	bags := &collect.Bags{D: d}
+	c.srv.Hooks.Bags = bags.Read
 	if err := d.Seed(ctx); err != nil {
 		return err
 	}
@@ -102,4 +103,28 @@ func (c *core) startLive(ctx context.Context) error {
 	})
 	log.Printf("live: %d loops started", len(c.running))
 	return nil
+}
+
+// mainnetRPC is the platform's Solana client for the RPC URL its file
+// holds now, made again when the URL changed. The platform reads the URL
+// from SOLANA_RPC_URL only (SOLANA_RPC_URL_FILE is requested), so it is
+// handed over through the environment while the client is made.
+func (c *core) mainnetRPC() *clients.Solana {
+	u := c.cfg.RPC()
+	c.keyMu.Lock()
+	defer c.keyMu.Unlock()
+	if c.rpc != nil && u == c.rpcURL {
+		return c.rpc
+	}
+	prev, had := os.LookupEnv("SOLANA_RPC_URL")
+	_ = os.Setenv("SOLANA_RPC_URL", u)
+	pc := clients.NewClients("")
+	if had {
+		_ = os.Setenv("SOLANA_RPC_URL", prev)
+	} else {
+		_ = os.Unsetenv("SOLANA_RPC_URL")
+	}
+	pc.HTTP.UserAgent = app.UserAgent
+	c.rpc, c.rpcURL = pc.Solana, u
+	return c.rpc
 }

@@ -33,6 +33,7 @@ var Loops = []Loop{
 	{"tables", "Life tables", "Every 30 minutes", 0, "F6 Life tables"},
 	{"edition", "Edition press", "Mondays, 00:30 UTC", 0, "F12 Editions"},
 	{"usage", "Key usage", "Every 15 minutes", 100, "F1 CoinGecko connection and call meter"},
+	{"bags", "My bags", "When a signed-in reader asks", 2000, "F21 My bags (10 reads a wallet a day)"},
 	{"retention", "Retention", "Daily, 00:40 UTC", 0, "Early buys older than 45 days are deleted"},
 }
 

@@ -209,6 +209,10 @@ func (s *Store) Retention(ctx context.Context, keep time.Duration) (int64, error
 	if _, err := s.DB.Exec(ctx, `delete from wallet_sessions where expires_at < $1`, now); err != nil {
 		return 0, err
 	}
+	// per-wallet allowance counters (F21) are kept two days
+	if _, err := s.DB.Exec(ctx, `delete from api_calls where host like 'bags:%' and day < ($1::timestamptz at time zone 'utc')::date - 2`, now); err != nil {
+		return 0, err
+	}
 	return tag.RowsAffected(), nil
 }
 

@@ -115,7 +115,7 @@ func (w Window) Query(now time.Time) url.Values { return w.Filter(now).Values() 
 func (k *Caller) Megafilter(ctx context.Context, w Window, now time.Time) ([]Pool, int, *clients.Resp, error) {
 	var l *clients.CGPools
 	r, err := k.do(ctx, "megafilter", func(ctx context.Context) (r *clients.Resp, err error) {
-		l, r, err = k.c.G.OnchainMegafilter(ctx, w.Filter(now))
+		l, r, err = k.c.g().OnchainMegafilter(ctx, w.Filter(now))
 		return r, err
 	})
 	if err != nil {
@@ -137,7 +137,7 @@ func (k *Caller) PoolsMulti(ctx context.Context, addrs []string) (map[string]Poo
 	r, err := k.do(ctx, "pools/multi", func(ctx context.Context) (*clients.Resp, error) {
 		var rs []*clients.Resp
 		var err error
-		l, rs, err = k.c.G.OnchainPoolsMulti(ctx, clients.CGNetworkSolana, addrs, url.Values{"include": {"base_token"}})
+		l, rs, err = k.c.g().OnchainPoolsMulti(ctx, clients.CGNetworkSolana, addrs, url.Values{"include": {"base_token"}})
 		if len(rs) > 0 {
 			return rs[0], err
 		}

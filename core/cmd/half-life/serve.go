@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mide-clp/longtail-platform/go/clients"
 
 	"github.com/mide-clp/half-life/core/internal/api"
 	"github.com/mide-clp/half-life/core/internal/collect"
@@ -32,7 +33,11 @@ type core struct {
 	running map[string]bool
 	pubMu   sync.Mutex
 	live    *liveDeps
+	keyMu   sync.Mutex // guards pub, pubSum, rpc, rpcURL
 	pub     *publisher
+	pubSum  [32]byte
+	rpc     *clients.Solana
+	rpcURL  string
 }
 
 // publishNow counts the tables as of now and hands them to the API.
@@ -74,9 +79,13 @@ func (c *core) ops(ctx context.Context) (any, error) {
 			out["key"] = k
 		}
 	}
-	if pub := c.pub.info(ctx); pub != nil {
-		out["publisher"] = pub
+	pub, perr := c.publisher(ctx)
+	if info := pub.info(ctx); info != nil {
+		out["publisher"] = info
 	}
+	// which keys this copy has now (never their values), for the operator
+	out["keys"] = map[string]any{"coingecko": c.cfg.CGKey() != "", "rpc_configured": c.cfg.RPC() != PublicMainnetRPC,
+		"publisher": pub != nil, "publisher_error": errText(perr)}
 	rows, err := c.db.Query(ctx, `select life_tables.launchpad_id, launchpads.name, sampled_share::float8 from life_tables
 		join launchpads on launchpads.id = life_tables.launchpad_id
 		where definition = 'liquid_5k' and cohort_from = (select max(cohort_from) from life_tables) order by n desc`)
@@ -105,19 +114,25 @@ func runServe(ctx context.Context, cfg Config) error {
 	defer db.Close()
 	c := &core{cfg: cfg, db: db, running: map[string]bool{}}
 	settings := api.Settings{WebDir: cfg.WebDir, EditionsDir: cfg.EditionsDir, AdminToken: cfg.AdminToken, Fixtures: cfg.Fixtures,
-		SolanaRPC: cfg.browserRPC(proof.Mainnet), Cluster: proof.Mainnet, Secrets: []string{cfg.CoinGeckoKey, cfg.AdminToken, cfg.SolanaRPC, rpcKey(cfg.SolanaRPC)},
+		SolanaRPC: cfg.browserRPC(proof.Mainnet), Cluster: proof.Mainnet, SecretsOf: cfg.secrets,
 		TrustProxy: cfg.TrustProxy, Domain: cfg.Domain}
-	if cfg.CoinGeckoKey != "" {
-		// a publisher signs only in live mode; replay never sends anything
-		if c.pub, err = loadPublisher(ctx, cfg); err != nil {
-			return err
+	if cfg.Live() && cfg.PublisherKeyFile != "" {
+		// a publisher signs only in live mode; replay never sends anything.
+		// Its key file may still be empty: it is loaded when first used.
+		switch cfg.Cluster {
+		case proof.Localnet, proof.Devnet, proof.Mainnet:
+			settings.Cluster, settings.SolanaRPC = cfg.Cluster, cfg.browserRPC(cfg.Cluster)
+		default:
+			return fmt.Errorf("PUBLISHER_KEY_FILE is set but HALFLIFE_CLUSTER is %q; set localnet, devnet or mainnet-beta", cfg.Cluster)
 		}
-		if c.pub != nil {
-			settings.Cluster, settings.SolanaRPC = c.pub.cluster, cfg.browserRPC(c.pub.cluster)
+		if p, err := c.publisher(ctx); err != nil {
+			log.Printf("publisher: %v (it is tried again before each memo)", err)
+		} else if p == nil {
+			log.Printf("publisher: the key file is empty or missing; editions wait unanchored until it is filled")
 		}
 	}
 
-	if cfg.CoinGeckoKey == "" {
+	if !cfg.Live() {
 		set, err := replay.Find(cfg.Fixtures)
 		if err != nil {
 			return err
@@ -146,8 +161,17 @@ func runServe(ctx context.Context, cfg Config) error {
 			return editions.Freeze(ctx, db, c.asOf(), c.kind, cfg.EditionsDir)
 		},
 	}
-	if c.pub != nil {
-		hooks.Anchor = func(ctx context.Context, id int) error { return editions.Anchor(ctx, db, c.pub.pub, id) }
+	if c.mode == "live" && cfg.PublisherKeyFile != "" {
+		hooks.Anchor = func(ctx context.Context, id int) error {
+			p, err := c.publisher(ctx)
+			if err != nil {
+				return err
+			}
+			if p == nil {
+				return errors.New("the publisher key file is empty or missing")
+			}
+			return editions.Anchor(ctx, db, p.pub, id)
+		}
 	}
 	c.srv = api.New(db, settings, hooks)
 
@@ -182,4 +206,11 @@ func runServe(ctx context.Context, cfg Config) error {
 		return err
 	}
 	return nil
+}
+
+func errText(err error) any {
+	if err == nil {
+		return nil
+	}
+	return err.Error()
 }

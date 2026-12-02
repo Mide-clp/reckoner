@@ -23,7 +23,7 @@ func runAnchor(ctx context.Context, cfg Config, args []string) error {
 		return err
 	}
 	if pub == nil {
-		return fmt.Errorf("PUBLISHER_KEY_FILE is not set; no memo can be sent")
+		return fmt.Errorf("no publisher key: PUBLISHER_KEY_FILE is not set, or its file is missing or empty; no memo can be sent")
 	}
 	db, err := store.Open(ctx, cfg.DatabaseURL)
 	if err != nil {

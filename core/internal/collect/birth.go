@@ -101,6 +101,10 @@ func Checks(info *cg.TokenInfo, infoHash *string, mint *clients.MintInfo, mintEr
 // birth check.
 func (d *Deps) Births(ctx context.Context) error {
 	now := d.now()
+	var rpc *clients.Solana
+	if d.RPC != nil {
+		rpc = d.RPC()
+	}
 	rows, err := d.DB.Query(ctx, `select id, base_mint from launches
 		where info_read_at is null and born_at > $1 order by born_at desc limit $2`, now.Add(-2*time.Hour), BirthPerRun)
 	if err != nil {
@@ -150,9 +154,9 @@ func (d *Deps) Births(ctx context.Context) error {
 		var mint *clients.MintInfo
 		var mintErr error
 		var rpcHash *string
-		if d.RPC != nil {
+		if rpc != nil {
 			var rr *clients.Resp
-			mint, rr, mintErr = d.RPC.Mint(ctx, t.mint)
+			mint, rr, mintErr = rpc.Mint(ctx, t.mint)
 			rpcHash = hashOf(rr)
 		}
 		for _, cr := range Checks(info, infoHash, mint, mintErr, rpcHash) {
