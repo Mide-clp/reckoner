@@ -202,7 +202,6 @@ func runServe(ctx context.Context, cfg Config) error {
 	}
 	log.Printf("tables counted in %s", time.Since(t0).Round(time.Millisecond))
 	if c.mode == "replay" {
-		go c.watchForKey(ctx)
 		ids, err := editions.Backlog(ctx, db, c.asOf(), c.kind, cfg.EditionsDir)
 		if err != nil {
 			log.Printf("editions: %v", err)
@@ -218,6 +217,9 @@ func runServe(ctx context.Context, cfg Config) error {
 		sh, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = hs.Shutdown(sh)
+	}
+	if c.mode == "replay" {
+		go c.watchForKey(ctx)
 	}
 	go func() {
 		<-ctx.Done()
@@ -246,9 +248,12 @@ func errText(err error) any {
 // container restarts it in live mode (no rebuild).
 var ErrGoLive = errors.New("the CoinGecko key is present; restarting in live mode")
 
-// watchForKey checks for the key every 30 seconds while in replay mode.
+// keyWatch is how often a replay copy looks for the key.
+var keyWatch = 30 * time.Second
+
+// watchForKey checks for the key every keyWatch while in replay mode.
 func (c *core) watchForKey(ctx context.Context) {
-	t := time.NewTicker(30 * time.Second)
+	t := time.NewTicker(keyWatch)
 	defer t.Stop()
 	for {
 		select {
