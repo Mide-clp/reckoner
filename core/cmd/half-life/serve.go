@@ -176,6 +176,14 @@ func runServe(ctx context.Context, cfg Config) error {
 	c.srv = api.New(db, settings, hooks)
 
 	if c.mode == "live" {
+		// live rows never mix with a loaded recording (synthetic or recorded)
+		var loaded int
+		if err := db.QueryRow(ctx, `select count(*) from recording`).Scan(&loaded); err != nil {
+			return err
+		}
+		if loaded > 0 {
+			return fmt.Errorf("this database holds a loaded recording; live mode needs a database of its own (stop the replay copy and remove its volume, or point DATABASE_URL elsewhere)")
+		}
 		if err := c.startLive(ctx); err != nil {
 			return err
 		}

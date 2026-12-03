@@ -13,6 +13,8 @@ KEY_FILE ?= $(KEYS)/coingecko_api_key
 RPC_FILE ?= $(KEYS)/solana_rpc_url
 PUBLISHER_FILE ?= $(KEYS)/half_life_publisher.json
 COMPOSE = docker compose -p $(PROJECT)
+# compose reads the key file paths from the environment
+export KEY_FILE RPC_FILE PUBLISHER_FILE
 
 .PHONY: up down live record build vet test check test-db test-db-stop synth drill scan solana-up solana-down proof-run keyfiles
 
