@@ -6,7 +6,7 @@
   import { goto, replaceState } from '$app/navigation';
   import { page } from '$app/state';
   import type { LifeTables, Table } from '#lib/api';
-  import { pct, n as num } from '#lib/format';
+  import { halfSpan, pct, n as num } from '#lib/format';
   import { table as W } from '#lib/copy/front';
   import Help from './Help.svelte';
 
@@ -20,13 +20,13 @@
     { key: 'half', first: 'desc', help: 'col-half' },
     { key: 'delta', first: 'desc', help: 'col-change' },
   ];
-  const HALF_ORDER = ['within 1 hour', '1 to 6 hours', '6 hours to 1 day', '1 to 3 days', '3 to 7 days', '7 to 30 days', 'over 30 days'];
+  const HALF_ORDER = ['within 1 hour', '1 to 6 hours', '6 hours to 1 day', '1 to 3 days', '3 to 7 days', 'over 7 days'];
 
   type R = { id: string; name: string; n: number; v: number | null; lo: number | null; hi: number | null; old: number; half: string; prev: number | null; delta: number | null; weighted: boolean };
   const r7 = (t: Table) => t.rows.find((r) => r.age === '7d');
   function one(t: Table, p: Table | undefined, name = t.name): R {
     const r = r7(t), pv = p ? (r7(p)?.survival ?? null) : null, v = r?.survival ?? null;
-    return { id: t.launchpad, name, n: t.n, v, lo: r?.lo ?? null, hi: r?.hi ?? null, old: r?.at_risk ?? 0, half: t.half_gone_by, prev: pv, delta: v != null && pv != null ? v - pv : null, weighted: t.weighted };
+    return { id: t.launchpad, name, n: t.n, v, lo: r?.lo ?? null, hi: r?.hi ?? null, old: r?.at_risk ?? 0, half: halfSpan(t.half_gone_by), prev: pv, delta: v != null && pv != null ? v - pv : null, weighted: t.weighted };
   }
   const rows = $derived(week.tables.map((t) => one(t, prev?.tables.find((x) => x.launchpad === t.launchpad))));
   const all = $derived(one(week.all, prev?.all, W.all));

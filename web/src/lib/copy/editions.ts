@@ -57,6 +57,11 @@ export const edition = {
   cite: (id: number, label: string, frozen: string, sha: string, sig: string | null) =>
     `Half-Life, edition No. ${id}, ${label.replace(/^Week/, 'the week')}. Frozen ${frozen}. Fingerprint (SHA-256) ${sha}.` + (sig ? ` Memo on Solana: ${sig}.` : ' Not sealed on Solana.') + ' Data by CoinGecko API.',
   copy: 'Copy citation',
+  hold: 'Verify a file you hold',
+  holdOk: 'Verified.',
+  holdOkWhy: (name: string) => `The fingerprint of ${name}, worked out in this browser, is this edition's. Nothing was sent anywhere.`,
+  holdBad: 'Does not match.',
+  holdBadWhy: (name: string) => `${name} is not this edition's file. Download the file again and verify it.`,
   copied: 'Copied',
   howSealed: 'To verify it with no help from this site, download the file, work out its SHA-256 and read the memo of the transaction in any Solana explorer.',
   howNot: 'This edition is not sealed. You can still download the file and work out its SHA-256; it should equal the fingerprint printed here.',

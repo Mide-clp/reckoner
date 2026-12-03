@@ -37,7 +37,8 @@
     try { localStorage.setItem('halflife.theme', t); } catch { /* private mode */ }
   }
   afterNavigate(() => (navOpen = false));
-  function onkey(e: KeyboardEvent) { if (e.key === 'Escape') navOpen = false; }
+  let menuBtn = $state<HTMLButtonElement | null>(null);
+  function onkey(e: KeyboardEvent) { if (e.key === 'Escape' && navOpen) { navOpen = false; menuBtn?.focus(); } }
   function onclick(e: MouseEvent) { if (navOpen && !(e.target as Element).closest('.np')) navOpen = false; }
 
   // the badge: how old the figures are, in one fact (product review 1, finding 12)
@@ -73,7 +74,7 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1v2M8 13v2M1 8h2M13 8h2" /></svg>
       </button>
     </div>
-    <button type="button" class="contents" aria-expanded={navOpen} onclick={(e) => { e.stopPropagation(); navOpen = !navOpen; }}>{navOpen ? shell.close : shell.menu}</button>
+    <button type="button" class="contents" bind:this={menuBtn} aria-expanded={navOpen} onclick={(e) => { e.stopPropagation(); navOpen = !navOpen; }}>{navOpen ? shell.close : shell.menu}</button>
   </div>
 </header>
 {#if meta?.paused}

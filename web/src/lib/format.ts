@@ -101,5 +101,9 @@ export function joined(s: Share, age: string, weighted?: boolean): string {
   return `${o ? o + ' (' + pct(s.value) + ', ' : pct(s.value) + ' ('}${base(s, age, weighted)})`;
 }
 
+/** Half gone by as the checks drawn support it: the 30 day check is not drawn (HANDOFF 0.7), so a span reaching it is
+ *  "over 7 days". */
+export const halfSpan = (s: string | null | undefined) => (!s ? '' : /30 days/.test(s) ? 'over 7 days' : s);
+
 /** The fewest tokens a share needs (the API's own floor). */
 export const FLOOR_N = 30;

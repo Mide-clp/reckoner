@@ -38,7 +38,7 @@ export const front = {
 
 export const chart = {
   born: 'born',
-  halfGone: 'half gone',
+  halfGone: (tick: string) => `half gone by the ${tick} check`,
   all: (v: string) => `All ${v}`,
   aria: (name: string, parts: string[]) => `Line chart: ${name} tokens still trading by age. ${parts.join(', ')}.`,
 };

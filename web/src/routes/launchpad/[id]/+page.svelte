@@ -4,7 +4,7 @@
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { meta as readMeta, weekPair, type Meta, type Pair } from '#lib/api';
-  import { base, oneIn, pct, period } from '#lib/format';
+  import { base, halfSpan, oneIn, pct, period } from '#lib/format';
   import { front, launchpad as W, launchpads as LW } from '#lib/copy/front';
   import { shell } from '#lib/copy/shell';
   import { firstReadAges, latest, rowAt, shareOf } from '#lib/week';
@@ -26,7 +26,7 @@
     const ranked = w.tables.filter((x) => rowAt(x, '7d')?.survival != null).sort((x, y) => rowAt(x, '7d')!.survival! - rowAt(y, '7d')!.survival!);
     const rank = r?.survival == null ? null : ranked[0] === t ? 'fastest' : ranked.at(-1) === t ? 'longest' : a?.survival != null && r.survival < a.survival ? 'faster' : 'longer';
     const last = latest(t, firstReadAges(m));
-    return { missing: false as const, m, p, w, t, r, last, label: period(w.cohort.from, w.cohort.to), ages: firstReadAges(m), how: W.how(rank as never), half: W.half(t.half_gone_by), end: r?.survival == null && last ? W.endAt(last.row, last.age) : W.end(r) };
+    return { missing: false as const, m, p, w, t, r, last, label: period(w.cohort.from, w.cohort.to), ages: firstReadAges(m), how: W.how(rank as never), half: W.half(halfSpan(t.half_gone_by)), end: r?.survival == null && last ? W.endAt(last.row, last.age) : W.end(r) };
   });
 </script>
 

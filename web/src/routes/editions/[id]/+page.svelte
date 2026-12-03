@@ -7,7 +7,7 @@
   import { date, longDate, n, oneIn, pct, time } from '#lib/format';
   import { edition as W } from '#lib/copy/editions';
   import { shell } from '#lib/copy/shell';
-  import { verifyEdition, type Outcome } from '#lib/verify';
+  import { sha256Hex, verifyEdition, type Outcome } from '#lib/verify';
   import Help from '#lib/components/Help.svelte';
 
   let d = $state<EditionDetail | null>(null);
@@ -42,6 +42,13 @@
       out = { file: '', fileOk: false, memo: null, memoOk: false, blockTime: null, error: 'file' };
     }
     phase = 'done';
+  }
+  let held = $state<{ name: string; ok: boolean } | null>(null);
+  let fileInput = $state<HTMLInputElement | null>(null);
+  async function hold(e: Event) {
+    const f = (e.currentTarget as HTMLInputElement).files?.[0];
+    if (!f || !v) return;
+    held = { name: f.name, ok: (await sha256Hex(await f.arrayBuffer())) === v.e.dataset_sha256 };
   }
   async function copy() {
     if (!v) return;
@@ -102,7 +109,8 @@
       <div class="sec-head"><h2 id="cite-h" class="small">{W.citeH}<Help key="cite" label={W.citeH} /></h2></div>
       <div class="prose">
         <p class="cite">{v.cite}</p>
-        <p class="ui"><button type="button" class="btn quiet" onclick={copy}>{copied ? W.copied : W.copy}</button></p>
+        <p class="ui acts-row"><button type="button" class="btn quiet" onclick={copy}>{copied ? W.copied : W.copy}</button><button type="button" class="btn quiet" onclick={() => fileInput?.click()}>{W.hold}</button><input type="file" hidden bind:this={fileInput} onchange={hold} /></p>
+        {#if held}<p class="held" role="status"><b>{held.ok ? W.holdOk : W.holdBad}</b> {held.ok ? W.holdOkWhy(held.name) : W.holdBadWhy(held.name)}</p>{/if}
         <p>{v.sealed ? W.howSealed : W.howNot}</p>
         <p class="cmd">shasum -a 256 {d.files.find((f) => f.sha256 === v.e.dataset_sha256)?.name ?? d.files[0]?.name}</p>
         {#if v.sealed && v.e.memo_signature}<p class="ui"><a href={explorer(v.e.memo_signature, d.cluster)} target="_blank" rel="noopener">{W.explorer}</a></p>{/if}
@@ -125,10 +133,10 @@
           {#each d.files as f (f.name)}
             <tr>
               <td>{#if f.sha256 === v.e.dataset_sha256}<b>{f.name}</b>{:else}{f.name}{/if}</td>
-              <td class="r">{f.rows == null ? '' : n(f.rows)}</td>
-              <td class="r">{n(f.bytes)}</td>
-              <td><span class="mono-cut" title={f.sha256}>{shortHash(f.sha256)}</span></td>
-              <td class="r"><a href={f.href} download data-sveltekit-reload>{W.download}</a></td>
+              <td class="r" data-label={W.cols.rows}>{f.rows == null ? '' : n(f.rows)}</td>
+              <td class="r" data-label={W.cols.bytes}>{n(f.bytes)}</td>
+              <td data-label={W.cols.fp}><span class="mono-cut" title={f.sha256}>{shortHash(f.sha256)}</span></td>
+              <td class="r nolab"><a href={f.href} download data-sveltekit-reload>{W.download}</a></td>
             </tr>
           {/each}
         </tbody>

@@ -1,6 +1,6 @@
 // The shell's words: top bar, badge, footer, not-found. PRODUCT-VOICE and product review 1, rows 59 to 63 and 78.
 export const shell = {
-  figuresFrom: (d: string) => `Figures from ${d}`,
+  figuresFrom: (d: string) => `Figures from ${d}, not updating`,
   figuresFromHelp: (d: string) => `These figures were saved on ${d} and are not updating.`,
   example: 'Example figures',
   live: 'Live',

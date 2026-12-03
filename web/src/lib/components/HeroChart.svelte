@@ -74,7 +74,7 @@
       <text x={big ? X(pa.li) + 26 : L + pw} y={ends.ya + 4} text-anchor={big ? 'start' : 'end'} class="s">{chart.all(pct(pa.last))}</text>
     {/if}
     {#if hi > 0 && p.li >= hi}
-      <text x={X(hi) + 8} y={halfY} class="g">{chart.halfGone}</text>
+      <text x={X(hi) + 8} y={halfY} class="g halo">{chart.halfGone(AGE_TICK[half ?? '1h'])}</text>
     {/if}
   </svg>
 </div>
