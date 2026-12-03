@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -19,13 +20,37 @@ import (
 
 type walletKey struct{}
 
-// domain is the site named in the sign-in message.
-func (s *Server) domain(r *http.Request) string {
+// domain is the site named in the sign-in message: HALFLIFE_DOMAIN, or,
+// when it is not set, the request's Host only if that names this machine
+// (localhost, 127.0.0.1, ::1). A copy served under any other name without
+// HALFLIFE_DOMAIN has no sign-in: a Host header is the caller's to choose,
+// and a message signed for another site must never be accepted here
+// (review finding 11).
+func (s *Server) domain(r *http.Request) (string, bool) {
 	if s.S.Domain != "" {
-		return s.S.Domain
+		return s.S.Domain, true
 	}
-	return r.Host
+	if loopback(r.Host) {
+		return r.Host, true
+	}
+	return "", false
 }
+
+// loopback says whether a Host header names this machine.
+func loopback(host string) bool {
+	h := host
+	if hh, _, err := net.SplitHostPort(host); err == nil {
+		h = hh
+	}
+	h = strings.Trim(h, "[]")
+	if h == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && ip.IsLoopback()
+}
+
+const noDomain = "Sign-in is off on this copy: it is served under a public name, and HALFLIFE_DOMAIN does not name it."
 
 // user guards a reader's own change: JSON only, and from this site (the
 // cookie is SameSite=Strict as well).
@@ -36,7 +61,8 @@ func (s *Server) user(h http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		if o := r.Header.Get("Origin"); o != "" {
-			if u, err := url.Parse(o); err != nil || u.Host != s.domain(r) {
+			d, ok := s.domain(r)
+			if u, err := url.Parse(o); err != nil || !ok || u.Host != d {
 				writeErr(w, http.StatusForbidden, "This change must come from the Half-Life site itself.")
 				return
 			}
@@ -60,7 +86,12 @@ func (s *Server) signedIn(h http.HandlerFunc) http.HandlerFunc {
 func walletOf(r *http.Request) string { w, _ := r.Context().Value(walletKey{}).(string); return w }
 
 func (s *Server) authNonce(w http.ResponseWriter, r *http.Request) {
-	c, err := s.acct.Begin(r.Context(), s.domain(r), r.URL.Query().Get("address"))
+	d, ok := s.domain(r)
+	if !ok {
+		writeErr(w, http.StatusServiceUnavailable, noDomain)
+		return
+	}
+	c, err := s.acct.Begin(r.Context(), d, r.URL.Query().Get("address"))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "Give the Solana address you will sign with.")
 		return
@@ -90,7 +121,12 @@ func (s *Server) authVerify(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "The sign-in could not be read.")
 		return
 	}
-	tok, err := s.acct.Finish(r.Context(), s.domain(r), in.Address, in.Message, decodeSig(in.Signature))
+	d, ok := s.domain(r)
+	if !ok {
+		writeErr(w, http.StatusServiceUnavailable, noDomain)
+		return
+	}
+	tok, err := s.acct.Finish(r.Context(), d, in.Address, in.Message, decodeSig(in.Signature))
 	switch {
 	case errors.Is(err, account.ErrMessage), errors.Is(err, account.ErrNonce), errors.Is(err, account.ErrSignature):
 		writeErr(w, http.StatusUnauthorized, err.Error())
