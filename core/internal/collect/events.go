@@ -118,6 +118,7 @@ func (d *Deps) Buys(ctx context.Context) error {
 		}
 		read++
 		trades, r, err := c.TradesBetween(ctx, t.pool, t.born, t.born.Add(EarlyWindow))
+		readAt := d.now()
 		if err != nil {
 			if stopping(err) {
 				return err
@@ -129,9 +130,9 @@ func (d *Deps) Buys(ctx context.Context) error {
 				continue
 			}
 			// a wallet whose owner deleted their data is never collected again
-			if _, err := d.DB.Exec(ctx, `insert into early_buys (launch_id, wallet, tx_signature, usd, at, resp_hash)
-				select $1, $2, $3, $4, $5, $6 where not exists (select 1 from do_not_collect where wallet = $2)
-				on conflict do nothing`, t.id, tr.Wallet, tr.TxHash, tr.USD, tr.At, hashOf(r)); err != nil {
+			if _, err := d.DB.Exec(ctx, `insert into early_buys (launch_id, wallet, tx_signature, usd, at, resp_hash, read_at)
+				select $1, $2, $3, $4, $5, $6, $7 where not exists (select 1 from do_not_collect where wallet = $2)
+				on conflict do nothing`, t.id, tr.Wallet, tr.TxHash, tr.USD, tr.At, hashOf(r), readAt); err != nil {
 				return err
 			}
 		}

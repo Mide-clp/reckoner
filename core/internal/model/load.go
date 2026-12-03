@@ -287,7 +287,7 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 		return nil, err
 	}
 
-	rows, err = q.Query(ctx, `select launch_id, wallet, at from early_buys where at <= $1 order by launch_id, at`, asOf)
+	rows, err = q.Query(ctx, `select launch_id, wallet, at from early_buys where coalesce(read_at, at) <= $1 order by launch_id, at`, asOf)
 	if err != nil {
 		return nil, err
 	}
