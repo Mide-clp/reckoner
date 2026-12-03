@@ -137,7 +137,7 @@ func setup(t *testing.T) (*Deps, *fakeCG, *time.Time) {
 		{"PA", "A", "pump-fun", slot.Add(20 * time.Minute), 9000, false, ""},
 		{"PB", "B", "pump-fun", slot.Add(40 * time.Minute), 6000, false, ""},
 		{"PC", "C", "pump-fun", slot.Add(50 * time.Minute), 7000, false, ""},
-		{"PL1", "L1bonk", "raydium-launchlab", slot.Add(30 * time.Minute), 8000, false, ""},
+		{"PL1", "L1bonk", "letsbonk-fun", slot.Add(30 * time.Minute), 8000, false, ""},
 		{"PL2", "L2", "raydium-launchlab", slot.Add(35 * time.Minute), 8000, false, ""},
 		{"POLD", "OLD", "pump-fun", slot.Add(-5 * time.Minute), 8000, false, ""},
 	}
@@ -163,7 +163,7 @@ func TestSamplerReaderBirths(t *testing.T) {
 	if err := d.Sample(ctx); err != nil {
 		t.Fatalf("sample: %v", err)
 	}
-	// slot 10:00 holds A, B, C on pump.fun and L1, L2 on the shared venue;
+	// slot 10:00 holds A, B, C on pump.fun L2 on LaunchLab and L1bonk on LetsBonk's venue;
 	// OLD was born in the 09:00 slot, which the catch-up also reads
 	if n := count(t, d, `select count(*) from launches`); n != 6 {
 		t.Fatalf("launches = %d, want 6", n)
@@ -171,11 +171,11 @@ func TestSamplerReaderBirths(t *testing.T) {
 	var pad string
 	_ = d.DB.QueryRow(ctx, `select launchpad_id from launches where base_mint = 'L1bonk'`).Scan(&pad)
 	if pad != "letsbonk" {
-		t.Errorf("L1 pad = %q, want letsbonk (by its mint suffix)", pad)
+		t.Errorf("L1 pad = %q, want letsbonk (its own venue)", pad)
 	}
 	_ = d.DB.QueryRow(ctx, `select launchpad_id from launches where base_mint = 'L2'`).Scan(&pad)
 	if pad != "raydium-launchlab" {
-		t.Errorf("L2 pad = %q, want raydium-launchlab (no LetsBonk category)", pad)
+		t.Errorf("L2 pad = %q, want raydium-launchlab", pad)
 	}
 	if n := count(t, d, `select count(*) from observations`); n != 36 {
 		t.Errorf("observations = %d, want 6 ages x 6 launches", n)
@@ -442,5 +442,25 @@ func TestPlanPages(t *testing.T) {
 	// a quiet hour is read to its end
 	if got := PlanPages(end.Add(-time.Second), end.Add(-20*time.Minute), start, end, 100); got != nil {
 		t.Errorf("quiet hour pages %v", got)
+	}
+}
+
+func TestVenueAssignBySuffixThenCategory(t *testing.T) {
+	v := Venue{Dex: "shared", Pads: []Pad{
+		{ID: "a", MintSuffix: "bonk"},
+		{ID: "b", Cats: []string{"cat-b"}},
+		{ID: "rest"},
+	}}
+	for _, c := range []struct {
+		mint string
+		cats []string
+		want string
+	}{{"XYZbonk", nil, "a"}, {"XYZ", []string{"cat-b"}, "b"}, {"XYZ", nil, "rest"}} {
+		if got := v.Assign(c.mint, c.cats); got != c.want {
+			t.Errorf("Assign(%s, %v) = %s, want %s", c.mint, c.cats, got, c.want)
+		}
+	}
+	if v.BySuffix() {
+		t.Error("a pad told apart by category needs token info")
 	}
 }

@@ -25,16 +25,15 @@ type Pad struct {
 // Pads is the launchpad map (F2). The venue ids were checked against
 // CoinGecko's Solana dex list on 3 Dec 2026: there is no "raydium-cpmm";
 // Raydium's CPMM pools, where LaunchLab tokens graduate, are listed under
-// "raydium". New tokens carry no categories yet, so LetsBonk is told apart
-// on the shared LaunchLab venue by its mints' "bonk" suffix (its own
-// "letsbonk-fun" venue held one pool an hour).
+// "raydium". LetsBonk launches on its own "letsbonk-fun" venue (its mints
+// end in "bonk"; none of 166 LaunchLab launches read on 3 Dec did). A
+// shared venue would be told apart by mint suffix, else by category.
 var Pads = []Pad{
 	{"pump-fun", "pump.fun", []string{"pump-fun", "pumpswap"}, []string{"pump-fun"}, "", true, ""},
-	{"letsbonk", "LetsBonk", []string{"raydium-launchlab", "raydium"}, []string{"letsbonk-fun-ecosystem"}, "bonk", true,
-		"Shares the Raydium LaunchLab venue; told apart by its mint addresses, which end in \"bonk\"."},
+	{"letsbonk", "LetsBonk", []string{"letsbonk-fun", "raydium"}, nil, "", true,
+		"LetsBonk launches on its own venue; it is quiet (a few launches an hour in December 2026)."},
 	{"meteora-dbc", "Meteora DBC", []string{"meteora-dbc", "meteora-damm-v2"}, nil, "", true, ""},
-	{"raydium-launchlab", "LaunchLab", []string{"raydium-launchlab", "raydium"}, nil, "", true,
-		"LaunchLab launches not made through LetsBonk."},
+	{"raydium-launchlab", "LaunchLab", []string{"raydium-launchlab", "raydium"}, nil, "", true, ""},
 	{"moonshot", "Moonshot", []string{"moonshot"}, nil, "", true, ""},
 }
 
