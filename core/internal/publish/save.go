@@ -29,12 +29,7 @@ func Save(ctx context.Context, db *pgxpool.Pool, r *Result) error {
 			v := rs.K
 			runners = &v
 		}
-		var share *float64
-		if p, ok := r.Pad(t.Launchpad); ok {
-			share = p.SampledShare
-		} else if t.Launchpad == All {
-			share = r.SampledShare
-		}
+		share, _ := r.WeekShare(t.Launchpad, t.From)
 		var id int64
 		if err := tx.QueryRow(ctx, `insert into life_tables (launchpad_id, cohort_from, cohort_to, definition, split, rows, half_life_hours, n, runners, sampled_share, computed_at, input_hash)
 			values ($1, $2, $3, $4, null, $5, $6, $7, $8, $9, $10, $11) returning id`,

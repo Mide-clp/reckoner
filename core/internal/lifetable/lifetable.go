@@ -208,6 +208,9 @@ type Table struct {
 	HalfLife      string   `json:"half_life"`
 	HalfLifeHours *float64 `json:"half_life_hours"`
 	InputHash     string   `json:"input_hash"`
+	// Weighted is true for the all-launchpads table: survival is the
+	// launchpads' survival weighted by their estimated births (Stratify).
+	Weighted bool `json:"weighted,omitempty"`
 }
 
 // Compute builds one table over launches (already chosen for the cohort and

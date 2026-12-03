@@ -7,6 +7,7 @@ package publish
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"time"
 
@@ -192,10 +193,7 @@ func ComputeFor(d *model.Data, kind string, cohort time.Time) *Result {
 	// Launchpads, largest in the cohort first.
 	for _, p := range d.Pads {
 		pi := PadInfo{Pad: p, N: len(byPadWeek[p.ID+"|"+r.Cohort.Key()])}
-		if s, ok := d.SlotShare[p.ID]; ok {
-			s := s
-			pi.SampledShare = &s
-		}
+		pi.SampledShare, _ = r.WeekShare(p.ID, r.Cohort.From)
 		r.Pads = append(r.Pads, pi)
 	}
 	sort.SliceStable(r.Pads, func(i, j int) bool {
@@ -207,7 +205,7 @@ func ComputeFor(d *model.Data, kind string, cohort time.Time) *Result {
 	for i := range r.Pads {
 		r.Pads[i].LineStyle = lineStyles[i%len(lineStyles)]
 	}
-	r.SampledShare = overallShare(d)
+	r.SampledShare, _ = r.WeekShare(All, r.Cohort.From)
 
 	// Life tables, funnels and runners per launchpad and week.
 	scopes := append([]string{All}, padIDs(r.Pads)...)
@@ -230,6 +228,31 @@ func ComputeFor(d *model.Data, kind string, cohort time.Time) *Result {
 		}
 	}
 
+	// The all-launchpads tables are the launchpads' tables weighted by
+	// their estimated births (review finding 4).
+	for _, w := range r.Weeks {
+		for _, def := range lifetable.Definitions {
+			var parts []lifetable.Table
+			var weights []float64
+			for _, p := range r.Pads {
+				t, ok := r.Tables[TableKey(p.ID, def.Key, w.Key())]
+				if !ok || t.N == 0 {
+					continue
+				}
+				_, births := r.WeekShare(p.ID, w.From)
+				if births <= 0 {
+					births = float64(t.N)
+				}
+				parts = append(parts, t)
+				weights = append(weights, births)
+			}
+			t := lifetable.Stratify(parts, weights, def)
+			t.Launchpad, t.From, t.To = All, w.From, w.End()
+			r.Tables[TableKey(All, def.Key, w.Key())] = t
+			r.tableFigures(t, w, byWeek[w.Key()])
+		}
+	}
+
 	r.computeDeaths()
 	r.computeChecks()
 	r.computeSectors()
@@ -245,32 +268,63 @@ func padIDs(ps []PadInfo) []string {
 	return out
 }
 
-func overallShare(d *model.Data) *float64 {
-	if len(d.SlotShare) == 0 {
-		return nil
+// WeekShare is the part of a launchpad's births in the week starting at
+// from that the sample holds, and the week's estimated births. Time with
+// no slot read (the service was down, or before it started) counts as
+// none covered. For All, the launchpads' shares weighted by births.
+func (r *Result) WeekShare(pad string, from time.Time) (*float64, float64) {
+	to := from.AddDate(0, 0, 7)
+	if to.After(r.AsOf) {
+		to = r.AsOf
 	}
-	// Weighted by launches sampled per launchpad over the day before as_of:
-	// a launchpad that covers less of its hour weighs by its births.
-	var births, sampled float64
-	cut := d.AsOf.Add(-25 * time.Hour)
-	per := map[string]float64{}
-	for _, l := range d.Launches {
-		if l.BornAt.After(cut) {
-			per[l.Launchpad]++
-		}
+	total := to.Sub(from).Minutes()
+	if total <= 0 {
+		return nil, 0
 	}
-	for id, s := range d.SlotShare {
-		if s <= 0 {
+	covered := map[string]float64{}
+	births := map[string]float64{}
+	seen := false
+	for _, s := range r.Data.Slots {
+		if s.Start.Before(from) || !s.Start.Before(to) || (pad != All && s.Pad != pad) {
 			continue
 		}
-		sampled += per[id]
-		births += per[id] / s
+		seen = true
+		covered[s.Pad] += s.Coverage() * float64(s.Minutes)
+		births[s.Pad] += s.Births()
 	}
-	if births == 0 {
-		return nil
+	if !seen {
+		return nil, 0
 	}
-	v := sampled / births
-	return &v
+	if pad != All {
+		v := covered[pad] / total
+		return &v, births[pad] * total / math.Max(1, sumMinutes(r.Data.Slots, pad, from, to))
+	}
+	var b, taken float64
+	for p, c := range covered {
+		share := c / total
+		if share <= 0 {
+			continue
+		}
+		// births over the whole week, scaled up from the covered time
+		est := births[p] * total / math.Max(1, sumMinutes(r.Data.Slots, p, from, to))
+		b += est
+		taken += est * share
+	}
+	if b == 0 {
+		return nil, 0
+	}
+	v := taken / b
+	return &v, b
+}
+
+func sumMinutes(ss []model.Slot, pad string, from, to time.Time) float64 {
+	var m float64
+	for _, s := range ss {
+		if s.Pad == pad && !s.Start.Before(from) && s.Start.Before(to) {
+			m += float64(s.Minutes)
+		}
+	}
+	return m
 }
 
 // PadName names a launchpad id.

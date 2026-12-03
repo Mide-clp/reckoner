@@ -78,16 +78,57 @@ type Data struct {
 	Events   map[string][]Event // by pool address
 	Hashes   map[int64]map[string]string
 	Buys     []Buy
-	// SlotShare is the sampled share per launchpad over the last 24 hours
-	// of slots before AsOf: the part of each hour the sample covered.
-	SlotShare map[string]float64
+	// Slots are the sampler's slots read by AsOf, oldest first.
+	Slots []Slot
+}
+
+// Slot is one launchpad's sampler slot: what was taken and how much of the
+// slot's births it covers.
+type Slot struct {
+	Pad       string
+	Start     time.Time
+	Minutes   int
+	Taken     int
+	Estimated *int // the slot's births on the venue's share for the pad; nil before 3 Dec 2026
+	ReadToEnd bool
+	Oldest    *time.Time
+}
+
+// Coverage is the part of the slot's births the sample holds: all of it
+// when read to its end; taken over estimated when estimated; else the
+// minutes from the oldest pool taken to the slot's end.
+func (s Slot) Coverage() float64 {
+	switch {
+	case s.ReadToEnd:
+		return 1
+	case s.Estimated != nil && *s.Estimated > 0:
+		return min(1, float64(s.Taken)/float64(*s.Estimated))
+	case s.Oldest == nil:
+		return 0
+	}
+	end := s.Start.Add(time.Duration(s.Minutes) * time.Minute)
+	return max(0, min(1, end.Sub(*s.Oldest).Minutes()/float64(s.Minutes)))
+}
+
+// Births is the slot's estimated births for the pad.
+func (s Slot) Births() float64 {
+	switch {
+	case s.ReadToEnd:
+		return float64(s.Taken)
+	case s.Estimated != nil && *s.Estimated > 0:
+		return float64(*s.Estimated)
+	}
+	if c := s.Coverage(); c > 0 {
+		return float64(s.Taken) / c
+	}
+	return 0
 }
 
 // Load reads the database as of asOf.
 func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 	asOf = asOf.UTC()
 	d := &Data{AsOf: asOf, ByID: map[int64]int{}, Checks: map[int64][]Check{}, Sectors: map[int64][]string{},
-		Pools: map[int64][]PoolRef{}, Events: map[string][]Event{}, Hashes: map[int64]map[string]string{}, SlotShare: map[string]float64{}}
+		Pools: map[int64][]PoolRef{}, Events: map[string][]Event{}, Hashes: map[int64]map[string]string{}}
 
 	rows, err := q.Query(ctx, `select id, name, dex_ids, category_ids, separable, note, read_at
 		from launchpads order by id`)
@@ -236,27 +277,20 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 		return nil, err
 	}
 
-	// Sampled share over the day of slots before as_of: a slot read to its
-	// end covers its hour; one read at spread pages, the pools taken over
-	// the hour's estimated pools; else the minutes from the oldest pool
-	// taken to the end of the hour.
-	rows, err = q.Query(ctx, `select launchpad_id,
-			avg(case when read_to_end then 1.0
-			         when pools_estimated > 0 then least(1.0, pools_taken::float8 / pools_estimated)
-			         when oldest_taken_at is null then 0.0
-			         else extract(epoch from (slot_start + make_interval(mins => coalesce(slot_minutes, 60)) - oldest_taken_at)) / (60.0 * coalesce(slot_minutes, 60)) end)::float8
-		from sample_slots where read_at <= $1 and slot_start > $1::timestamptz - interval '25 hours'
-		group by launchpad_id order by 1`, asOf)
+	// The sampler's slots read by as_of; shares and births are counted per
+	// cohort in publish.
+	rows, err = q.Query(ctx, `select launchpad_id, slot_start, coalesce(slot_minutes, 60), pools_taken, pools_estimated, read_to_end, oldest_taken_at
+		from sample_slots where read_at <= $1 order by slot_start, launchpad_id`, asOf)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
-		var id string
-		var s float64
-		if err := rows.Scan(&id, &s); err != nil {
+		var s Slot
+		if err := rows.Scan(&s.Pad, &s.Start, &s.Minutes, &s.Taken, &s.Estimated, &s.ReadToEnd, &s.Oldest); err != nil {
 			return nil, err
 		}
-		d.SlotShare[id] = s
+		s.Start = s.Start.UTC()
+		d.Slots = append(d.Slots, s)
 	}
 	return d, rows.Err()
 }
