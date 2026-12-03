@@ -74,7 +74,12 @@ func (c *core) startLive(ctx context.Context) error {
 	c.daily(ctx, "narratives", 0, 20, func(ctx context.Context, _ time.Time) error { return d.Narratives(ctx) })
 	c.daily(ctx, "mood", 0, 25, func(ctx context.Context, _ time.Time) error { return d.Mood(ctx) })
 	c.every(ctx, "sampler", 5*time.Minute, d.Sample)
-	c.every(ctx, "birth", 10*time.Minute, d.Births)
+	c.every(ctx, "birth", 10*time.Minute, func(ctx context.Context) error {
+		if err := d.Births(ctx); err != nil {
+			return err
+		}
+		return d.Revisits(ctx)
+	})
 	c.every(ctx, "reader", 2*time.Minute, d.Read)
 	c.every(ctx, "buyers", 10*time.Minute, d.Buys)
 	c.every(ctx, "deaths", 30*time.Minute, d.Events)

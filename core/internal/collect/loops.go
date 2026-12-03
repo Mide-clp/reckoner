@@ -24,7 +24,7 @@ var Loops = []Loop{
 	{"sampler", "Sampler", "Every 5 minutes, half-hour slots", 6000, "F3 Sampler"},
 	{"reader", "Reader", "Every 2 minutes", 3000, "F4 Readings as a pool ages"},
 	{"backfill", "Older cohorts", "Once, resumable", 6000, "F5 Older cohorts on day one"},
-	{"birth", "Token info and safety checks", "Every 10 minutes", 5000, "F17 Did the safety checks predict death?"},
+	{"birth", "Token info and safety checks; token info again at 7 days for survivors", "Every 10 minutes", 5000, "F17 Did the safety checks predict death?"},
 	{"narratives", "Narratives", "Daily, 00:20 UTC", 10, "F22 Narratives"},
 	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "F23 Market mood"},
 	{"buyers", "Early buys", "Every 10 minutes", 1000, "F27 Who buys the survivors"},

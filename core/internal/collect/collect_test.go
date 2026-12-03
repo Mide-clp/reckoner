@@ -38,6 +38,7 @@ type fakeCG struct {
 	mu      sync.Mutex
 	pools   []fakePool
 	cats    map[string][]string
+	listed  map[string]string // mint -> CoinGecko coin id
 	queries []string
 	calls   int
 }
@@ -111,13 +112,20 @@ func (f *fakeCG) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"attributes": map[string]any{
 			"address": mint, "name": "Token " + mint, "symbol": "T" + mint, "categories": f.cats[mint], "gt_category_ids": f.cats[mint],
 			"mint_authority": nil, "freeze_authority": nil, "holders": map[string]any{"distribution_percentage": map[string]any{"top_10": "45"}},
-			"developer_holding_percentage": "2"}}})
+			"developer_holding_percentage": "2", "coingecko_coin_id": coinID(f.listed[mint])}}})
 		return
 	default:
 		http.NotFound(w, r)
 		return
 	}
 	_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+}
+
+func coinID(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
 }
 
 func setup(t *testing.T) (*Deps, *fakeCG, *time.Time) {
@@ -552,5 +560,66 @@ func TestNoAnswerIsNotDeath(t *testing.T) {
 		where l.base_mint = 'A' and o.age = '1h'`).Scan(&st, &res)
 	if st == "missing" || st == "due" || res == nil {
 		t.Errorf("A at graduation = %s %v, want the old pool's reading", st, res)
+	}
+}
+
+// TestRevisitAtSevenDays covers review finding 7: a launch alive at its
+// 7-day reading has its token info read again, and the listing and sectors
+// found then count only from that time on; a launch dead at 7 days is not
+// read again.
+func TestRevisitAtSevenDays(t *testing.T) {
+	d, f, now := setup(t)
+	ctx := context.Background()
+	if err := d.MapLaunchpads(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Sample(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, d, `select count(*) from launches where coingecko_coin_id is not null`); n != 0 {
+		t.Fatalf("%d launches listed at birth", n)
+	}
+	*now = now.AddDate(0, 0, 8)
+	if _, err := d.DB.Exec(ctx, `update observations o set status = 'ok', observed_at = $1,
+		reserve_usd = case when l.base_mint = 'A' then 9000 else 10 end, swaps_24h = 0
+		from launches l where l.id = o.launch_id and o.age = '7d'`, *now); err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	f.listed = map[string]string{"A": "token-a", "B": "token-b"}
+	f.cats["A"] = []string{"solana-meme-coins"}
+	f.mu.Unlock()
+	if err := d.Revisits(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, d, `select count(*) from launches where revisit_read_at is not null`); n != 1 {
+		t.Errorf("%d launches revisited, want only A (alive at 7 days)", n)
+	}
+	if n := count(t, d, `select count(*) from launches where base_mint = 'A' and coingecko_coin_id = 'token-a' and listed_at = $1`, *now); n != 1 {
+		t.Error("A's listing was not stored with the time it was read")
+	}
+	if n := count(t, d, `select count(*) from launch_sectors s join launches l on l.id = s.launch_id where l.base_mint = 'A' and s.read_at = $1`, *now); n != 1 {
+		t.Error("A's sector was not stored with the time it was read")
+	}
+	calls := f.calls
+	if err := d.Revisits(ctx); err != nil || f.calls != calls {
+		t.Errorf("a second pass read again: %d calls, %v", f.calls-calls, err)
+	}
+	// read as of the day before, A was neither listed nor in a sector
+	for _, c := range []struct {
+		at   time.Time
+		want bool
+	}{{now.Add(-24 * time.Hour), false}, {*now, true}} {
+		m, err := model.Load(ctx, d.DB, c.at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range m.Launches {
+			var mint string
+			_ = d.DB.QueryRow(ctx, `select base_mint from launches where id = $1`, l.ID).Scan(&mint)
+			if mint == "A" && (l.Listed != c.want || (len(m.Sectors[l.ID]) > 0) != c.want) {
+				t.Errorf("as of %v: A listed %v, sectors %v; want %v", c.at, l.Listed, m.Sectors[l.ID], c.want)
+			}
+		}
 	}
 }

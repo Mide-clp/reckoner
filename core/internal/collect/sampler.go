@@ -331,8 +331,8 @@ func (d *Deps) saveSlot(ctx context.Context, sr *SlotRead, taken []Taken, capped
 		}
 		var id int64
 		err := tx.QueryRow(ctx, `insert into launches (base_mint, launchpad_id, first_pool, current_pool, born_at, slot_start, source,
-				name, symbol, coingecko_coin_id, first_seen_at, birth_resp_hash, info_read_at)
-			values ($1, $2, $3, $3, $4, $5, 'sampler', $6, $7, $8, $9, $10, $11)
+				name, symbol, coingecko_coin_id, first_seen_at, birth_resp_hash, info_read_at, listed_at)
+			values ($1, $2, $3, $3, $4, $5, 'sampler', $6, $7, $8, $9, $10, $11, case when $8::text is not null then $9::timestamptz end)
 			on conflict (base_mint) do nothing returning id`,
 			p.BaseMint, t.Pad, p.Address, born, sr.Start, name, symbol, coin, at, birthHash, infoAt).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -353,7 +353,7 @@ func (d *Deps) saveSlot(ctx context.Context, sr *SlotRead, taken []Taken, capped
 			}
 		}
 		if t.Info != nil {
-			if err := saveSectors(ctx, tx, id, t.Info.Categories); err != nil {
+			if err := saveSectors(ctx, tx, id, t.Info.Categories, at); err != nil {
 				return err
 			}
 		}
@@ -377,12 +377,13 @@ func (d *Deps) saveSlot(ctx context.Context, sr *SlotRead, taken []Taken, capped
 	return tx.Commit(ctx)
 }
 
-// saveSectors files a launch under every kept sector its categories name.
-func saveSectors(ctx context.Context, q execer, id int64, cats []string) error {
+// saveSectors files a launch under every kept sector its categories name,
+// read at at.
+func saveSectors(ctx context.Context, q execer, id int64, cats []string, at time.Time) error {
 	for _, s := range Sectors {
 		for _, c := range cats {
 			if containsStr(s.Cats, c) {
-				if _, err := q.Exec(ctx, `insert into launch_sectors (launch_id, sector_id) values ($1, $2) on conflict do nothing`, id, s.ID); err != nil {
+				if _, err := q.Exec(ctx, `insert into launch_sectors (launch_id, sector_id, read_at) values ($1, $2, $3) on conflict do nothing`, id, s.ID, at); err != nil {
 					return err
 				}
 				break

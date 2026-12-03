@@ -31,6 +31,7 @@ func Stratify(parts []Table, weights []float64, d Definition) Table {
 			r.Deaths += pr.Deaths
 			r.DeathsMissing += pr.DeathsMissing
 			r.Dead += pr.Dead
+			r.Revived += pr.Revived
 			r.Alive += pr.Alive
 			r.NotYet += pr.NotYet
 			r.Unread += pr.Unread

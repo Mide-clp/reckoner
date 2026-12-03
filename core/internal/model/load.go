@@ -148,7 +148,7 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 
 	rows, err = q.Query(ctx, `select id, launchpad_id, born_at, source,
 			case when graduated_at <= $1 then graduated_at end,
-			coingecko_coin_id is not null
+			coingecko_coin_id is not null and coalesce(listed_at, info_read_at, first_seen_at) <= $1
 		from launches where first_seen_at <= $1 and born_at <= $1 order by id`, asOf)
 	if err != nil {
 		return nil, err
@@ -213,7 +213,7 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 	}
 
 	rows, err = q.Query(ctx, `select s.launch_id, s.sector_id from launch_sectors s join launches l on l.id = s.launch_id
-		where l.first_seen_at <= $1 order by 1, 2`, asOf)
+		where l.first_seen_at <= $1 and coalesce(s.read_at, l.first_seen_at) <= $1 order by 1, 2`, asOf)
 	if err != nil {
 		return nil, err
 	}

@@ -42,7 +42,7 @@ type Manifest struct {
 
 // header is the first line of every CSV file.
 func header(ds *Dataset) string {
-	return fmt.Sprintf("# %s edition %d, launches born %s to %s, as of %s. %s.", app.Name, ds.Edition, ds.WeekOf, ds.CohortTo,
+	return fmt.Sprintf("# %s edition %d, launches born %s to %s, as of %s. %s.", app.Name, ds.Edition, ds.CohortFrom, ds.CohortTo,
 		ds.AsOf.UTC().Format(time.RFC3339), app.Attribution)
 }
 
@@ -61,11 +61,11 @@ func Files(ds *Dataset, r *publish.Result) (map[string][]byte, Manifest, error) 
 	var lt bytes.Buffer
 	lt.WriteString(header(ds) + "\n")
 	cw := csv.NewWriter(&lt)
-	_ = cw.Write([]string{"launchpad", "definition", "cohort_from", "cohort_to", "age", "at_risk", "deaths", "dead", "alive", "not_yet", "unread", "survival", "range_lo", "range_hi", "reason"})
+	_ = cw.Write([]string{"launchpad", "definition", "cohort_from", "cohort_to", "age", "at_risk", "deaths", "deaths_missing", "dead", "revived", "alive", "not_yet", "unread", "survival", "range_lo", "range_hi", "reason"})
 	n := 0
 	for _, t := range ds.Tables {
 		for _, row := range t.Rows {
-			_ = cw.Write([]string{t.Launchpad, t.Definition, ds.WeekOf, ds.CohortTo, row.Age, itoa(row.AtRisk), itoa(row.Deaths), itoa(row.Dead),
+			_ = cw.Write([]string{t.Launchpad, t.Definition, ds.CohortFrom, ds.CohortTo, row.Age, itoa(row.AtRisk), itoa(row.Deaths), itoa(row.DeathsMissing), itoa(row.Dead), itoa(row.Revived),
 				itoa(row.Alive), itoa(row.NotYet), itoa(row.Unread), fl(row.Survival), fl(row.Lo), fl(row.Hi), row.Reason})
 			n++
 		}

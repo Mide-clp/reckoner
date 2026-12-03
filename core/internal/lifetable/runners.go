@@ -77,12 +77,12 @@ type Funnel struct {
 	Graduated int `json:"graduated"`
 	Liquid7d  int `json:"liquid_7d"`
 	Listed    int `json:"listed"`
-	// Old7d is how many launches were old enough to be read at 7 days.
+	// Old7d is how many launches were old enough and read at 7 days.
 	Old7d int `json:"old_7d"`
 }
 
-// ComputeFunnel counts launched, graduated, liquid at 7 days (at the
-// $5,000 floor) and listed on CoinGecko.
+// ComputeFunnel counts launched, graduated, liquid at 7 days (the 7-day
+// reading at the $5,000 floor) and listed on CoinGecko by asOf.
 func ComputeFunnel(ls []Launch, asOf time.Time) Funnel {
 	d, _ := DefinitionByKey("liquid_5k")
 	f := Funnel{Launched: len(ls)}
@@ -93,11 +93,17 @@ func ComputeFunnel(ls []Launch, asOf time.Time) Funnel {
 		if l.Listed {
 			f.Listed++
 		}
-		st := States(l, d, asOf)[4]
-		if st == Alive || st == Died || st == Dead {
-			f.Old7d++
+		// from the 7-day reading itself, not the dead-is-final state:
+		// a launch back above the floor at 7 days is liquid at 7 days
+		if States(l, d, asOf)[4] == NotYet {
+			continue
 		}
-		if st == Alive {
+		r, ok := l.Readings["7d"]
+		if !ok || !usable(r) || (r.ObservedAt != nil && r.ObservedAt.After(asOf)) {
+			continue
+		}
+		f.Old7d++
+		if alive(r, d) {
 			f.Liquid7d++
 		}
 	}

@@ -182,15 +182,18 @@ type Row struct {
 	Deaths int    `json:"deaths"`
 	// DeathsMissing are the deaths read as a pool CoinGecko no longer
 	// returns (twice, a run apart), not as a reading under the line
-	DeathsMissing int      `json:"deaths_missing"`
-	Dead          int      `json:"dead"`
-	Alive         int      `json:"alive"`
-	NotYet        int      `json:"not_yet"`
-	Unread        int      `json:"unread"`
-	Survival      *float64 `json:"survival"`
-	Lo            *float64 `json:"lo"`
-	Hi            *float64 `json:"hi"`
-	Reason        string   `json:"reason,omitempty"`
+	DeathsMissing int `json:"deaths_missing"`
+	Dead          int `json:"dead"`
+	// Revived are launches counted dead at this age (dead is final) whose
+	// own reading at this age is back above the line: the cost of the rule
+	Revived  int      `json:"revived"`
+	Alive    int      `json:"alive"`
+	NotYet   int      `json:"not_yet"`
+	Unread   int      `json:"unread"`
+	Survival *float64 `json:"survival"`
+	Lo       *float64 `json:"lo"`
+	Hi       *float64 `json:"hi"`
+	Reason   string   `json:"reason,omitempty"`
 }
 
 // Table is one life table.
@@ -244,6 +247,10 @@ func Compute(launches []Launch, d Definition, asOf time.Time) Table {
 			case Dead:
 				r.AtRisk++
 				r.Dead++
+				if rd, ok := l.Readings[Ages[i].Key]; ok && rd.Status == StatusOK && alive(rd, d) &&
+					(rd.ObservedAt == nil || !rd.ObservedAt.After(asOf)) {
+					r.Revived++
+				}
 			}
 		}
 	}

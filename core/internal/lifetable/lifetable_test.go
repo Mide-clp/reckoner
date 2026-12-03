@@ -187,3 +187,27 @@ func TestDefinitionFor(t *testing.T) {
 		t.Fatal("mapping")
 	}
 }
+
+// TestRevivedAndFunnel covers review finding 7: a launch under the floor at
+// 1 hour and back above it at 7 days stays dead in the table (dead is
+// final) but is counted as revived, and the funnel's "liquid at 7 days"
+// reads the 7-day reading itself.
+func TestRevivedAndFunnel(t *testing.T) {
+	d, _ := DefinitionByKey("liquid_5k")
+	week := 8 * 24 * time.Hour
+	ls := []Launch{
+		launch(1, week, map[string]float64{"1h": 100, "6h": 200, "24h": 9000, "3d": 300, "7d": 1e6}), // back at 24 h and 7 d
+		launch(2, week, map[string]float64{"1h": 9000, "6h": 9000, "24h": 9000, "3d": 9000, "7d": 9000}),
+		launch(3, week, map[string]float64{"1h": 100, "6h": 100, "24h": 100, "3d": 100, "7d": -1}),
+	}
+	tb := Compute(ls, d, asOf)
+	r24, _ := tb.RowAt("24h")
+	r7, _ := tb.RowAt("7d")
+	if r24.Alive != 1 || r24.Revived != 1 || r7.Alive != 1 || r7.Revived != 1 {
+		t.Errorf("24 h %+v, 7 d %+v; want one alive and one revived at each", r24, r7)
+	}
+	f := ComputeFunnel(ls, asOf)
+	if f.Old7d != 3 || f.Liquid7d != 2 {
+		t.Errorf("funnel %+v; want 2 of 3 liquid at 7 days", f)
+	}
+}
