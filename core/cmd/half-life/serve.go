@@ -88,9 +88,15 @@ func (c *core) ops(ctx context.Context, admin bool) (any, error) {
 			out["key"] = k
 		}
 	}
-	pub, perr := c.publisher(ctx)
-	if info := pub.info(ctx); info != nil {
-		out["publisher"] = info
+	// replay anchors nothing: no publisher key is made and no RPC is
+	// called for a reader's request
+	var pub *publisher
+	var perr error
+	if c.mode != "replay" {
+		pub, perr = c.publisher(ctx)
+		if info := pub.info(ctx); info != nil {
+			out["publisher"] = info
+		}
 	}
 	// which keys this copy has now (never their values), for the operator
 	if admin {

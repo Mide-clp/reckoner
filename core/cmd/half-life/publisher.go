@@ -104,6 +104,8 @@ func (c *core) publisher(ctx context.Context) (*publisher, error) {
 	if p != nil {
 		log.Printf("publisher: editions are signed by %s on %s", p.pub.Signer.PublicKey(), p.cluster)
 	}
+	// a key made on first start changed the file: fingerprint it as it is now
+	sum = sha256.Sum256([]byte(keys.File(c.cfg.PublisherKeyFile) + "\x00" + c.cfg.RPC()))
 	c.pub, c.pubSum = p, sum
 	return p, nil
 }

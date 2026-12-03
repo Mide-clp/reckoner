@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 
@@ -12,6 +14,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
 	"github.com/mide-clp/half-life/core/internal/proof"
+	"github.com/mide-clp/half-life/core/internal/testdb"
 )
 
 // TestPublicStatusCallsOutAtMostOnce is F36 check 3 for live mode (review
@@ -42,5 +45,24 @@ func TestPublicStatusCallsOutAtMostOnce(t *testing.T) {
 	}
 	if n := calls.Load(); n != 1 {
 		t.Errorf("%d RPC calls for 50 status reads, want 1", n)
+	}
+}
+
+// TestReplayStatusMakesNoKey: in replay the status page neither makes a
+// publisher key nor calls an RPC, whatever the reader asks.
+func TestReplayStatusMakesNoKey(t *testing.T) {
+	db := testdb.Open(t)
+	dir := t.TempDir()
+	c := &core{mode: "replay", db: db, running: map[string]bool{},
+		cfg: Config{PublisherKeyFile: filepath.Join(dir, "half_life_publisher.json")}}
+	out, err := c.ops(context.Background(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := out.(map[string]any); m["publisher"] != nil {
+		t.Errorf("replay status shows a publisher: %v", m["publisher"])
+	}
+	if _, err := os.Stat(c.cfg.PublisherKeyFile); !os.IsNotExist(err) {
+		t.Errorf("replay made a publisher key: %v", err)
 	}
 }
