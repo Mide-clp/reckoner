@@ -47,7 +47,11 @@ func main() {
 	case "memodrill":
 		err = runMemoDrill(ctx)
 	case "probe":
-		err = runProbe(ctx, cfg)
+		if len(args) > 0 && args[0] == "old" {
+			err = runProbeOld(ctx, cfg)
+		} else {
+			err = runProbe(ctx, cfg)
+		}
 	case "tables":
 		err = runTables(ctx, cfg)
 	case "synth":

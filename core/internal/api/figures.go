@@ -88,7 +88,30 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 		"last_edition": last, "erratum": e, "strip": strip,
 		"method_version": app.MethodVersion,
 		"definitions":    lifetable.Definitions, "ages": lifetable.Ages,
+		"first_figure": firstFigures(res),
+		"older_cohorts": map[string]any{"on": false,
+			"note": "Launches born before sampling began are not read: for pools born 7 days ago CoinGecko returns about one in five (184 pump.fun pools of a half-hour, against 650 to 2,400 born in a half-hour now) and at 30 days almost none, kept by a rule Half-Life cannot see. A table of that remainder would be biased, so each age's figures start when the sampled launches reach it (first_figure). Checked 3 December 2026."},
 	})
+}
+
+// firstFigures is, for each age, when its first figure can be printed:
+// when the MinSample-th sampled launch reaches it ("from <date>").
+func firstFigures(res *publish.Result) map[string]*time.Time {
+	born := make([]time.Time, 0, len(res.Data.Launches))
+	for _, l := range res.Data.Launches {
+		born = append(born, l.BornAt)
+	}
+	sort.Slice(born, func(i, j int) bool { return born[i].Before(born[j]) })
+	out := map[string]*time.Time{}
+	for _, a := range lifetable.Ages {
+		if len(born) < lifetable.MinSample {
+			out[a.Key] = nil
+			continue
+		}
+		at := born[lifetable.MinSample-1].Add(a.Dur)
+		out[a.Key] = &at
+	}
+	return out
 }
 
 type padJSON struct {
