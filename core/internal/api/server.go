@@ -263,8 +263,7 @@ func spa(dir string) http.Handler {
 				return
 			}
 		}
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = w.Write([]byte("Half-Life's API is running. The web app is not built into this copy yet; see /api/meta.\n"))
+		soon(w, p)
 	})
 }
 
