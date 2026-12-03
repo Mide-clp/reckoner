@@ -2,6 +2,7 @@ package collect
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -15,16 +16,24 @@ import (
 // F21 My bags: a signed-in reader's own balances, read through the
 // service's key under a per-wallet allowance and a service-wide ceiling.
 const (
-	BagsPerWallet = 10 // reads a wallet a day
-	BagsCache     = 10 * time.Minute
+	BagsPerWallet  = 10 // reads a wallet a day
+	BagsPerVisitor = 30 // uncached reads a visitor address a day, whatever wallets it signs in with
+	BagsCache      = 10 * time.Minute
 )
 
 // ErrAllowance is returned when a wallet has used its reads for the day.
 var ErrAllowance = errors.New("this wallet has used its 10 reads for today; the allowance resets at 00:00 UTC")
 
+// ErrVisitorAllowance is returned when one address has used its reads for
+// the day across wallets (review finding 12).
+var ErrVisitorAllowance = errors.New("your address has used its My bags reads for today; the allowance resets at 00:00 UTC")
+
 // Bags reads wallets' balances for their owners.
 type Bags struct {
-	D     *Deps
+	D *Deps
+	// Salt keys the allowance counters' hashes, so a wallet or address
+	// cannot be found from them by hashing guesses; secret to this install
+	Salt  string
 	mu    sync.Mutex
 	cache map[string]bagsEntry
 }
@@ -34,15 +43,18 @@ type bagsEntry struct {
 	h  []cg.Holding
 }
 
-// allowanceHost counts a wallet's reads without storing its address.
-func allowanceHost(wallet string) string {
-	h := sha256.Sum256([]byte("bags|" + wallet))
-	return "bags:" + hex.EncodeToString(h[:8])
+// allowanceHost counts reads under a salted hash, never the address.
+func (b *Bags) allowanceHost(kind, who string) string {
+	m := hmac.New(sha256.New, []byte(b.Salt))
+	m.Write([]byte("bags|" + kind + "|" + who))
+	return "bags:" + kind + ":" + hex.EncodeToString(m.Sum(nil)[:8])
 }
 
-// Read answers wallet's holdings, from a 10-minute cache when it can.
+// Read answers wallet's holdings for a reader at address visitor, from a
+// 10-minute cache when it can. Both allowances (the wallet's and the
+// visitor's) are checked before the call and spent only when it answers.
 // Balances are kept only in memory.
-func (b *Bags) Read(ctx context.Context, wallet string) ([]cg.Holding, time.Time, error) {
+func (b *Bags) Read(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error) {
 	now := b.D.now()
 	b.mu.Lock()
 	if b.cache == nil {
@@ -58,16 +70,24 @@ func (b *Bags) Read(ctx context.Context, wallet string) ([]cg.Holding, time.Time
 		return e.h, e.at, nil
 	}
 	b.mu.Unlock()
-	ok, _, err := quota.Take(ctx, b.D.DB, allowanceHost(wallet), BagsPerWallet)
-	if err != nil {
-		return nil, now, err
-	}
-	if !ok {
+	wh, vh := b.allowanceHost("w", wallet), b.allowanceHost("v", visitor)
+	if quota.Used(ctx, b.D.DB, wh) >= BagsPerWallet {
 		return nil, now, ErrAllowance
+	}
+	if quota.Used(ctx, b.D.DB, vh) >= BagsPerVisitor {
+		return nil, now, ErrVisitorAllowance
 	}
 	h, _, err := b.D.CG.For("bags").Balances(ctx, wallet)
 	if err != nil {
 		return nil, now, err
+	}
+	for _, x := range []struct {
+		host string
+		max  int
+	}{{wh, BagsPerWallet}, {vh, BagsPerVisitor}} {
+		if _, _, err := quota.Take(ctx, b.D.DB, x.host, x.max); err != nil {
+			return nil, now, err
+		}
 	}
 	b.mu.Lock()
 	b.cache[wallet] = bagsEntry{at: now, h: h}

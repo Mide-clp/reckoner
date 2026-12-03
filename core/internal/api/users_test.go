@@ -174,7 +174,7 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	var asked []string
 	var mint string
 	_ = db.QueryRow(ctx, `select base_mint from launches order by born_at limit 1`).Scan(&mint)
-	srv.Hooks.Bags = func(_ context.Context, w string) ([]cg.Holding, time.Time, error) {
+	srv.Hooks.Bags = func(_ context.Context, w, _ string) ([]cg.Holding, time.Time, error) {
 		asked = append(asked, w)
 		v := 3.0
 		return []cg.Holding{{Mint: mint, Symbol: "IN", ValueUSD: &v}, {Mint: "NotSampled111", Symbol: "OUT"}}, time.Now(), nil
@@ -189,7 +189,7 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	if len(asked) != 1 || asked[0] != me {
 		t.Errorf("balances asked for %v", asked)
 	}
-	srv.Hooks.Bags = func(context.Context, string) ([]cg.Holding, time.Time, error) {
+	srv.Hooks.Bags = func(context.Context, string, string) ([]cg.Holding, time.Time, error) {
 		return nil, time.Time{}, collect.ErrAllowance
 	}
 	if code, out, _ := do("GET", "/api/me/bags", nil); code != 429 || !strings.Contains(out["error"].(string), "10 reads") {

@@ -35,9 +35,13 @@ func (s *Server) bags(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "My bags reads live balances; this copy is in replay mode.")
 		return
 	}
-	hs, at, err := s.Hooks.Bags(r.Context(), walletOf(r))
+	visitor := r.RemoteAddr
+	if s.lim != nil {
+		visitor = s.lim.Client(r)
+	}
+	hs, at, err := s.Hooks.Bags(r.Context(), walletOf(r), visitor)
 	switch {
-	case errors.Is(err, collect.ErrAllowance):
+	case errors.Is(err, collect.ErrAllowance), errors.Is(err, collect.ErrVisitorAllowance):
 		writeErr(w, http.StatusTooManyRequests, err.Error())
 		return
 	case err != nil:

@@ -62,7 +62,7 @@ func (c *core) startLive(ctx context.Context) error {
 	if c.cfg.CGKey() == "" {
 		log.Printf("live: the CoinGecko key file is empty or missing; the loops wait until it is filled")
 	}
-	bags := &collect.Bags{D: d}
+	bags := &collect.Bags{D: d, Salt: c.cfg.AdminToken}
 	c.srv.Hooks.Bags = bags.Read
 	if err := d.Seed(ctx); err != nil {
 		return err

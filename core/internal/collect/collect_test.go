@@ -32,16 +32,17 @@ type fakePool struct {
 
 // fakeCG is a CoinGecko stand-in holding a few pools.
 type fakeCG struct {
-	now     func() time.Time
-	pages   []int // megafilter pages asked for
-	bags    int
-	mu      sync.Mutex
-	pools   []fakePool
-	cats    map[string][]string
-	listed  map[string]string // mint -> CoinGecko coin id
-	events  []string          // pools whose liquidity events were asked for
-	queries []string
-	calls   int
+	now      func() time.Time
+	pages    []int // megafilter pages asked for
+	bags     int
+	mu       sync.Mutex
+	pools    []fakePool
+	cats     map[string][]string
+	listed   map[string]string // mint -> CoinGecko coin id
+	events   []string          // pools whose liquidity events were asked for
+	failBags bool
+	queries  []string
+	calls    int
 }
 
 func (f *fakeCG) item(p fakePool) map[string]any {
@@ -66,6 +67,10 @@ func (f *fakeCG) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasPrefix(path, "/onchain/wallets/") && strings.HasSuffix(path, "/balances"):
 		f.bags++
+		if f.failBags {
+			http.Error(w, "boom", http.StatusInternalServerError)
+			return
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"id": "w", "type": "wallet", "attributes": map[string]any{
 			"wallet_address": "W", "balances": []any{
 				map[string]any{"address": "", "token_type": "native", "symbol": "SOL", "value_usd": "10"},
@@ -380,29 +385,51 @@ func TestStatusWindow(t *testing.T) {
 func TestBagsAllowanceCacheAndNoStorage(t *testing.T) {
 	d, f, now := setup(t)
 	ctx := context.Background()
-	b := &Bags{D: d}
-	h, _, err := b.Read(ctx, "WalletOne")
+	b := &Bags{D: d, Salt: "test-salt"}
+	h, _, err := b.Read(ctx, "WalletOne", "203.0.113.1")
 	if err != nil || len(h) != 1 || h[0].Mint != "MINTA" || *h[0].ValueUSD != 12.5 {
 		t.Fatalf("holdings = %+v, %v", h, err)
 	}
-	if _, _, err := b.Read(ctx, "WalletOne"); err != nil || f.bags != 1 {
+	if _, _, err := b.Read(ctx, "WalletOne", "203.0.113.1"); err != nil || f.bags != 1 {
 		t.Fatalf("a repeat within ten minutes called again: %d calls, %v", f.bags, err)
 	}
 	for i := 1; i < BagsPerWallet; i++ {
 		*now = now.Add(BagsCache + time.Minute)
-		if _, _, err := b.Read(ctx, "WalletOne"); err != nil {
+		if _, _, err := b.Read(ctx, "WalletOne", "203.0.113.1"); err != nil {
 			t.Fatalf("read %d: %v", i+1, err)
 		}
 	}
 	*now = now.Add(BagsCache + time.Minute)
-	if _, _, err := b.Read(ctx, "WalletOne"); !errors.Is(err, ErrAllowance) {
+	if _, _, err := b.Read(ctx, "WalletOne", "203.0.113.1"); !errors.Is(err, ErrAllowance) {
 		t.Fatalf("the 11th read: %v", err)
 	}
 	if f.bags != BagsPerWallet {
 		t.Errorf("%d calls for %d allowed", f.bags, BagsPerWallet)
 	}
-	if _, _, err := b.Read(ctx, "WalletTwo"); err != nil {
+	if _, _, err := b.Read(ctx, "WalletTwo", "203.0.113.1"); err != nil {
 		t.Errorf("another wallet was limited: %v", err)
+	}
+	// one address cycling wallets stops at its own allowance (review finding 12)
+	for i := 0; i < BagsPerVisitor; i++ {
+		*now = now.Add(BagsCache + time.Minute)
+		_, _, err = b.Read(ctx, fmt.Sprintf("Fresh%d", i), "203.0.113.1")
+	}
+	if !errors.Is(err, ErrVisitorAllowance) {
+		t.Errorf("after %d reads from one address: %v", BagsPerVisitor+BagsPerWallet+1, err)
+	}
+	if _, _, err := b.Read(ctx, "FreshOther", "198.51.100.7"); err != nil {
+		t.Errorf("another visitor was limited: %v", err)
+	}
+	// a failed read spends no allowance
+	f.mu.Lock()
+	f.failBags = true
+	f.mu.Unlock()
+	before := count(t, d, `select coalesce(sum(calls), 0) from api_calls where host like 'bags:%'`)
+	if _, _, err := b.Read(ctx, "FailWallet", "192.0.2.9"); err == nil {
+		t.Error("the failed read answered")
+	}
+	if n := count(t, d, `select coalesce(sum(calls), 0) from api_calls where host like 'bags:%'`); n != before {
+		t.Errorf("a failed read spent %d allowance", n-before)
 	}
 	if n := count(t, d, `select count(*) from api_calls where host like '%Wallet%'`); n != 0 {
 		t.Error("a wallet address is stored in the allowance counter")
