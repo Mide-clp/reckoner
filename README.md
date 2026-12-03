@@ -4,129 +4,115 @@ Life tables for Solana token launches.
 
 Half-Life answers one question: of the tokens launched on Solana, how many are still alive after an hour, a day, a week, a month? It picks launches by when they were born, so the dead ones are counted too. It reads each one again at six fixed ages: 1 hour, 6 hours, 24 hours, 3 days, 7 days and 30 days.
 
+"Alive" means the pool still holds at least a floor ($1,000, $5,000 or $25,000) at that reading, or, under the trading definition, that it still trades. A launch that falls under the floor is counted dead from then on. The tables also count how many came back above it.
+
 An entry for the CoinGecko and Superteam "Long Tail" hackathon, track: Analytics, Data and Media.
 
-**Status, 2 December 2026: this repo holds the plan only.** No code is written and nothing is committed. Building starts on 3 December 2026. The plan says plainly that the Must-have set is 16.0 days of work against 13 working days; see [docs/PLAN.md](docs/PLAN.md).
+## Status
 
-## What you will be able to do
-
-- Read this week's survival figure in one sentence, with its sample size and its range.
-- Compare launchpads (sites where anyone can create a token) by half-life: the age by which half their launches were dead.
-- Click any figure and see what was counted and which CoinGecko answers it came from.
-- Put a chart in your own article. It updates by itself.
-- Cite a frozen weekly edition, and check in your browser that nobody changed it.
-- Run the whole thing from one command, with or without a key.
-
-"Alive" means the pool still holds at least the floor you chose ($1,000, $5,000 or $25,000) at that reading. Every term is explained in the glossary in [docs/GUIDE.md](docs/GUIDE.md).
+The backend runs: collection, life tables, weekly editions with a fingerprint on Solana, downloads, and the HTTP API under `/api/`. The reader's web app is being designed and is not in this repo yet. Until it is, `/` says so and `/api/meta` is the place to start.
 
 ## Run it
 
-Not runnable yet. This is the planned command (F15 One-command run, README and attribution):
+You need Docker with Compose.
 
 ```
 cp .env.example .env
 docker compose up
 ```
 
-Then open `http://localhost:8802`.
+The API answers on `http://localhost:8802` (set `HALFLIFE_PORT` to change it). Only this machine can reach it, and Postgres is never published.
 
-With no key, every page shows a strip, "Reprint. Recorded on <date>.", and nothing calls CoinGecko. To collect live, put your own key in `.env`:
+With no key, Half-Life serves the recording in `fixtures/`, and every answer is labelled as recorded or synthetic data. Nothing calls CoinGecko.
+
+To collect live, put a CoinGecko Pro key (Analyst plan or above) in the keys folder:
 
 ```
-COINGECKO_API_KEY=<YOUR_API_KEY>
-SOLANA_RPC_URL=<YOUR_RPC_URL>
+echo '<YOUR_API_KEY>' > data/keys/coingecko_api_key
 ```
 
-Keys stay in `.env`, which is never committed. No key, wallet address or vendor answer is stored in this repo's documents.
+The running copy notices the key within a minute and switches to live collection. No rebuild or restart is needed.
+
+Everything scheduled runs inside the containers. That covers sampling, readings, the weekly edition and its memo, recordings and database dumps. No script or `make` target is needed to run the app.
+
+## Keys
+
+Keys live in the keys folder, `KEYS_DIR` (default `./data/keys`). Each file holds one value and is named after the key. A key may also be set in `.env`; a file wins. An empty file counts as no key. Files are read again before each use, so a key can be added or changed while the app runs.
+
+| File | What it is | Who makes it |
+| --- | --- | --- |
+| `coingecko_api_key` | CoinGecko Pro key; turns on live collection | You |
+| `solana_rpc_url` | Solana RPC for reads and memos (default: public mainnet). It may carry its own key; it is never served or logged | You (optional) |
+| `half_life_publisher.json` | The key that signs each edition's memo | Half-Life, on first live start. Its address is in the log; send it a little SOL to pay for memos |
+| `halflife_admin_token` | The operator's token (pause collecting for everyone, freeze or anchor an edition, see key usage) | Half-Life, on first start |
+
+Readers never see or give a key. Signing in, which only My bags needs, means signing a short message with a Solana wallet. It is never a transaction and never asks for a private key.
+
+Settings in `.env` you may want:
+
+- `HALFLIFE_DAILY_CALLS`: CoinGecko calls a day for the whole app (default 7300). Lower it if your key is shared.
+- `HALFLIFE_DOMAIN`: the public name the app is served under. Wallet sign-in works under that name, or on localhost when it is unset.
+- `HALFLIFE_AUTO_ANCHOR=false`: freeze editions but do not send their memos.
+- `HALFLIFE_CLUSTER`: the cluster memos are written to (default `mainnet-beta`; the RPC must serve it).
+
+## Data
+
+Everything that matters is in `DATA_DIR` (default `./data`, ignored by git). It survives `docker compose down -v` and rebuilds, and two clones never share it.
+
+| Folder | What it holds |
+| --- | --- |
+| `postgres/` | The database |
+| `keys/` | The keys above (mode 700) |
+| `editions/` | Each edition's files |
+| `recordings/` | A weekly recording of the live data, with wallets masked |
+| `backups/` | A `pg_dump` every 6 hours while collecting live. It holds wallet addresses from early buys, so keep it private. Old dumps are not deleted |
+
+To back up, copy `DATA_DIR`, or keep the dumps. To restore a dump into a fresh copy:
+
+```
+docker compose up -d db
+docker compose exec -T db pg_restore -U halflife -d halflife --clean --if-exists < data/backups/<dump file>
+docker compose up -d
+```
+
+## Editions and proof on Solana
+
+Each Monday at 00:30 UTC, Half-Life freezes the cohort week whose launches have all reached their 7-day reading. A missed Monday is frozen the next day. The edition's data file is written with its SHA-256 fingerprint and these files:
+
+- `life-tables.csv`;
+- `launches.csv.gz`, with each launch's mint, first pool, state and reserve at each age;
+- `sources.txt`, the fingerprints of the CoinGecko answers it was counted from;
+- `manifest.json`.
+
+The fingerprint goes to Solana in a memo signed by the publisher key. Anyone can download the data file, recompute its SHA-256 and compare it with the memo. `GET /api/editions/{id}/memo` gives the signature and the signer.
 
 ## How it uses CoinGecko
 
-All market and pool data comes from the CoinGecko API. Calls marked (A) need the Analyst plan.
+All market and pool data comes from the CoinGecko API.
 
 | What Half-Life needs | CoinGecko call |
 | --- | --- |
-| Newborn pools by time of birth | `/onchain/pools/megafilter` (A) |
-| A pool's liquidity and trading at each age | `/onchain/networks/solana/pools/multi/{addresses}`, 50 pools a call |
-| What a token is | `/onchain/networks/solana/tokens/{address}/info` |
-| Sectors and their value | `/onchain/categories` (A), `/coins/categories` |
-| The SOL price | `/coins/solana/market_chart` |
-| Calls left | `/key` |
+| Newborn pools by time of birth | `/onchain/pools/megafilter` |
+| A pool's liquidity and trading at each age | `/onchain/networks/solana/pools/multi/{addresses}` |
+| What a token is: name, listing, categories, holders | `/onchain/networks/solana/tokens/{address}/info` |
+| Liquidity added and removed (cause of death) | `/onchain/networks/solana/pools/{address}/liquidity_events` |
+| Early buys | `/onchain/networks/solana/pools/{address}/trades/range` |
+| Launchpad venues | `/onchain/networks/solana/dexes` |
+| Sectors | `/coins/categories` |
+| SOL price and market mood | `/coins/solana/market_chart`, `/global/fear_and_greed_chart` |
+| A signed-in reader's own holdings (My bags) | `/onchain/wallets/{address}/balances` |
+| Calls used | `/key` |
 
-Every page that shows data carries the line **Data by CoinGecko API**. Some of these calls are still to be tried with a real key; they are marked [VERIFY] in the documents and listed in docs/PLAN.md.
+Every answer carries the line **Data by CoinGecko API**.
 
-## How it uses Solana
+## Developing
 
-- It reads five safety checks from the token's mint (the token's on-chain record) when a launch is born.
-- Each week it freezes an edition, computes the SHA-256 fingerprint of the edition's data file, and writes that fingerprint to Solana in a memo (a short note inside a transaction). Anyone can recompute the fingerprint and compare.
+`make check` runs gofmt, vet, every test against a throwaway Postgres, and a scan for secrets in what git would publish. `make drill` runs the memo path on a local Solana test validator. `make synth` regenerates the synthetic recording. The Go code is in `core/`; `platform/` is a shared kit taken as a git subtree.
 
-Half-Life never trades, never holds funds, and never asks you to connect a wallet.
-
-## Carried from crypto-research-harness
-
-These features exist in the harness today. Half-Life ports them. Each entry names the harness feature it comes from. Details are in [docs/FEATURES.md](docs/FEATURES.md) and [docs/HARNESS-PICKS.md](docs/HARNESS-PICKS.md).
-
-| Feature | Comes from | Priority |
-| --- | --- | --- |
-| F3 Sampler | Signals and intake | Must have |
-| F4 Readings as a pool ages | Token time series | Must have |
-| F12 Editions | Point-in-time reads | Must have |
-| F24 Download the data | Daily archive | Must have |
-| F25 The sentence under every chart | Narration | Must have |
-| F29 Sample size and range on every figure | Retro statistics | Must have |
-| F30 Guide | Guide and About | Must have |
-| F31 Construction drawing | Guide (the drawing itself is new) | Must have |
-| F32 App frame | Platform shell | Must have |
-| F17 Did the safety checks predict death? | Rug screen and the 24-hour grade | Should have |
-| F19 How Half-Life collects | Pipeline screen | Should have |
-| F22 Narratives | Themes | Should have |
-| F23 Market mood | Market mood in the token series | Should have |
-| F26 Runners | Missed runners and the fast lane | Should have |
-| F28 Pool page header | Identity and labels | Should have |
-| F27 Who buys the survivors | Wallet scores | Nice to have |
-
-## Built from 1 Dec
-
-These features are new. Nothing like them is in the harness.
-
-| Feature | Priority |
-| --- | --- |
-| F1 CoinGecko connection and call meter | Must have |
-| F2 Launchpad map | Must have |
-| F6 Life tables | Must have |
-| F7 Where every figure comes from | Must have |
-| F8 Front page, launchpad page and method page | Must have |
-| F10 Embeds | Must have |
-| F13 Proof on Solana | Must have |
-| F14 Replay mode | Must have |
-| F15 One-command run, README and attribution | Must have |
-| F16 Public site | Must have |
-| F33 Half-Life's own look | Must have |
-| F5 Older cohorts on day one | Should have |
-| F9 Pool page | Should have |
-| F11 Share cards | Should have |
-| F18 Cause of death | Should have |
-| F20 Static export | Nice to have |
-| F21 My bags | Nice to have |
-
-## Documents
-
-| Document | What it holds |
-| --- | --- |
-| [docs/USE-CASES.md](docs/USE-CASES.md) | Ten use cases, each in the person's own words |
-| [docs/FEATURES.md](docs/FEATURES.md) | 33 features: what you can do, how it works, checks, estimates |
-| [docs/PLAN.md](docs/PLAN.md) | Estimates against 3 to 15 December 2026, and what to cut first |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Services, data model, routes, screens, loops |
-| [docs/HARNESS-PICKS.md](docs/HARNESS-PICKS.md) | What is taken from the harness, with paths |
-| [docs/GUIDE.md](docs/GUIDE.md) | The in-app Guide: construction drawing, tour, glossary |
-| [docs/DESIGN-LANGUAGE.md](docs/DESIGN-LANGUAGE.md) | Half-Life's look: a printed atlas of populations |
-| [docs/FRAMES.md](docs/FRAMES.md) | Index of the 55 frames in `docs/frames/`, and the flow map |
-
-To redraw the frames: `python3 -I docs/frames/tools/draw.py` from the repo root.
-
-## Credits and licences
+## Credits and licence
 
 - Data by CoinGecko API.
-- Fonts: Source Serif 4, Source Sans 3 and Source Code Pro, each under the SIL Open Font License 1.1 [VERIFY].
-- Built on `crypto-research-harness` and its shared platform kit.
+- Built from parts of `crypto-research-harness` and its shared platform kit.
+- Apache License 2.0; see `LICENSE`.
 
 Half-Life is a record of what happened. It is not advice.
