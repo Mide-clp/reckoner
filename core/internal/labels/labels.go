@@ -41,7 +41,7 @@ var Help = map[string]string{
 	NotListed: "CoinGecko has not given the token a coin page.",
 }
 
-var terms = map[string]string{Graduated: "graduation", OnCurve: "bonding-curve", Listed: "listed", NotListed: "listed", Meme: "narrative"}
+var terms = map[string]string{Graduated: "graduation", OnCurve: "bonding-curve", Listed: "listed", NotListed: "listed", Meme: "theme"}
 
 // sectorLabel maps a kept sector id to a label (the harness's CGCategory,
 // cut to Solana sectors).

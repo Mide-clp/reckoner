@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/mide-clp/half-life/core/internal/figures"
@@ -400,14 +401,14 @@ func (r *Result) hashes(ls []lifetable.Launch, ages ...string) []string {
 
 func defText(def lifetable.Definition) string { return def.Means }
 
-const notYetText = " A launch too young to have reached the age is left out of it, never counted as alive. A reading taken outside its window (10% of the age either side) is left out."
+const notYetText = " A token too young to have reached the age is left out of it, never counted as still trading. A check taken outside its window (10% of the age either side) is left out."
 
 func (r *Result) tableFigures(t lifetable.Table, w Week, ls []lifetable.Launch) {
 	def, _ := lifetable.DefinitionByKey(t.Definition)
 	for _, row := range t.Rows {
 		id := SurvivalID(t.Launchpad, t.Definition, w.Key(), row.Age)
 		s := lifetable.Share{K: row.Alive, N: row.AtRisk, Value: row.Survival, Lo: row.Lo, Hi: row.Hi, Reason: row.Reason}
-		title := fmt.Sprintf("Still alive at %s, %s, born %s", note.AgeWords(row.Age), r.PadName(t.Launchpad), w.Label())
+		title := fmt.Sprintf("%s at %s, %s, born %s", upper(def.Name), note.AgeWords(row.Age), r.PadName(t.Launchpad), w.Label())
 		f := figures.FromShare(id, title, s, figures.Scope{Launchpad: t.Launchpad, Definition: t.Definition, From: w.From, To: w.End(), Age: row.Age}, r.AsOf)
 		f.Definition = defText(def) + notYetText
 		f.Counts = map[string]int{"launches": t.N, "at_risk": row.AtRisk, "alive": row.Alive, "dead": row.Dead, "died_at_this_age": row.Deaths, "not_yet": row.NotYet, "unread": row.Unread}
@@ -415,7 +416,7 @@ func (r *Result) tableFigures(t lifetable.Table, w Week, ls []lifetable.Launch) 
 		if s.Value == nil {
 			f.Sentence = note.TooFew(s.N)
 		} else {
-			f.Sentence = fmt.Sprintf("%s of %s launches old enough to read %s at %s (range %s).", note.Pct(*s.Value), note.Thousands(int64(s.N)), note.AliveWords(def), note.AgeWords(row.Age), note.Range(*s.Lo, *s.Hi))
+			f.Sentence = fmt.Sprintf("Of %s tokens that reached %s, %s %s (likely range %s).", note.Thousands(int64(s.N)), note.AgeWords(row.Age), note.Pct(*s.Value), note.AliveWords(def), note.Range(*s.Lo, *s.Hi))
 		}
 		r.Figures[id] = f
 	}
@@ -425,16 +426,16 @@ func (r *Result) tableFigures(t lifetable.Table, w Week, ls []lifetable.Launch) 
 	var f figures.Figure
 	switch t.HalfLife {
 	case "":
-		f = figures.Missing(hid, title, "not yet old enough: an age before half died has too few launches", sc, r.AsOf)
+		f = figures.Missing(hid, title, "too young: an age before half were gone has too few tokens", sc, r.AsOf)
 	case "over_30d":
-		f = figures.Missing(hid, title, "over 30 days: more than half were alive at every age", sc, r.AsOf)
+		f = figures.Missing(hid, title, "over 30 days: fewer than half were gone at every age", sc, r.AsOf)
 	default:
 		f = figures.Figure{ID: hid, Title: title, Value: t.HalfLifeHours, Unit: "hours", Source: "life_tables", AsOf: r.AsOf, Scope: sc}
-		f.Sentence = fmt.Sprintf("Half were dead by %s.", "the "+note.AgeAdj(t.HalfLife)+" reading")
+		f.Sentence = fmt.Sprintf("Half were gone by %s.", "the "+note.AgeAdj(t.HalfLife)+" check")
 	}
 	n := t.N
 	f.N = &n
-	f.Definition = "Half-life is the first reading age at which survival is 50% or less. " + defText(def)
+	f.Definition = "Half-life is the first check at which half the tokens or more are gone. " + defText(def)
 	f.Counts = map[string]int{"launches": t.N}
 	r.Figures[hid] = f
 }
@@ -462,14 +463,14 @@ func (r *Result) funnelFigures(pad string, w Week) {
 		v     int
 		title string
 	}{
-		{"launched", fu.Launched, "Launches sampled"},
+		{"launched", fu.Launched, "Tokens followed"},
 		{"graduated", fu.Graduated, "Graduated to an open pool"},
-		{"liquid_7d", fu.Liquid7d, "Still held $5,000 at 7 days"},
+		{"liquid_7d", fu.Liquid7d, "Still trading at 7 days"},
 		{"listed", fu.Listed, "Listed on CoinGecko"},
 	} {
 		id := FunnelID(pad, w.Key(), st.stage)
 		f := figures.Count(id, fmt.Sprintf("%s, %s, born %s", st.title, name, w.Label()), st.v, sc(st.stage), r.AsOf)
-		f.Definition = "Launch to listing counts each launch once at the furthest step it reached by the time of reading. Liquid at 7 days counts only launches old enough to be read at 7 days."
+		f.Definition = "Each token is counted once, at the furthest step it reached by the time of the check. Still trading at 7 days counts only tokens a week old."
 		f.Counts["old_enough_7d"] = fu.Old7d
 		r.Figures[id] = f
 	}
@@ -477,7 +478,7 @@ func (r *Result) funnelFigures(pad string, w Week) {
 	id := RunnersID(pad, w.Key())
 	f := figures.FromShare(id, fmt.Sprintf("Runners, %s, born %s", name, w.Label()), rs,
 		figures.Scope{Launchpad: pad, Definition: "liquid_5k", From: w.From, To: w.End(), Split: "runner"}, r.AsOf)
-	f.Definition = fmt.Sprintf("A runner is a launch whose price stood at %.0f times its first reading or more at two readings in a row, in a pool holding at least %s. Readings are taken at six fixed ages, so a spike between two readings is not seen. A launch with fewer than three priced readings is left out.", lifetable.RunnerMultiple, note.FormatUSD(lifetable.RunnerFloorUSD))
+	f.Definition = fmt.Sprintf("A runner is a token whose price stood at %.0f times its first check or more at two checks in a row, in a pool holding at least %s. Checks are taken at fixed ages, so a spike between two checks is not seen. A token with fewer than three priced checks is left out.", lifetable.RunnerMultiple, note.FormatUSD(lifetable.RunnerFloorUSD))
 	r.Figures[id] = f
 }
 
@@ -527,4 +528,12 @@ func (r *Result) SentenceFor(pad, def string) note.Sentence {
 	return note.Survival{Scope: r.PadName(pad), From: r.Cohort.From, To: r.Cohort.To, N: t.N, Age: HeadlineAge, Def: d,
 		Share: h.Share, HalfLife: t.HalfLife, Due: h.DueAt, AsOf: r.AsOf, Kind: r.Kind,
 		FigureIDs: []string{h.FigureID, HalfLifeID(pad, def, r.Cohort.Key())}}.Build()
+}
+
+// upper capitalises a phrase's first letter for a title.
+func upper(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }

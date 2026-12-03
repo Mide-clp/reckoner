@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// agree checks design review findings 4 and 6: one figure has one value on
+// agree checks design review findings 4 and 6 (and docs/design WORDS.md): one figure has one value on
 // every route that serves it, every count says what it counts, and each
 // meaning of alive has one set of words.
 func agree(t *testing.T, get func(string) (int, string)) {
@@ -125,8 +125,16 @@ func agree(t *testing.T, get func(string) (int, string)) {
 		if d.Name == "" || d.Says == "" || d.Means == "" {
 			t.Errorf("definition %s has no words: %+v", d.Key, d)
 		}
-		if !d.Trading && (strings.Contains(d.Name, "trad") || strings.Contains(d.Says, "trad")) {
-			t.Errorf("%s is a floor but is worded as trading: %q, %q", d.Key, d.Name, d.Says)
+		// WORDS.md: "still trading" is a pool holding the line's amount; the
+		// swap test is only ever "traded that day"; nothing is "alive"
+		if d.Trading && (strings.Contains(d.Name+d.Says+d.Means, "still trading") || !strings.Contains(d.Name, "traded that day")) {
+			t.Errorf("the swap test is worded %q, %q, %q", d.Name, d.Says, d.Means)
+		}
+		if !d.Trading && (d.Name != "still trading" || !strings.Contains(d.Says, "still trading")) {
+			t.Errorf("%s is worded %q, %q; want still trading", d.Key, d.Name, d.Says)
+		}
+		if w := d.Name + " " + d.Says + " " + d.Means; strings.Contains(w, "alive") || strings.Contains(w, "launch") || strings.Contains(w, "dead") {
+			t.Errorf("%s uses a retired word: %q", d.Key, w)
 		}
 		if d.Key == "liquid_5k" {
 			if !strings.HasPrefix(lt.Headline.Label, d.Name) {

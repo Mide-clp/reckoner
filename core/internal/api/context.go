@@ -99,7 +99,7 @@ func (s *Server) narratives(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "day": last.Format("2006-01-02"), "sectors": out,
 		"sentence": note.Narratives(up, down, res.AsOf, res.Kind, ids, starts), "change_starts": starts,
 		"no_sector": map[string]any{"launches": res.NoSector.Launches, "survival_7d": res.NoSector.Survival7d, "figure_id": res.NoSector.FigureID},
-		"note":      "Share is each sector's part of the value of the Solana sectors Half-Life tracks, from CoinGecko's categories. Change is from two stored snapshots 7 days apart, never CoinGecko's own change field."})
+		"note":      "Share is each theme's part of the value of the Solana themes Half-Life tracks, from CoinGecko's categories. Change is from two stored snapshots 7 days apart, never CoinGecko's own change field."})
 }
 
 func (s *Server) mood(w http.ResponseWriter, r *http.Request) {
@@ -122,7 +122,7 @@ func (s *Server) mood(w http.ResponseWriter, r *http.Request) {
 		out = append(out, map[string]any{"day": d.Day.Format("2006-01-02"), "fear_greed": d.FearGreed, "sol_usd": d.SolUSD, "new_pools": d.NewPools})
 	}
 	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "days": out, "latest": latest, "missing": missing,
-		"note": "Mood is context. It is not part of any survival figure. New pools are the pools Half-Life sampled that day, not every pool born."})
+		"note": "Mood is context. It is not part of any survival figure. New pools are the pools Half-Life followed that day, not every pool born."})
 }
 
 func (s *Server) buyers(w http.ResponseWriter, r *http.Request) {
@@ -152,9 +152,9 @@ func (s *Server) buyers(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "base_share": res.BaseShare, "ranked_on_born_before": res.BandsRankedBefore,
-		"base": "launches born from ranked_on_born_before on with a recorded early buy", "min_buys": publish.BuyerMin,
+		"base": "tokens born from ranked_on_born_before on with a recorded early buy", "min_buys": publish.BuyerMin,
 		"qualifying_wallets": len(res.Buyers), "bands": bands, "public_wallets": public,
-		"note": "Wallet addresses are personal: none is listed unless its owner signed in and chose to show it. Early buys are read from CoinGecko pool trades, at most 300 a pool, so busy pools are under-counted. Wallets are ranked on launches born before ranked_on_born_before and the bands report only later launches, so a band is not scored on the record it was ranked on. Shares are pulled toward the average for small samples. This is not advice."})
+		"note": "Wallet addresses are personal: none is listed unless its owner signed in and chose to show it. Early buys are read from CoinGecko pool trades, at most 300 a pool, so busy pools are under-counted. Wallets are ranked on tokens born before ranked_on_born_before and the bands report only later tokens, so a band is not scored on the record it was ranked on. Shares are pulled toward the average for small samples. This is not advice."})
 }
 
 // pipeline is the line of stations, counted over the 24 hours before as_of.
@@ -180,7 +180,7 @@ func (s *Server) pipeline(w http.ResponseWriter, r *http.Request) {
 		Note  string `json:"note,omitempty"`
 	}
 	mk := func(id, label string) *station { return &station{ID: id, Label: label, Spark: make([]int, 24)} }
-	sampled, r1, r24, r7 := mk("sampled", "Sampled"), mk("read_1h", "Read at 1 hour"), mk("read_24h", "Read at 24 hours"), mk("read_7d", "Read at 7 days")
+	sampled, r1, r24, r7 := mk("sampled", "Followed"), mk("read_1h", "Checked at 1 hour"), mk("read_24h", "Checked at 1 day"), mk("read_7d", "Checked at 7 days")
 	for _, l := range res.Data.Launches {
 		if i := bin(l.BornAt); i >= 0 {
 			sampled.Count++
@@ -204,12 +204,12 @@ func (s *Server) pipeline(w http.ResponseWriter, r *http.Request) {
 			born.Spark[i] = int(float64(v) / *res.SampledShare)
 		}
 		born.Count = int(float64(sampled.Count) / *res.SampledShare)
-		born.Note = "estimated from the sampled share; Half-Life does not see every birth"
+		born.Note = "estimated from the share followed; Half-Life does not see every birth"
 	} else {
-		born.Note = "not known: no sampled share yet"
+		born.Note = "not known: no share followed yet"
 	}
 	tables := mk("tables", "In this week's tables")
 	tables.Count = res.Cohort.N
-	tables.Note = "launches born " + res.Cohort.Label()
+	tables.Note = "tokens born " + res.Cohort.Label()
 	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "stations": []*station{born, sampled, r1, r24, r7, tables}})
 }

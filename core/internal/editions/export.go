@@ -43,7 +43,7 @@ type Manifest struct {
 
 // header is the first line of every CSV file.
 func header(ds *Dataset) string {
-	return fmt.Sprintf("# %s edition %d, launches born %s to %s, as of %s. %s.", app.Name, ds.Edition, ds.CohortFrom, ds.CohortTo,
+	return fmt.Sprintf("# %s edition %d, tokens born %s to %s, as of %s. %s.", app.Name, ds.Edition, ds.CohortFrom, ds.CohortTo,
 		ds.AsOf.UTC().Format(time.RFC3339), app.Attribution)
 }
 

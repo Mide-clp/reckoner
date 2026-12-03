@@ -221,7 +221,7 @@ func (s *Server) pool(w http.ResponseWriter, r *http.Request) {
 		   or exists (select 1 from launch_pools p where p.launch_id = l.id and p.pool_address = $1) limit 1`, addr).
 		Scan(&id, &mint, &name, &sym, &pad, &first, &current, &born, &grad, &coin)
 	if err != nil {
-		writeErr(w, 404, "Half-Life has not sampled a pool or token at that address.")
+		writeErr(w, 404, "Half-Life has not followed a pool or token at that address.")
 		return
 	}
 	if grad != nil && grad.After(res.AsOf) {

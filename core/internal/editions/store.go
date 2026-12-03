@@ -19,7 +19,7 @@ var ErrExists = errors.New("this week already has an edition")
 
 // ErrEmpty is returned for a week with no sampled launches (the service was
 // down all week); Backlog passes over it.
-var ErrEmpty = errors.New("no launches were sampled in this week")
+var ErrEmpty = errors.New("no tokens were followed in this week")
 
 // Freeze builds, exports and stores the edition frozen at asOf. It reads
 // only what was stored at or before asOf.

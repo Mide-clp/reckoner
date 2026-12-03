@@ -26,7 +26,7 @@ var causeOrder = []struct{ id, label, term string }{
 	{"liquidity_removed", "Liquidity removed", "liquidity-removed"},
 	{"faded", "Faded away", "faded-away"},
 	{"not_covered", "Not covered", "not-covered"},
-	{"not_read", "Not read yet", "cause"}, // the Guide's All words has no "Not read yet" entry yet
+	{"not_read", "Not read", "not-read"},
 }
 
 // CauseOf decides why a launch died at reading i under the floor: the
@@ -123,10 +123,10 @@ func (r *Result) computeDeaths() {
 				id := fmt.Sprintf("cause.%s.%s.%s.%s", s, def.Key, w.Key(), co.id)
 				sh := lifetable.NewShare(counts[s][co.id], total)
 				out = append(out, Cause{Cause: co.id, Label: co.label, Term: co.term, Count: counts[s][co.id], Share: sh, ExampleTx: example[s][co.id], FigureID: id})
-				f := figures.FromShare(id, fmt.Sprintf("Deaths with the cause “%s”, %s, born %s", co.label, r.PadName(s), w.Label()), sh,
+				f := figures.FromShare(id, fmt.Sprintf("Gone, cause “%s”, %s, born %s", co.label, r.PadName(s), w.Label()), sh,
 					figures.Scope{Launchpad: s, Definition: def.Key, From: w.From, To: w.End(), Split: "cause:" + co.id}, r.AsOf)
 				f.Source = "deaths"
-				f.Definition = fmt.Sprintf("For each launch that fell below %s, the largest liquidity removal between the reading before and the reading that found it dead. If it took half the pool or more, the cause is liquidity removed; otherwise faded away. Venues that do not report liquidity events are not covered.", note.FormatUSD(def.Floor))
+				f.Definition = fmt.Sprintf("For each token that fell below the %s line, the largest liquidity removal between the check before and the check that found it gone. If it took half the pool or more, the cause is liquidity removed; otherwise faded away. Venues that do not report liquidity events are not covered.", note.FormatUSD(def.Floor))
 				r.Figures[id] = f
 			}
 			r.Causes[s+"|"+def.Key] = out
@@ -197,10 +197,10 @@ func (r *Result) computeChecks() {
 				id := fmt.Sprintf("check.%s.%s.%s", s, c.ID, o.id)
 				sh := lifetable.NewShare(cnt[o.id].k, cnt[o.id].n)
 				sp.Rows = append(sp.Rows, CheckRow{Outcome: o.id, Label: o.label, N: cnt[o.id].all, Survival7d: sh, FigureID: id})
-				f := figures.FromShare(id, fmt.Sprintf("Alive at 7 days when “%s” %s, %s", c.Label, map[string]string{"pass": "passed", "fail": "failed", "could_not_run": "could not run"}[o.id], r.PadName(s)), sh,
+				f := figures.FromShare(id, fmt.Sprintf("Still trading at 7 days when “%s” %s, %s", c.Label, map[string]string{"pass": "passed", "fail": "failed", "could_not_run": "could not run"}[o.id], r.PadName(s)), sh,
 					figures.Scope{Launchpad: s, Definition: "liquid_5k", From: from, To: r.AsOf, Age: "7d", Split: "check:" + c.ID + ":" + o.id}, r.AsOf)
 				f.Source = "birth_checks"
-				f.Definition = "Safety checks are read once, when a launch is sampled (ten minutes to two hours after its birth, not at birth), on a subsample of launches. A check with no reading is “could not run”, never a pass. Alive means the pool held $5,000 or more at the 7-day reading; launches not yet 7 days old are left out. Holder figures from CoinGecko are in beta."
+				f.Definition = "Safety checks are read once, when a token is first followed (ten minutes to two hours after its birth, not at birth), on some of the tokens followed. A check with no reading is “could not run”, never a pass. Still trading means the pool held $5,000 or more at the 7-day check; tokens too young for it are left out. Holder figures from CoinGecko are in beta."
 				f.Counts["checked"] = cnt[o.id].all
 				r.Figures[id] = f
 				ids = append(ids, id)
@@ -244,9 +244,9 @@ func (r *Result) computeSectors() {
 	mk := func(id string, c *kn) SectorRow {
 		fid := "sector." + id + ".surv7d"
 		sh := lifetable.NewShare(c.k, c.n)
-		f := figures.FromShare(fid, "Alive at 7 days, launches in the sector "+id, sh,
+		f := figures.FromShare(fid, "Still trading at 7 days, tokens in the theme "+id, sh,
 			figures.Scope{Launchpad: All, Definition: "liquid_5k", From: from, To: r.AsOf, Age: "7d", Split: "sector:" + id}, r.AsOf)
-		f.Definition = "A launch's sectors are its CoinGecko categories as read when it was sampled (a later read reaches only survivors, so it is not used here), mapped to Half-Life's kept list of Solana sectors. A launch with no sector is counted under No sector, not dropped. Alive means the pool held $5,000 or more at the 7-day reading."
+		f.Definition = "A token's themes are its CoinGecko categories as read when it was first followed (a later read reaches only the tokens still trading, so it is not used here), mapped to Half-Life's kept list of Solana themes. A token with no theme is counted under No theme, not dropped. Still trading means the pool held $5,000 or more at the 7-day check."
 		f.Counts["launches"] = c.all
 		r.Figures[fid] = f
 		return SectorRow{ID: id, Launches: c.all, Survival7d: sh, FigureID: fid}
@@ -467,7 +467,7 @@ func bands(bs []Buyer, base float64, cut time.Time) []BuyerBand {
 			if base > 0 {
 				v := sh / base
 				b.VsBase = &v
-				b.Sentence = fmt.Sprintf("%s of early buyers (%d wallets, ranked on launches born before %s): the later launches they bought early were alive at 7 days %s often as all early-bought later launches.",
+				b.Sentence = fmt.Sprintf("%s of early buyers (%d wallets, ranked on tokens born before %s): the later tokens they bought early were still trading at 7 days %s often as all early-bought later tokens.",
 					p.label, b.Wallets, note.DayMonth(cut), timesWord(v))
 			}
 		}

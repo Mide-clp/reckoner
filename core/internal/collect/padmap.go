@@ -31,7 +31,7 @@ type Pad struct {
 var Pads = []Pad{
 	{"pump-fun", "pump.fun", []string{"pump-fun", "pumpswap"}, []string{"pump-fun"}, "", true, ""},
 	{"letsbonk", "LetsBonk", []string{"letsbonk-fun", "raydium"}, nil, "", true,
-		"LetsBonk launches on its own venue; it is quiet (a few launches an hour in December 2026)."},
+		"LetsBonk launches on its own venue; it is quiet (a few new tokens an hour in December 2026)."},
 	{"meteora-dbc", "Meteora DBC", []string{"meteora-dbc", "meteora-damm-v2"}, nil, "", true, ""},
 	{"raydium-launchlab", "LaunchLab", []string{"raydium-launchlab", "raydium"}, nil, "", true, ""},
 	{"moonshot", "Moonshot", []string{"moonshot"}, nil, "", true, ""},

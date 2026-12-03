@@ -94,7 +94,7 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 		"definitions":    lifetable.Definitions, "ages": agesOut(res),
 		"first_figure": firstFigures(res),
 		"older_cohorts": map[string]any{"on": false,
-			"note": "Launches born before sampling began are not read: for pools born 7 days ago CoinGecko returns about one in five (184 pump.fun pools of a half-hour, against 650 to 2,400 born in a half-hour now) and at 30 days almost none, kept by a rule Half-Life cannot see. A table of that remainder would be biased, so each age's figures start when the sampled launches reach it (first_figure). Checked 3 December 2026."},
+			"note": "Tokens born before Half-Life began following are not read: for pools born 7 days ago CoinGecko returns about one in five (184 pump.fun pools of a half-hour, against 650 to 2,400 born in a half-hour now) and at 30 days almost none, kept by a rule Half-Life cannot see. A table of that remainder would be biased, so each age's figures start when the tokens followed reach it (first_figure). Checked 3 December 2026."},
 	})
 }
 
@@ -245,7 +245,7 @@ func (s *Server) lifeTables(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		// a week with no launches has no tables: say so rather than answer
 		// with another week's (the launchpad table's Since last week reads this)
-		writeErr(w, http.StatusNotFound, "There are no life tables for that week: no launches born in it were sampled.")
+		writeErr(w, http.StatusNotFound, "There are no life tables for that week: no tokens born in it were followed.")
 		return
 	}
 	var ids []string
@@ -344,7 +344,7 @@ func (s *Server) cohorts(w http.ResponseWriter, r *http.Request) {
 		out = append(out, rw)
 	}
 	s.writeJSON(w, 200, map[string]any{"definition": c.Def.Key, "launchpad": pad, "rows": out,
-		"note": "Each day of birth is its own small cohort, so many cells have too few launches to print a share."})
+		"note": "Each day of birth is its own small group, so many cells have too few tokens to print a share."})
 }
 
 func (s *Server) checks(w http.ResponseWriter, r *http.Request) {
@@ -369,7 +369,7 @@ func (s *Server) checks(w http.ResponseWriter, r *http.Request) {
 		age = map[string]any{"min_minutes": math.Round(ages[0]), "median_minutes": math.Round(ages[len(ages)/2]), "max_minutes": math.Round(ages[len(ages)-1])}
 	}
 	s.writeJSON(w, 200, map[string]any{"launchpad": pad, "subsample": sub, "checks": res.Checks[pad], "age_at_check": age,
-		"note": "Five of the harness's 29 safety checks are run, on a subsample of launches, when each launch is sampled: from ten minutes to two hours after its birth (age_at_check), not at birth. By then holder shares may already reflect early trading. Holder figures from CoinGecko are in beta, as CoinGecko's documentation says."})
+		"note": "Five of the harness's 29 safety checks are run, on some of the tokens followed, when each token is first followed: from ten minutes to two hours after its birth (age_at_check), not at birth. By then holder shares may already reflect early trading. Holder figures from CoinGecko are in beta, as CoinGecko's documentation says."})
 }
 
 func (s *Server) deaths(w http.ResponseWriter, r *http.Request) {
@@ -389,7 +389,7 @@ func (s *Server) deaths(w http.ResponseWriter, r *http.Request) {
 		dead += x.Count
 	}
 	s.writeJSON(w, 200, map[string]any{"launchpad": pad, "definition": def, "cohort": cohortOf(res.Cohort), "dead": dead, "causes": causes,
-		"note": "CoinGecko reports liquidity events for PumpSwap and Meteora DAMM v2 only. A death on any other venue is “not covered”, and one whose pool has not been read since is “not read yet”; neither is folded into “faded away”. A removal's transaction signature is shown because it is the evidence for “liquidity removed”, a claim about the pool. Early buys' signatures are never shown: they lead to the buyers."})
+		"note": "CoinGecko reports liquidity events for PumpSwap and Meteora DAMM v2 only. A token gone on any other venue is “not covered”, and one whose pool has not been read since is “not read”; neither is folded into “faded away”. A removal's transaction signature is shown because it is the evidence for “liquidity removed”, a claim about the pool. Early buys' signatures are never shown: they lead to the buyers."})
 }
 
 func (s *Server) figure(w http.ResponseWriter, r *http.Request) {

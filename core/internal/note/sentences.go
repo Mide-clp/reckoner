@@ -85,11 +85,11 @@ func Sentences(text string) []string {
 	return out
 }
 
-// AliveWords says what alive means in a sentence: "still held $5,000" or
-// "still traded".
+// AliveWords says what alive means in a sentence: "were still trading" or
+// "had traded that day".
 func AliveWords(d lifetable.Definition) string { return d.Says }
 
-// AgeWords prints an age for prose: "7 days", "1 hour", "24 hours".
+// AgeWords prints an age for prose: "7 days", "1 hour", "1 day".
 func AgeWords(age string) string {
 	switch age {
 	case "1h":
@@ -97,7 +97,7 @@ func AgeWords(age string) string {
 	case "6h":
 		return "6 hours"
 	case "24h":
-		return "24 hours"
+		return "1 day"
 	case "3d":
 		return "3 days"
 	case "7d":
@@ -118,12 +118,12 @@ func AgeAdj(age string) string {
 }
 
 func readingWords(age string) string {
-	return "the " + AgeAdj(age) + " reading"
+	return "the " + AgeAdj(age) + " check"
 }
 
 // TooFew is the sentence for a figure under the sample floor.
 func TooFew(n int) string {
-	return fmt.Sprintf("Too few launches to print a share (n = %s).", Thousands(int64(n)))
+	return fmt.Sprintf("Too few tokens to print a share: based on %s %s.", Thousands(int64(n)), wasWere(n, "token", "tokens"))
 }
 
 // Survival is the headline sentence of a page.
@@ -132,7 +132,7 @@ func TooFew(n int) string {
 type Survival struct {
 	Scope     string
 	From, To  time.Time
-	N         int // launches in the cohort
+	N         int // tokens followed in the week
 	Age       string
 	Def       lifetable.Definition
 	Share     lifetable.Share
@@ -146,52 +146,51 @@ type Survival struct {
 // Build writes the sentence.
 func (s Survival) Build() Sentence {
 	span := fmt.Sprintf("between %s and %s", DayMonth(s.From), DayMonth(s.To))
-	who := fmt.Sprintf("%s %s launches", Thousands(int64(s.N)), s.Scope)
+	who := fmt.Sprintf("%s %s %s", Thousands(int64(s.N)), s.Scope, wasWere(s.N, "token", "tokens"))
 	var text string
 	switch {
 	case s.N == 0:
-		text = fmt.Sprintf("No %s launches were sampled %s.", s.Scope, span)
+		text = fmt.Sprintf("No %s tokens born %s were followed.", s.Scope, span)
 	case s.Due != nil:
 		text = join(
-			fmt.Sprintf("Of %s sampled %s, none is %s old yet.", who, span, AgeWords(s.Age)),
+			fmt.Sprintf("Of %s followed %s, none is %s old yet.", who, span, AgeWords(s.Age)),
 			fmt.Sprintf("The first %s figure is due %s.", AgeAdj(s.Age), DayMonth(*s.Due)),
 			halfLine(s.HalfLife, s.Def),
 		)
 	case s.Share.Value == nil:
 		text = join(
-			fmt.Sprintf("Only %s %s launches were old enough to read at %s.", Thousands(int64(s.Share.N)), s.Scope, AgeWords(s.Age)),
-			fmt.Sprintf("%s prints a share from %d launches up, so there is no figure yet.", app.Name, lifetable.MinSample),
+			fmt.Sprintf("Only %s %s %s reached %s.", Thousands(int64(s.Share.N)), s.Scope, wasWere(s.Share.N, "token", "tokens"), AgeWords(s.Age)),
+			fmt.Sprintf("%s prints a share from %d tokens up, so there is no figure yet.", app.Name, lifetable.MinSample),
 		)
 	case s.Share.N < s.N:
-		// the share is of the launches old enough, not of the whole week
+		// the share is of the tokens that reached the age, not the whole week
 		text = join(
-			fmt.Sprintf("%s of %s sampled %s %s a %s reading.", Thousands(int64(s.Share.N)), who, span, wasWere(s.Share.N, "has", "have"), AgeAdj(s.Age)),
+			fmt.Sprintf("%s of %s followed %s %s a %s check.", Thousands(int64(s.Share.N)), who, span, wasWere(s.Share.N, "has", "have"), AgeAdj(s.Age)),
 			fmt.Sprintf("Of those, %s %s after %s.", Pct(*s.Share.Value), AliveWords(s.Def), AgeWords(s.Age)),
-			fmt.Sprintf("The 90%% range is %s.", Range(*s.Share.Lo, *s.Share.Hi)),
+			fmt.Sprintf("The likely range is %s.", Range(*s.Share.Lo, *s.Share.Hi)),
 			halfLine(s.HalfLife, s.Def),
 		)
 	default:
 		text = join(
-			fmt.Sprintf("Of %s sampled %s, %s %s after %s.", who, span, Pct(*s.Share.Value), AliveWords(s.Def), AgeWords(s.Age)),
-			fmt.Sprintf("The 90%% range is %s (n = %s).", Range(*s.Share.Lo, *s.Share.Hi), Thousands(int64(s.Share.N))),
+			// two whole sentences: one clause with the longer lines would be
+			// cut by fit at its comma, leaving a fragment
+			fmt.Sprintf("%s %s followed %s %s a %s check.", wasWere(s.N, "The", "All"), who, span, wasWere(s.N, "has", "have"), AgeAdj(s.Age)),
+			fmt.Sprintf("Of those, %s %s after %s.", Pct(*s.Share.Value), AliveWords(s.Def), AgeWords(s.Age)),
+			fmt.Sprintf("The likely range is %s, based on %s tokens.", Range(*s.Share.Lo, *s.Share.Hi), Thousands(int64(s.Share.N))),
 			halfLine(s.HalfLife, s.Def),
 		)
 	}
 	return Sentence{Text: text, SourceLine: SourceLine(s.AsOf, s.Kind), FigureIDs: s.FigureIDs}
 }
 
-func halfLine(h string, d lifetable.Definition) string {
-	below := "below it"
-	if d.Trading {
-		below = "no longer trading"
-	}
+func halfLine(h string, _ lifetable.Definition) string {
 	switch h {
 	case "":
 		return ""
 	case "over_30d":
-		return "More than half were still alive at 30 days."
+		return "Fewer than half were gone by 30 days."
 	default:
-		return fmt.Sprintf("Half were %s by %s.", below, readingWords(h))
+		return fmt.Sprintf("Half were gone by %s.", readingWords(h))
 	}
 }
 
@@ -199,11 +198,11 @@ func halfLine(h string, d lifetable.Definition) string {
 func Runners(scope string, s lifetable.Share, asOf time.Time, kind string, ids []string) Sentence {
 	var text string
 	if s.Value == nil {
-		text = join(fmt.Sprintf("Only %s %s launches have enough readings to tell a runner.", Thousands(int64(s.N)), scope), TooFew(s.N))
+		text = join(fmt.Sprintf("Only %s %s %s enough checks to tell a runner.", Thousands(int64(s.N)), scope, wasWere(s.N, "token has", "tokens have")), TooFew(s.N))
 	} else {
 		text = join(
-			fmt.Sprintf("%s of %s %s launches went up tenfold and held it for two readings in a row.", Pct(*s.Value), Thousands(int64(s.N)), scope),
-			fmt.Sprintf("The 90%% range is %s.", Range(*s.Lo, *s.Hi)),
+			fmt.Sprintf("%s of %s %s tokens went up tenfold and held it for two checks in a row.", Pct(*s.Value), Thousands(int64(s.N)), scope),
+			fmt.Sprintf("The likely range is %s.", Range(*s.Lo, *s.Hi)),
 		)
 	}
 	return Sentence{Text: text, SourceLine: SourceLine(asOf, kind), FigureIDs: ids}
@@ -211,7 +210,7 @@ func Runners(scope string, s lifetable.Share, asOf time.Time, kind string, ids [
 
 // Funnel is the launch-to-listing sentence.
 func Funnel(scope string, launched, graduated, listed int, asOf time.Time, kind string, ids []string) Sentence {
-	text := join(fmt.Sprintf("Of %s %s launches, %s graduated to an open pool and %s %s listed on CoinGecko.",
+	text := join(fmt.Sprintf("Of %s %s tokens, %s graduated to an open pool and %s %s listed on CoinGecko.",
 		Thousands(int64(launched)), scope, Thousands(int64(graduated)), Thousands(int64(listed)), wasWere(listed, "was", "were")))
 	return Sentence{Text: text, SourceLine: SourceLine(asOf, kind), FigureIDs: ids}
 }
@@ -232,9 +231,9 @@ func Narratives(up, down *Sector, asOf time.Time, kind string, ids []string, sta
 		if starts != nil {
 			when = " The first change is printed on " + DayMonth(*starts) + "."
 		}
-		text = "A sector's change needs two weekly readings, and there is only one so far." + when
+		text = "A theme's change needs two weekly readings, and there is only one so far." + when
 	default:
-		parts := []string{fmt.Sprintf("%s gained the most share this week, %s to %s of tracked Solana sectors.", up.Name, Points(*up.ChangePts), Pct(up.Share))}
+		parts := []string{fmt.Sprintf("%s gained the most share this week, %s to %s of the tracked themes' value.", up.Name, Points(*up.ChangePts), Pct(up.Share))}
 		if down != nil && down.ChangePts != nil && *down.ChangePts < 0 {
 			parts = append(parts, fmt.Sprintf("%s lost the most, %s.", down.Name, Points(*down.ChangePts)))
 		}
@@ -247,9 +246,9 @@ func Narratives(up, down *Sector, asOf time.Time, kind string, ids []string, sta
 func Check(label string, pass, fail lifetable.Share, asOf time.Time, kind string, ids []string) Sentence {
 	var text string
 	if pass.Value == nil || fail.Value == nil {
-		text = fmt.Sprintf("Too few launches failed or passed “%s” to compare their 7-day survival.", strings.ToLower(label))
+		text = fmt.Sprintf("Too few tokens failed or passed “%s” to compare their 7-day survival.", strings.ToLower(label))
 	} else {
-		text = join(fmt.Sprintf("Launches that passed “%s” were alive at 7 days %s of the time; those that failed, %s.",
+		text = join(fmt.Sprintf("Tokens that passed “%s” were still trading at 7 days %s of the time; those that failed, %s.",
 			strings.ToLower(label), Pct(*pass.Value), Pct(*fail.Value)))
 	}
 	return Sentence{Text: text, SourceLine: SourceLine(asOf, kind), FigureIDs: ids}

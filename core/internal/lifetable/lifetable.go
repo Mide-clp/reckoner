@@ -82,31 +82,35 @@ type Definition struct {
 	Trading bool    `json:"trading"`
 	Label   string  `json:"label"`
 	// The one set of words for this meaning, used by every sentence, label
-	// and route (design review finding 4): Name heads a figure ("still
-	// liquid"), Says completes a sentence ("Of those, 2.5% still held
-	// $5,000"), Means defines it.
+	// and route (design review finding 4, docs/design WORDS.md): Name heads
+	// a figure ("still trading"), Says completes a sentence ("Of those,
+	// 2.5% were still trading after 7 days"), Means defines it.
 	Name  string `json:"name"`
 	Says  string `json:"says"`
 	Means string `json:"means"`
 }
 
 const (
-	liquidMeans  = "A launch is alive at a reading if its pool held %s or more. Once a reading finds it below, it is dead from then on. A pool CoinGecko no longer returns is dead."
-	tradingMeans = "A launch is alive at a reading if its pool had at least one swap in the 24 hours before it. Once a reading finds it not trading, it is dead from then on."
+	liquidMeans  = "A token is still trading at a check if its pool still holds %s or more to trade against. Once a check finds it below the %s line, it is gone from then on, and so is a token whose pool CoinGecko no longer returns."
+	tradingMeans = "A token traded that day if its pool had at least one trade in the day before the check. Once a check finds no trade, it is gone from then on."
 )
 
 func liquid(key string, floor float64, usd string) Definition {
-	return Definition{Key: key, Floor: floor, Label: "held " + usd, Name: "still liquid", Says: "still held " + usd,
-		Means: fmt.Sprintf(liquidMeans, usd)}
+	says := "were still trading"
+	if floor != 5000 {
+		says += " at the " + usd + " line"
+	}
+	return Definition{Key: key, Floor: floor, Label: "the " + usd + " line", Name: "still trading", Says: says,
+		Means: fmt.Sprintf(liquidMeans, usd, usd)}
 }
 
-// Definitions are the four meanings of alive. "Trading" is only ever the
-// swap test; the floors are "liquid".
+// Definitions are the four meanings of alive. "Still trading" is a pool
+// holding the line's amount; the swap test is only ever "traded that day".
 var Definitions = []Definition{
 	liquid("liquid_1k", 1000, "$1,000"),
 	liquid("liquid_5k", 5000, "$5,000"),
 	liquid("liquid_25k", 25000, "$25,000"),
-	{Key: "trading", Trading: true, Label: "traded at least once in 24 hours", Name: "still trading", Says: "were still trading", Means: tradingMeans},
+	{Key: "trading", Trading: true, Label: "traded that day", Name: "traded that day", Says: "had traded that day", Means: tradingMeans},
 }
 
 // DefaultDefinition is the front page's choice.

@@ -89,7 +89,7 @@ func (s *Server) bags(w http.ResponseWriter, r *http.Request) {
 		case b.Age == "":
 			b.Reason = "younger than 1 hour"
 		case !ok:
-			b.Reason = "its cohort week has no table yet"
+			b.Reason = "the week it was born in has no table yet"
 		default:
 			if row, ok := t.RowAt(b.Age); ok {
 				b.Survival, b.Lo, b.Hi, b.N, b.Reason = row.Survival, row.Lo, row.Hi, row.AtRisk, row.Reason

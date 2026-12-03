@@ -53,25 +53,25 @@ func TestSurvivalTenCases(t *testing.T) {
 		want string
 	}{
 		{Survival{Scope: "Solana", From: from, To: to, N: 18420, Age: "7d", Def: def("liquid_5k"), Share: share(310, 10000), HalfLife: "1h"},
-			"10,000 of 18,420 Solana launches sampled between 30 November and 6 December have a 7-day reading. Of those, 3.1% still held $5,000 after 7 days. The 90% range is 2.8% to 3.4%. Half were below it by the 1-hour reading."},
+			"10,000 of 18,420 Solana tokens followed between 30 November and 6 December have a 7-day check. Of those, 3.1% were still trading after 7 days. The likely range is 2.8% to 3.4%. Half were gone by the 1-hour check."},
 		{Survival{Scope: "pump.fun", From: from, To: to, N: 9000, Age: "7d", Def: def("liquid_1k"), Share: share(900, 6000), HalfLife: "6h"},
-			"6,000 of 9,000 pump.fun launches sampled between 30 November and 6 December have a 7-day reading. Of those, 15% still held $1,000 after 7 days. The 90% range is 14% to 16%. Half were below it by the 6-hour reading."},
+			"6,000 of 9,000 pump.fun tokens followed between 30 November and 6 December have a 7-day check. Of those, 15% were still trading at the $1,000 line after 7 days. The likely range is 14% to 16%. Half were gone by the 6-hour check."},
 		{Survival{Scope: "LaunchLab", From: from, To: to, N: 12, Age: "7d", Def: def("liquid_5k"), Share: share(1, 12)},
-			"Only 12 LaunchLab launches were old enough to read at 7 days. Half-Life prints a share from 30 launches up, so there is no figure yet."},
+			"Only 12 LaunchLab tokens reached 7 days. Half-Life prints a share from 30 tokens up, so there is no figure yet."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 500, Age: "7d", Def: def("liquid_5k"), Due: &due, HalfLife: "1h"},
-			"Of 500 Solana launches sampled between 30 November and 6 December, none is 7 days old yet. The first 7-day figure is due 11 December. Half were below it by the 1-hour reading."},
+			"Of 500 Solana tokens followed between 30 November and 6 December, none is 7 days old yet. The first 7-day figure is due 11 December. Half were gone by the 1-hour check."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 0, Age: "7d", Def: def("liquid_5k")},
-			"No Solana launches were sampled between 30 November and 6 December."},
+			"No Solana tokens born between 30 November and 6 December were followed."},
 		{Survival{Scope: "Meteora DBC", From: from, To: to, N: 3000, Age: "7d", Def: def("trading"), Share: share(1200, 2400), HalfLife: "over_30d"},
-			"2,400 of 3,000 Meteora DBC launches sampled between 30 November and 6 December have a 7-day reading. Of those, 50% were still trading after 7 days. The 90% range is 48% to 52%. More than half were still alive at 30 days."},
+			"2,400 of 3,000 Meteora DBC tokens followed between 30 November and 6 December have a 7-day check. Of those, 50% had traded that day after 7 days. The likely range is 48% to 52%. Fewer than half were gone by 30 days."},
 		{Survival{Scope: "LetsBonk", From: from, To: to, N: 4000, Age: "24h", Def: def("liquid_25k"), Share: share(40, 4000), HalfLife: "1h"},
-			"Of 4,000 LetsBonk launches sampled between 30 November and 6 December, 1.0% still held $25,000 after 24 hours. The 90% range is 0.77% to 1.3% (n = 4,000). Half were below it by the 1-hour reading."},
+			"All 4,000 LetsBonk tokens followed between 30 November and 6 December have a 1-day check. Of those, 1.0% were still trading at the $25,000 line after 1 day. The likely range is 0.77% to 1.3%, based on 4,000 tokens. Half were gone by the 1-hour check."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 100, Age: "7d", Def: def("liquid_5k"), Share: share(0, 30), HalfLife: "1h"},
-			"30 of 100 Solana launches sampled between 30 November and 6 December have a 7-day reading. Of those, 0% still held $5,000 after 7 days. The 90% range is 0% to 8.3%. Half were below it by the 1-hour reading."},
+			"30 of 100 Solana tokens followed between 30 November and 6 December have a 7-day check. Of those, 0% were still trading after 7 days. The likely range is 0% to 8.3%. Half were gone by the 1-hour check."},
 		{Survival{Scope: "Moonshot", From: from, To: to, N: 29, Age: "7d", Def: def("liquid_5k"), Share: share(3, 29)},
-			"Only 29 Moonshot launches were old enough to read at 7 days. Half-Life prints a share from 30 launches up, so there is no figure yet."},
+			"Only 29 Moonshot tokens reached 7 days. Half-Life prints a share from 30 tokens up, so there is no figure yet."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 18420, Age: "7d", Def: def("liquid_5k"), Share: share(310, 10000)},
-			"10,000 of 18,420 Solana launches sampled between 30 November and 6 December have a 7-day reading. Of those, 3.1% still held $5,000 after 7 days. The 90% range is 2.8% to 3.4%."},
+			"10,000 of 18,420 Solana tokens followed between 30 November and 6 December have a 7-day check. Of those, 3.1% were still trading after 7 days. The likely range is 2.8% to 3.4%."},
 	}
 	for i, c := range cases {
 		c.s.AsOf = asOf
@@ -95,7 +95,7 @@ func TestSurvivalTenCases(t *testing.T) {
 }
 
 func TestTooFew(t *testing.T) {
-	if TooFew(12) != "Too few launches to print a share (n = 12)." {
+	if TooFew(12) != "Too few tokens to print a share: based on 12 tokens." {
 		t.Fatal(TooFew(12))
 	}
 }
