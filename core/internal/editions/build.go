@@ -86,10 +86,12 @@ type Dataset struct {
 }
 
 // Sources says how many CoinGecko answers the edition was counted from, and
-// fingerprints their list.
+// fingerprints their list; the list itself is the edition's sources.txt,
+// one answer fingerprint per line.
 type Sources struct {
 	Answers    int    `json:"answers"`
-	ListSHA256 string `json:"list_sha256"`
+	ListSHA256 string `json:"list_sha256"` // the SHA-256 of sources.txt
+	list       []string
 }
 
 // Build makes the dataset from data read as of the edition's as_of.
@@ -132,7 +134,7 @@ func Build(id int, d *model.Data, mc *model.Context, kind string) (*Dataset, *pu
 	}
 	sort.Strings(list)
 	sum := sha256.Sum256([]byte(strings.Join(list, "\n")))
-	ds.Sources = Sources{Answers: len(list), ListSHA256: hex.EncodeToString(sum[:])}
+	ds.Sources = Sources{Answers: len(list), ListSHA256: hex.EncodeToString(sum[:]), list: list}
 	for _, m := range mc.Mood {
 		if !m.Day.Before(week) && m.Day.Before(week.AddDate(0, 0, 7)) {
 			ds.Mood = append(ds.Mood, m)
@@ -173,12 +175,12 @@ func weeklyNote(r *publish.Result, week, from time.Time) []string {
 	}
 	lines = append(lines, note.Sentences(s.Text)...)
 	for _, p := range r.Pads {
-		t := r.Tables[publish.TableKey(p.ID, lifetable.DefaultDefinition, r.Cohort.Key())]
-		row, _ := t.RowAt(publish.HeadlineAge)
-		if row.Survival == nil {
+		// from the stored figure, so every number in the note has one behind it
+		f := r.Figures[publish.SurvivalID(p.ID, lifetable.DefaultDefinition, r.Cohort.Key(), publish.HeadlineAge)]
+		if f.Value == nil || f.N == nil {
 			continue
 		}
-		lines = append(lines, fmt.Sprintf("On %s, %s of %s launches still held $5,000 at 7 days.", p.Name, note.Pct(*row.Survival), note.Thousands(int64(row.AtRisk))))
+		lines = append(lines, fmt.Sprintf("On %s, %s of %s launches still held $5,000 at 7 days.", p.Name, note.Pct(*f.Value), note.Thousands(int64(*f.N))))
 	}
 	return note.Note(lines...)
 }

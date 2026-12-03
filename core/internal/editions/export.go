@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mide-clp/half-life/core/internal/app"
@@ -73,14 +74,18 @@ func Files(ds *Dataset, r *publish.Result) (map[string][]byte, Manifest, error) 
 	cw.Flush()
 	out["life-tables.csv"], rows["life-tables.csv"] = lt.Bytes(), n
 
-	// launches.csv.gz: one row per launch in the cohort, with its state at
-	// each age at the $5,000 floor and the fingerprint of its birth answer.
+	// launches.csv.gz: one row per launch in the cohort, with its mint and
+	// first pool (to look it up on CoinGecko or Solana), its state at each
+	// age at the $5,000 floor and the reserve read at each age.
 	var lb bytes.Buffer
 	lb.WriteString(header(ds) + "\n")
 	cw = csv.NewWriter(&lb)
-	head := []string{"launch_id", "launchpad", "born_at", "graduated", "listed"}
+	head := []string{"launch_id", "launchpad", "base_mint", "first_pool", "born_at", "graduated", "listed"}
 	for _, a := range lifetable.Ages {
 		head = append(head, "state_"+a.Key)
+	}
+	for _, a := range lifetable.Ages {
+		head = append(head, "reserve_usd_"+a.Key)
 	}
 	_ = cw.Write(head)
 	d, _ := lifetable.DefinitionByKey(lifetable.DefaultDefinition)
@@ -92,9 +97,17 @@ func Files(ds *Dataset, r *publish.Result) (map[string][]byte, Manifest, error) 
 	}
 	sort.Slice(ls, func(i, j int) bool { return ls[i].ID < ls[j].ID })
 	for _, l := range ls {
-		rec := []string{strconv.FormatInt(l.ID, 10), l.Launchpad, l.BornAt.UTC().Format(time.RFC3339), strconv.FormatBool(l.GraduatedAt != nil), strconv.FormatBool(l.Listed)}
+		rec := []string{strconv.FormatInt(l.ID, 10), l.Launchpad, l.BaseMint, l.FirstPool, l.BornAt.UTC().Format(time.RFC3339),
+			strconv.FormatBool(l.GraduatedAt != nil), strconv.FormatBool(l.Listed)}
 		for _, st := range lifetable.States(l, d, r.AsOf) {
 			rec = append(rec, st.String())
+		}
+		for _, a := range lifetable.Ages {
+			v := ""
+			if rd, ok := l.Readings[a.Key]; ok && rd.ReserveUSD != nil && (rd.ObservedAt == nil || !rd.ObservedAt.After(r.AsOf)) {
+				v = strconv.FormatFloat(*rd.ReserveUSD, 'f', 2, 64)
+			}
+			rec = append(rec, v)
 		}
 		_ = cw.Write(rec)
 	}
@@ -106,6 +119,11 @@ func Files(ds *Dataset, r *publish.Result) (map[string][]byte, Manifest, error) 
 	_, _ = zw.Write(lb.Bytes())
 	_ = zw.Close()
 	out["launches.csv.gz"], rows["launches.csv.gz"] = gz.Bytes(), len(ls)
+
+	// sources.txt: the fingerprints of the CoinGecko answers every figure
+	// was counted from, one per line; its SHA-256 is sources.list_sha256
+	src := []byte(strings.Join(ds.Sources.list, "\n"))
+	out["sources.txt"], rows["sources.txt"] = src, len(ds.Sources.list)
 
 	m := Manifest{App: app.Name, Edition: ds.Edition, WeekOf: ds.WeekOf, AsOf: ds.AsOf, Attribution: app.Attribution, Dataset: dname}
 	names := make([]string, 0, len(out))
@@ -167,8 +185,15 @@ func Verify(files map[string][]byte, m Manifest) error {
 				}
 				raw = buf.Bytes()
 			}
-			// lines minus the comment line and the column head
+			// CSV: lines minus the comment line and the column head;
+			// sources.txt: one fingerprint a line, no newline after the last
 			n := bytes.Count(raw, []byte("\n")) - 2
+			if f.Name == "sources.txt" {
+				n = 0
+				if len(raw) > 0 {
+					n = bytes.Count(raw, []byte("\n")) + 1
+				}
+			}
 			if n != *f.Rows {
 				return fmt.Errorf("%s: %d rows, manifest says %d", f.Name, n, *f.Rows)
 			}

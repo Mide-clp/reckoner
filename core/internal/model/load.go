@@ -152,14 +152,15 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 
 	rows, err = q.Query(ctx, `select id, launchpad_id, born_at, source,
 			case when graduated_at <= $1 then graduated_at end,
-			coingecko_coin_id is not null and coalesce(listed_at, info_read_at, first_seen_at) <= $1
+			coingecko_coin_id is not null and coalesce(listed_at, info_read_at, first_seen_at) <= $1,
+			base_mint, first_pool
 		from launches where first_seen_at <= $1 and born_at <= $1 order by id`, asOf)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var l lifetable.Launch
-		if err := rows.Scan(&l.ID, &l.Launchpad, &l.BornAt, &l.Source, &l.GraduatedAt, &l.Listed); err != nil {
+		if err := rows.Scan(&l.ID, &l.Launchpad, &l.BornAt, &l.Source, &l.GraduatedAt, &l.Listed, &l.BaseMint, &l.FirstPool); err != nil {
 			return nil, err
 		}
 		l.BornAt = l.BornAt.UTC()

@@ -71,6 +71,8 @@ type Launch struct {
 	GraduatedAt *time.Time
 	Listed      bool
 	Readings    map[string]Reading
+	BaseMint    string // the token's mint: public, so a reader can look the launch up
+	FirstPool   string // the pool it was sampled in
 }
 
 // Definition is what "alive" means.
