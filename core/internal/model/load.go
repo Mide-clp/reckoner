@@ -244,7 +244,7 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 			avg(case when read_to_end then 1.0
 			         when pools_estimated > 0 then least(1.0, pools_taken::float8 / pools_estimated)
 			         when oldest_taken_at is null then 0.0
-			         else extract(epoch from (slot_start + make_interval(mins => slot_minutes) - oldest_taken_at)) / (60.0 * slot_minutes) end)::float8
+			         else extract(epoch from (slot_start + make_interval(mins => coalesce(slot_minutes, 60)) - oldest_taken_at)) / (60.0 * coalesce(slot_minutes, 60)) end)::float8
 		from sample_slots where read_at <= $1 and slot_start > $1::timestamptz - interval '25 hours'
 		group by launchpad_id order by 1`, asOf)
 	if err != nil {
