@@ -17,6 +17,10 @@ import (
 // is never rebuilt over.
 var ErrExists = errors.New("this week already has an edition")
 
+// ErrEmpty is returned for a week with no sampled launches (the service was
+// down all week); Backlog passes over it.
+var ErrEmpty = errors.New("no launches were sampled in this week")
+
 // Freeze builds, exports and stores the edition frozen at asOf. It reads
 // only what was stored at or before asOf.
 func Freeze(ctx context.Context, db *pgxpool.Pool, asOf time.Time, kind, dir string) (int, error) {
@@ -42,7 +46,7 @@ func Freeze(ctx context.Context, db *pgxpool.Pool, asOf time.Time, kind, dir str
 	}
 	ds, r := Build(id, d, mc, kind)
 	if r.Cohort.N == 0 {
-		return 0, fmt.Errorf("no launches were sampled in the week of %s", week.Format("2 January 2006"))
+		return 0, fmt.Errorf("%w (week of %s)", ErrEmpty, week.Format("2 January 2006"))
 	}
 	files, m, err := Files(ds, r)
 	if err != nil {
@@ -101,21 +105,21 @@ func joinNote(lines []string) string {
 
 // Backlog freezes every edition whose freeze time has passed by asOf and
 // whose cohort week has launches, oldest first. Replay uses it once after
-// loading a recording; the live loop uses it for the Monday freeze.
+// loading a recording; the live loop runs it daily, so a missed Monday is
+// frozen the next day.
 func Backlog(ctx context.Context, db *pgxpool.Pool, asOf time.Time, kind, dir string) ([]int, error) {
 	var first *time.Time
 	if err := db.QueryRow(ctx, `select min(born_at) from launches where born_at <= $1`, asOf).Scan(&first); err != nil || first == nil {
 		return nil, err
 	}
-	// the first full week of data
+	// from the week sampling began in, even if it began mid-week (review
+	// finding 5: the first live week is the only one complete before
+	// submission); the edition says which days it covers
 	wk := WeekFor(AsOfFor(*first))
-	if wk.Before(*first) {
-		wk = wk.AddDate(0, 0, 7)
-	}
 	var ids []int
 	for ; !AsOfFor(wk).After(asOf); wk = wk.AddDate(0, 0, 7) {
 		id, err := Freeze(ctx, db, AsOfFor(wk), kind, dir)
-		if errors.Is(err, ErrExists) {
+		if errors.Is(err, ErrExists) || errors.Is(err, ErrEmpty) {
 			continue
 		}
 		if err != nil {

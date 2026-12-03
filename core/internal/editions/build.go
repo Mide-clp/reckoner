@@ -69,6 +69,7 @@ type Dataset struct {
 	Edition       int                         `json:"edition"`
 	MethodVersion int                         `json:"method_version"`
 	WeekOf        string                      `json:"week_of"`
+	CohortFrom    string                      `json:"cohort_from"`
 	CohortTo      string                      `json:"cohort_to"`
 	AsOf          time.Time                   `json:"as_of"`
 	DataKind      string                      `json:"data_kind"`
@@ -95,8 +96,10 @@ type Sources struct {
 func Build(id int, d *model.Data, mc *model.Context, kind string) (*Dataset, *publish.Result) {
 	week := WeekFor(d.AsOf)
 	r := publish.ComputeFor(d, kind, week)
+	from := FirstSampled(d, week)
 	ds := &Dataset{App: app.Name, Edition: id, MethodVersion: app.MethodVersion, WeekOf: week.Format("2006-01-02"),
-		CohortTo: week.AddDate(0, 0, 6).Format("2006-01-02"), AsOf: d.AsOf, DataKind: kind, Attribution: app.Attribution,
+		CohortFrom: from.Format("2006-01-02"),
+		CohortTo:   week.AddDate(0, 0, 6).Format("2006-01-02"), AsOf: d.AsOf, DataKind: kind, Attribution: app.Attribution,
 		Launches: r.Cohort.N, Funnels: map[string]lifetable.Funnel{}, Runners: map[string]lifetable.Share{}, Figures: map[string]FigureValue{}}
 	ds.Headline = r.HeadlineFor(publish.All, lifetable.DefaultDefinition)
 	wk := r.Cohort.Key()
@@ -135,16 +138,40 @@ func Build(id int, d *model.Data, mc *model.Context, kind string) (*Dataset, *pu
 			ds.Mood = append(ds.Mood, m)
 		}
 	}
-	ds.Note = weeklyNote(r)
+	ds.Note = weeklyNote(r, week, from)
 	return ds, r
+}
+
+// FirstSampled is the first day of the cohort week with a sample slot: the
+// week's Monday, or a later day when sampling began during the week (the
+// first week of a new install).
+func FirstSampled(d *model.Data, week time.Time) time.Time {
+	end := week.AddDate(0, 0, 7)
+	first := end
+	for _, s := range d.Slots {
+		if !s.Start.Before(week) && s.Start.Before(first) {
+			first = s.Start
+		}
+	}
+	if first.Equal(end) {
+		return week
+	}
+	return first.UTC().Truncate(24 * time.Hour)
 }
 
 // weeklyNote is at most six sentences, every number filled from a stored
 // figure: the headline, its range and half-life, then the largest
-// launchpads' 7-day shares.
-func weeklyNote(r *publish.Result) []string {
+// launchpads' 7-day shares, after a first line when the week was only
+// partly sampled.
+func weeklyNote(r *publish.Result, week, from time.Time) []string {
 	s := r.SentenceFor(publish.All, lifetable.DefaultDefinition)
-	lines := note.Sentences(s.Text)
+	var lines []string
+	if from.After(week) {
+		// said first, so the six-sentence cap never drops it
+		lines = append(lines, fmt.Sprintf("Sampling began on %s, so this edition covers launches born %s to %s only.",
+			note.DayMonth(from), note.DayMonth(from), note.DayMonth(week.AddDate(0, 0, 6))))
+	}
+	lines = append(lines, note.Sentences(s.Text)...)
 	for _, p := range r.Pads {
 		t := r.Tables[publish.TableKey(p.ID, lifetable.DefaultDefinition, r.Cohort.Key())]
 		row, _ := t.RowAt(publish.HeadlineAge)
