@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -37,7 +38,12 @@ var RecordedTables = []Table{
 	{"liquidity_events", "pool_address, tx_signature, kind"},
 	{"category_snapshots", "day, category_id"},
 	{"market_mood", "day"},
+	{"event_reads", "pool_address, read_at"},
 }
+
+// optional are tables added after recordings were first made: a set
+// without the file loads with the table empty.
+var optional = map[string]bool{"event_reads": true}
 
 // Table names a table and the columns its rows are ordered by.
 type Table struct {
@@ -159,7 +165,7 @@ func Dump(ctx context.Context, db *pgxpool.Pool, dir string, m Manifest, salt st
 
 const truncateAll = `truncate editions, edition_files, life_tables, funnels, figures, buyers, deaths, recording,
 		launchpads, sectors, responses, sample_slots, launches, launch_pools, observations, pool_daily, sol_price_daily,
-		birth_checks, launch_sectors, early_buys, liquidity_events, category_snapshots, market_mood restart identity cascade`
+		birth_checks, launch_sectors, early_buys, liquidity_events, category_snapshots, market_mood, event_reads restart identity cascade`
 
 // ClearRecording empties a database that holds a loaded recording, so live
 // collection starts clean when a key appears. A database with no recording
@@ -200,6 +206,9 @@ func Load(ctx context.Context, db *pgxpool.Pool, dir string) (Manifest, error) {
 	}
 	for _, t := range RecordedTables {
 		rows, err := ReadRows(dir, t.Name)
+		if err != nil && optional[t.Name] && errors.Is(err, os.ErrNotExist) {
+			continue
+		}
 		if err != nil {
 			return m, fmt.Errorf("read %s: %w", t.Name, err)
 		}

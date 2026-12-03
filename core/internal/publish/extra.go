@@ -25,11 +25,13 @@ var causeOrder = []struct{ id, label, term string }{
 	{"liquidity_removed", "Liquidity removed", "liquidity-removed"},
 	{"faded", "Faded away", "faded-away"},
 	{"not_covered", "Not covered", "not-covered"},
+	{"not_read", "Not read yet", "not-read-yet"},
 }
 
 // CauseOf decides why a launch died at reading i under the floor: the
 // largest removal between the previous reading and this one, against what
-// the pool held after it.
+// the pool held after it. A death on a covered venue whose pool's events
+// were not read after it is "not read yet", never "faded away".
 func (r *Result) CauseOf(l lifetable.Launch, i int) (cause, tx string) {
 	a := lifetable.Ages[i]
 	rd := l.Readings[a.Key]
@@ -44,21 +46,25 @@ func (r *Result) CauseOf(l lifetable.Launch, i int) (cause, tx string) {
 	if rd.ObservedAt != nil {
 		to = *rd.ObservedAt
 	}
-	dex := ""
+	dex, pool := "", rd.Pool
 	for _, p := range r.Data.Pools[l.ID] {
 		if p.Address == rd.Pool || (rd.Pool == "" && !p.At.After(to)) {
-			dex = p.DexID
+			dex, pool = p.DexID, p.Address
 		}
 	}
 	if !CoveredDexes[dex] {
 		return "not_covered", ""
+	}
+	// no events read since the death: its cause is not known yet
+	if read, ok := r.Data.EventsRead[pool]; !ok || read.Before(to) {
+		return "not_read", ""
 	}
 	after := 0.0
 	if rd.ReserveUSD != nil {
 		after = *rd.ReserveUSD
 	}
 	best, bestTx := 0.0, ""
-	for _, e := range r.Data.Events[rd.Pool] {
+	for _, e := range r.Data.Events[pool] {
 		if e.Kind != "remove" || e.At.Before(from) || e.At.After(to) {
 			continue
 		}

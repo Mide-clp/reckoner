@@ -410,8 +410,13 @@ func (g *gen) launch(id int64, p pad, born, slot time.Time, slotHash string, asO
 			row["volume_24h_usd"] = round(float64(swaps)*(20+60*g.r.Float64()), 2)
 		}
 		add("observations", row)
+		// the events loop reads a covered pool after a reading under the highest floor
+		if (curDex == "pumpswap" || curDex == "meteora-damm-v2") && (status == "missing" || r < 25000) && !obs.Add(20*time.Minute).After(asOf) {
+			add("event_reads", map[string]any{"pool_address": curPool, "read_at": obs.Add(20 * time.Minute), "resp_hash": nil})
+		}
 		if a.Key == "7d" && r > 120000 && graduatedAt != nil && g.r.Float64() < 0.6 {
 			listed = true
+			lrow["listed_at"] = obs.Add(15 * time.Minute)
 		}
 	}
 	for _, e := range events {
@@ -434,7 +439,7 @@ func (g *gen) launch(id int64, p pad, born, slot time.Time, slotHash string, asO
 	for _, s := range sectors {
 		acc += s.Share
 		if x < acc {
-			add("launch_sectors", map[string]any{"launch_id": id, "sector_id": s.ID})
+			add("launch_sectors", map[string]any{"launch_id": id, "sector_id": s.ID, "read_at": born.Add(72 * time.Minute)})
 			break
 		}
 	}

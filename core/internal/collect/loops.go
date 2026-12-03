@@ -48,10 +48,16 @@ func Ceiling(name string) int {
 	return 0
 }
 
+// AppHost is the api_calls host every CoinGecko call is also counted under,
+// for the app's own daily ceiling. It is no loop's, so totals never count
+// it twice.
+const AppHost = "coingecko-app"
+
 // QuotaHost is the api_calls host a loop's CoinGecko calls are counted under.
 func QuotaHost(loop string) string { return "coingecko-" + loop }
 
-// TotalCeiling is the sum of the daily ceilings.
+// TotalCeiling is the sum of the loops' daily ceilings; the app's own
+// ceiling (HALFLIFE_DAILY_CALLS) is lower and binds first.
 func TotalCeiling() int {
 	n := 0
 	for _, l := range Loops {

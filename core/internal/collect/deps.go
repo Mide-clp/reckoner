@@ -25,16 +25,25 @@ type Deps struct {
 	// changed URL file is picked up; nil (or a nil answer) skips the RPC checks
 	RPC func() *clients.Solana
 	Now func() time.Time
+	// DailyCalls bounds the whole app's CoinGecko calls a UTC day, across
+	// loops, on top of each loop's own ceiling (review finding 9); 0 for none
+	DailyCalls int
 }
 
-// Wire sets the client's gate (pause switch, then the loop's daily
-// ceiling) and its recorder (the answer's fingerprint in responses).
+// Wire sets the client's gate (pause switch, the loop's daily ceiling,
+// then the app's) and its recorder (the answer's fingerprint in responses).
 func (d *Deps) Wire() {
 	d.CG.Gate = func(ctx context.Context, loop string) error {
 		if d.Paused(ctx) {
 			return ErrPaused
 		}
-		return quota.Must(ctx, d.DB, QuotaHost(loop), Ceiling(loop))
+		if err := quota.Must(ctx, d.DB, QuotaHost(loop), Ceiling(loop)); err != nil {
+			return err
+		}
+		if d.DailyCalls > 0 {
+			return quota.Must(ctx, d.DB, AppHost, d.DailyCalls)
+		}
+		return nil
 	}
 	d.CG.Record = func(ctx context.Context, r *clients.Resp) {
 		if r.Hash == "" {

@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/mide-clp/longtail-platform/go/datadir"
@@ -28,6 +29,7 @@ type Config struct {
 	PublisherKeyFile string // made on first start in live mode when missing
 	Cluster          string // the cluster the publisher key signs on (default mainnet-beta)
 	AdminToken       string
+	DailyCalls       int // CoinGecko calls a day for the whole app, across loops (HALFLIFE_DAILY_CALLS)
 }
 
 func env(k, def string) string {
@@ -72,6 +74,7 @@ func loadConfig() Config {
 		PublisherKeyFile: env("PUBLISHER_KEY_FILE", filepath.Join(datadir.KeysDir(), "half_life_publisher.json")),
 		Cluster:          env("HALFLIFE_CLUSTER", "mainnet-beta"),
 		AdminToken:       keys.Value("HALFLIFE_ADMIN_TOKEN"),
+		DailyCalls:       atoi(env("HALFLIFE_DAILY_CALLS", "7300"), 7300),
 	}
 }
 
@@ -103,4 +106,11 @@ func (c *Config) ensureAdminToken() error {
 	}
 	c.AdminToken = keys.File(path)
 	return nil
+}
+
+func atoi(s string, def int) int {
+	if n, err := strconv.Atoi(s); err == nil && n > 0 {
+		return n
+	}
+	return def
 }

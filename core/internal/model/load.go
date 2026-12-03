@@ -76,8 +76,12 @@ type Data struct {
 	Sectors  map[int64][]string
 	Pools    map[int64][]PoolRef
 	Events   map[string][]Event // by pool address
-	Hashes   map[int64]map[string]string
-	Buys     []Buy
+	// EventsRead is when each pool's liquidity events were last read by
+	// AsOf (from event_reads; for pools read before that log, the newest
+	// event seen)
+	EventsRead map[string]time.Time
+	Hashes     map[int64]map[string]string
+	Buys       []Buy
 	// Slots are the sampler's slots read by AsOf, oldest first.
 	Slots []Slot
 }
@@ -128,7 +132,7 @@ func (s Slot) Births() float64 {
 func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 	asOf = asOf.UTC()
 	d := &Data{AsOf: asOf, ByID: map[int64]int{}, Checks: map[int64][]Check{}, Sectors: map[int64][]string{},
-		Pools: map[int64][]PoolRef{}, Events: map[string][]Event{}, Hashes: map[int64]map[string]string{}}
+		Pools: map[int64][]PoolRef{}, Events: map[string][]Event{}, EventsRead: map[string]time.Time{}, Hashes: map[int64]map[string]string{}}
 
 	rows, err := q.Query(ctx, `select id, name, dex_ids, category_ids, separable, note, read_at
 		from launchpads order by id`)
@@ -246,17 +250,38 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 		return nil, err
 	}
 
-	rows, err = q.Query(ctx, `select pool_address, tx_signature, kind, usd::float8, at from liquidity_events
-		where at <= $1 order by pool_address, at`, asOf)
+	rows, err = q.Query(ctx, `select pool_address, tx_signature, kind, usd::float8, at, coalesce(read_at, at) from liquidity_events
+		where coalesce(read_at, at) <= $1 order by pool_address, at`, asOf)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var e Event
-		if err := rows.Scan(&e.Pool, &e.Tx, &e.Kind, &e.USD, &e.At); err != nil {
+		var read time.Time
+		if err := rows.Scan(&e.Pool, &e.Tx, &e.Kind, &e.USD, &e.At, &read); err != nil {
 			return nil, err
 		}
 		d.Events[e.Pool] = append(d.Events[e.Pool], e)
+		if read.After(d.EventsRead[e.Pool]) {
+			d.EventsRead[e.Pool] = read.UTC()
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows, err = q.Query(ctx, `select pool_address, max(read_at) from event_reads where read_at <= $1 group by 1`, asOf)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var p string
+		var at time.Time
+		if err := rows.Scan(&p, &at); err != nil {
+			return nil, err
+		}
+		if at.After(d.EventsRead[p]) {
+			d.EventsRead[p] = at.UTC()
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

@@ -57,7 +57,7 @@ func (c *core) startLive(ctx context.Context) error {
 	pc := clients.NewClients("") // no snapshot store: Half-Life keeps fingerprints in responses
 	pc.HTTP.UserAgent = app.UserAgent
 	// both keys are read from their files again before every use
-	d := &collect.Deps{DB: c.db, CG: cg.New(pc.HTTP, c.cfg.CGKey), RPC: c.mainnetRPC}
+	d := &collect.Deps{DB: c.db, CG: cg.New(pc.HTTP, c.cfg.CGKey), RPC: c.mainnetRPC, DailyCalls: c.cfg.DailyCalls}
 	d.Wire()
 	if c.cfg.CGKey() == "" {
 		log.Printf("live: the CoinGecko key file is empty or missing; the loops wait until it is filled")

@@ -74,7 +74,7 @@ func (c *core) ops(ctx context.Context) (any, error) {
 	}
 	_ = c.db.QueryRow(ctx, `select paused, paused_at from collect_state`).Scan(&p.Paused, &p.At)
 	out := map[string]any{"mode": c.mode, "data_kind": c.kind, "paused": p.Paused, "paused_at": p.At,
-		"loops": states, "calls_today": calls, "calls_ceiling": collect.TotalCeiling(), "key": nil, "publisher": nil,
+		"loops": states, "calls_today": calls, "calls_ceiling": c.cfg.DailyCalls, "key": nil, "publisher": nil,
 		"sampled_share": []any{}}
 	if c.live != nil {
 		if k := c.live.keyUsage(); k != nil {

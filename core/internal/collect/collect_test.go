@@ -39,6 +39,7 @@ type fakeCG struct {
 	pools   []fakePool
 	cats    map[string][]string
 	listed  map[string]string // mint -> CoinGecko coin id
+	events  []string          // pools whose liquidity events were asked for
 	queries []string
 	calls   int
 }
@@ -71,6 +72,8 @@ func (f *fakeCG) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				map[string]any{"address": "MINTA", "token_type": "token", "symbol": "A", "name": "A coin", "value_usd": "12.5"},
 			}}}})
 		return
+	case strings.HasSuffix(path, "/liquidity_events"):
+		f.events = append(f.events, strings.TrimSuffix(strings.TrimPrefix(path, "/onchain/networks/solana/pools/"), "/liquidity_events"))
 	case path == "/onchain/networks/solana/dexes":
 		if q.Get("page") == "1" {
 			for _, p := range Pads {
@@ -340,6 +343,17 @@ func TestPauseAndCeilingStopCalls(t *testing.T) {
 	}
 	if u := quota.Used(ctx, d.DB, "coingecko-test"); u != 2 {
 		t.Errorf("used = %d", u)
+	}
+	// the app's own ceiling binds across loops (review finding 9)
+	d.DailyCalls = 3
+	if _, err := d.DB.Exec(ctx, `insert into api_calls (day, host, calls) values ((now() at time zone 'utc')::date, $1, 3)`, AppHost); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Births(ctx); err != nil && !errors.Is(err, quota.ErrCeiling) {
+		t.Fatal(err)
+	}
+	if err := d.MapLaunchpads(ctx); !errors.Is(err, quota.ErrCeiling) || f.calls != 0 {
+		t.Errorf("over the app's ceiling: %v, %d calls", err, f.calls)
 	}
 }
 
@@ -621,5 +635,49 @@ func TestRevisitAtSevenDays(t *testing.T) {
 				t.Errorf("as of %v: A listed %v, sectors %v; want %v", c.at, l.Listed, m.Sectors[l.ID], c.want)
 			}
 		}
+	}
+}
+
+// TestEventsReadAfterDeaths covers review finding 10: events are read for
+// covered pools with a reading under the highest floor since their last
+// read, each read is logged, and a pool is not read again until it has a
+// new such reading.
+func TestEventsReadAfterDeaths(t *testing.T) {
+	d, f, now := setup(t)
+	ctx := context.Background()
+	if err := d.MapLaunchpads(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Sample(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var id int64
+	if err := d.DB.QueryRow(ctx, `select id from launches where base_mint = 'A'`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	// A graduated to a PumpSwap pool, read at 1 hour above every floor, then under one at 6 hours
+	if _, err := d.DB.Exec(ctx, `insert into launch_pools (launch_id, pool_address, dex_id, role, created_at) values ($1, 'PA2', 'pumpswap', 'graduated', $2)`, id, *now); err != nil {
+		t.Fatal(err)
+	}
+	set := func(age string, reserve float64, at time.Time) {
+		if _, err := d.DB.Exec(ctx, `update observations set status = 'ok', pool_address = 'PA2', reserve_usd = $3, observed_at = $4 where launch_id = $1 and age = $2`,
+			id, age, reserve, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set("1h", 90000, now.Add(time.Minute))
+	if err := d.Events(ctx); err != nil || len(f.events) != 0 {
+		t.Fatalf("a pool above every floor was read: %v %v", f.events, err)
+	}
+	set("6h", 800, now.Add(5*time.Hour))
+	*now = now.Add(5*time.Hour + 10*time.Minute)
+	if err := d.Events(ctx); err != nil || len(f.events) != 1 || f.events[0] != "PA2" {
+		t.Fatalf("events read for %v (%v), want PA2 once", f.events, err)
+	}
+	if n := count(t, d, `select count(*) from event_reads where pool_address = 'PA2' and read_at = $1`, *now); n != 1 {
+		t.Error("the read was not logged")
+	}
+	if err := d.Events(ctx); err != nil || len(f.events) != 1 {
+		t.Errorf("read again with no new reading: %v", f.events)
 	}
 }
