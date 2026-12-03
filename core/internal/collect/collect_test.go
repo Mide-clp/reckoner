@@ -217,8 +217,13 @@ func TestSamplerReaderBirths(t *testing.T) {
 	if n := count(t, d, `select count(*) from launches where info_read_at is null and born_at > $1`, now.Add(-2*time.Hour)); n != 0 {
 		t.Errorf("%d launches without token info", n)
 	}
-	if n := count(t, d, `select count(*) from launch_sectors s join launches l on l.id = s.launch_id where l.base_mint = 'L2'`); n != 1 {
-		t.Errorf("L2 sectors = %d", n)
+	// token info, and so sectors, only for the checks' subsample
+	want := 0
+	if InSubsample("L2", CheckSubPct) {
+		want = 1
+	}
+	if n := count(t, d, `select count(*) from launch_sectors s join launches l on l.id = s.launch_id where l.base_mint = 'L2'`); n != want {
+		t.Errorf("L2 sectors = %d, want %d", n, want)
 	}
 
 	for _, row := range []struct{ id, want string }{{"mint_authority", "pass"}, {"top10_concentration", "fail"}, {"token_extensions", "could_not_run"}} {

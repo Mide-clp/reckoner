@@ -27,7 +27,7 @@ var Loops = []Loop{
 	{"birth", "Token info and safety checks", "Every 10 minutes", 5000, "F17 Did the safety checks predict death?"},
 	{"narratives", "Narratives", "Daily, 00:20 UTC", 10, "F22 Narratives"},
 	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "F23 Market mood"},
-	{"buyers", "Early buys", "Every 10 minutes", 500, "F27 Who buys the survivors"},
+	{"buyers", "Early buys", "Every 10 minutes", 1000, "F27 Who buys the survivors"},
 	{"deaths", "Liquidity events", "Every 30 minutes", 1000, "F18 Cause of death"},
 	{"sol.price", "SOL price", "Daily, 00:15 UTC", 2, "F6 Life tables"},
 	{"tables", "Life tables", "Every 30 minutes", 0, "F6 Life tables"},

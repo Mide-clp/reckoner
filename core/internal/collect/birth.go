@@ -95,9 +95,8 @@ func Checks(info *cg.TokenInfo, infoHash *string, mint *clients.MintInfo, mintEr
 	return out
 }
 
-// Births reads token info for every new launch not read yet (name,
-// listing, categories, sectors) and, for the fixed subsample, the five
-// safety checks. Only launches under two hours old are read: a check is a
+// Births reads, for the fixed subsample, token info (name, listing,
+// categories, sectors) and the five safety checks. Only launches under two hours old are read: a check is a
 // birth check.
 func (d *Deps) Births(ctx context.Context) error {
 	now := d.now()
@@ -126,6 +125,16 @@ func (d *Deps) Births(ctx context.Context) error {
 	rows.Close()
 	c := d.CG.For(birthLoop)
 	for _, t := range list {
+		// token info is read for the checks' fixed subsample only: every
+		// launch would be about 6,700 calls a day, past the loop's ceiling,
+		// which would then leave the day's later launches unread. A launch
+		// outside it is marked read so it is not picked again (as Buys does).
+		if !InSubsample(t.mint, CheckSubPct) {
+			if _, err := d.DB.Exec(ctx, `update launches set info_read_at = $2 where id = $1`, t.id, now); err != nil {
+				return err
+			}
+			continue
+		}
 		info, r, err := c.TokenInfo(ctx, t.mint)
 		if err != nil && stopping(err) {
 			return err
