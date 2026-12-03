@@ -20,12 +20,13 @@ var CoveredDexes = map[string]bool{"pumpswap": true, "meteora-damm-v2": true}
 // to be "liquidity removed".
 const RemovedShare = 0.5
 
-// Causes, in print order.
+// Causes, in print order. The third field is the Guide's glossary entry
+// (/guide#term-<slug>): the slug of a word in its All words list.
 var causeOrder = []struct{ id, label, term string }{
 	{"liquidity_removed", "Liquidity removed", "liquidity-removed"},
 	{"faded", "Faded away", "faded-away"},
 	{"not_covered", "Not covered", "not-covered"},
-	{"not_read", "Not read yet", "not-read-yet"},
+	{"not_read", "Not read yet", "cause"}, // the Guide's All words has no "Not read yet" entry yet
 }
 
 // CauseOf decides why a launch died at reading i under the floor: the
@@ -133,10 +134,11 @@ func (r *Result) computeDeaths() {
 	}
 }
 
-// CheckLabels name the five safety checks carried from the harness.
+// CheckLabels name the five safety checks carried from the harness, with
+// their glossary entries in the Guide's All words list.
 var CheckLabels = []struct{ ID, Label, Term string }{
-	{"mint_authority", "Creator can still mint", "mint-authority"},
-	{"freeze_authority", "Creator can freeze", "freeze-authority"},
+	{"mint_authority", "Creator can still mint", "creator-can-still-mint"},
+	{"freeze_authority", "Creator can freeze", "creator-can-freeze"},
 	{"token_extensions", "Risky Token-2022 extensions", "safety-check"},
 	{"top10_concentration", "Ten largest holders over 30%", "ten-largest-holders"},
 	{"dev_held_share", "Creator holds over 10%", "safety-check"},
