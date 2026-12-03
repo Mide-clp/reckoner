@@ -6,6 +6,7 @@ package replay
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -37,11 +38,25 @@ func Find(fixtures string) (Set, error) {
 	return Set{}, fmt.Errorf("no recording set under %s (looked in recorded/ and synthetic/)", fixtures)
 }
 
+// ErrLiveData is returned when replay is asked to load over live data.
+var ErrLiveData = errors.New("this database holds live data")
+
 // Ensure loads the set unless the database already holds it.
 func Ensure(ctx context.Context, db *pgxpool.Pool, s Set) (loaded bool, err error) {
 	_, hash, ok := store.LoadedSet(ctx, db)
 	if ok && hash == s.Manifest.SetHash() {
 		return false, nil
+	}
+	// loading empties every table first: never on a database that holds
+	// live collection (launches stored with no recording loaded)
+	if !ok {
+		var n int
+		if err := db.QueryRow(ctx, `select count(*) from launches`).Scan(&n); err != nil {
+			return false, err
+		}
+		if n > 0 {
+			return false, fmt.Errorf("%w: it holds %d launches collected live and no loaded recording; replay would erase them. Use a database of its own for replay (make live runs as its own Compose project)", ErrLiveData, n)
+		}
 	}
 	if _, err := store.Load(ctx, db, s.Dir); err != nil {
 		return false, err

@@ -8,3 +8,25 @@ services:
     volumes:
       - ${KEY_FILE:?set KEY_FILE to the CoinGecko key file}:/run/secrets/coingecko_api_key:ro
       - ${RPC_FILE:?set RPC_FILE to the Solana RPC URL file}:/run/secrets/solana_rpc_url:ro
+
+  # a dump of the live database every 6 hours into BACKUP_DIR (outside the
+  # repo; it holds wallet addresses). Old dumps are not pruned here; the
+  # operator prunes BACKUP_DIR.
+  backup:
+    image: postgres:16-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-halflife-local-only}
+    volumes:
+      - ${BACKUP_DIR:?set BACKUP_DIR to a folder outside the repo}:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        umask 077;
+        while true;
+        do pg_dump -h db -U halflife -d halflife -Fc -f /backups/live-$$(date -u +%Y%m%dT%H%MZ).dump;
+        sleep 21600;
+        done
+    restart: unless-stopped

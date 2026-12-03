@@ -13,10 +13,16 @@ KEY_FILE ?= $(KEYS)/coingecko_api_key
 RPC_FILE ?= $(KEYS)/solana_rpc_url
 PUBLISHER_FILE ?= $(KEYS)/half_life_publisher.json
 COMPOSE = docker compose -p $(PROJECT)
-# compose reads the key file paths from the environment
-export KEY_FILE RPC_FILE PUBLISHER_FILE
+# Live runs as its own Compose project with its own volumes, so a plain
+# `docker compose up` (replay, project half-life) can never attach to the
+# live database. Its backups go outside every repo.
+LIVE_PROJECT ?= $(PROJECT)-live
+BACKUP_DIR ?= $(abspath ../../backups/half-life)
+LIVE = docker compose -p $(LIVE_PROJECT) -f compose.yaml -f compose.live.yaml
+# compose reads the key file paths and the backup folder from the environment
+export KEY_FILE RPC_FILE PUBLISHER_FILE BACKUP_DIR
 
-.PHONY: up down live record build vet test check test-db test-db-stop synth drill scan solana-up solana-down proof-run keyfiles
+.PHONY: up down live live-down backup record build vet test check test-db test-db-stop synth drill scan solana-up solana-down proof-run keyfiles
 
 up: ## replay mode (or live, if .env holds a key)
 	$(COMPOSE) up --build
@@ -29,12 +35,21 @@ down:
 keyfiles:
 	@for f in "$(KEY_FILE)" "$(RPC_FILE)"; do test -f "$$f" || { echo "missing key file $$f (an empty file is fine)"; exit 1; }; done
 
-live: keyfiles ## live mode; the key files are re-read before each use
-	$(COMPOSE) -f compose.yaml -f compose.live.yaml up --build -d
+live: keyfiles ## live mode (project $(LIVE_PROJECT)); key files re-read before each use; a dump every 6 h into BACKUP_DIR
+	@mkdir -p "$(BACKUP_DIR)" && chmod 700 "$(BACKUP_DIR)"
+	$(LIVE) up --build -d
+
+live-down: ## stop live mode; its volumes stay
+	$(LIVE) down
+
+backup: ## dump the live database now into BACKUP_DIR
+	@mkdir -p "$(BACKUP_DIR)" && chmod 700 "$(BACKUP_DIR)"
+	$(LIVE) exec -T db sh -c 'pg_dump -U halflife -d halflife -Fc' > "$(BACKUP_DIR)/live-$$(date -u +%Y%m%dT%H%MZ).dump"
+	@chmod 600 "$(BACKUP_DIR)"/live-*.dump
 
 record: keyfiles ## write what live mode collected to fixtures/recorded (wallets masked)
 	mkdir -p fixtures/recorded
-	$(COMPOSE) -f compose.yaml -f compose.live.yaml run --rm -v $(CURDIR)/fixtures/recorded:/out core record /out
+	$(LIVE) run --rm -v $(CURDIR)/fixtures/recorded:/out core record /out
 	python3 scripts/check-no-secrets.py fixtures/recorded
 
 build:
@@ -75,7 +90,7 @@ drill: ## the memo path on a local validator with a key made in memory, then edi
 
 proof-run: keyfiles ## the operator's mainnet proof run (key in .keys/half_life_publisher.json); EDITION=n or pending
 	@grep -q '[^[:space:]]' "$(PUBLISHER_FILE)" 2>/dev/null || { echo "the publisher key file $(PUBLISHER_FILE) is missing or empty"; exit 1; }
-	$(COMPOSE) -f compose.yaml -f compose.live.yaml -f compose.publisher.yaml run --rm core anchor $(or $(EDITION),pending)
+	$(LIVE) -f compose.publisher.yaml run --rm core anchor $(or $(EDITION),pending)
 
 scan: ## no keys, tokens or private files in what git would publish
 	python3 scripts/check-no-secrets.py
