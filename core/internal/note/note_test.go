@@ -126,3 +126,14 @@ func TestSingulars(t *testing.T) {
 		t.Errorf("funnel: %q", got)
 	}
 }
+
+// TestHalfSpan: a half-life read off fixed checks is printed as the span the
+// checks support, never one age (product review finding 7).
+func TestHalfSpan(t *testing.T) {
+	for in, want := range map[string]string{"1h": "within 1 hour", "6h": "1 to 6 hours", "24h": "6 hours to 1 day", "3d": "1 to 3 days",
+		"7d": "3 to 7 days", "30d": "7 to 30 days", "over_30d": "over 30 days", "": ""} {
+		if got := HalfSpan(in); got != want {
+			t.Errorf("HalfSpan(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

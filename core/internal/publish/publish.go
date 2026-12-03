@@ -29,6 +29,9 @@ type Week struct {
 	From time.Time `json:"from"`
 	To   time.Time `json:"to"` // the Sunday, for print; the week ends at From+7d
 	N    int       `json:"n"`
+	// Partial marks the week still in progress: listed so a reader can see
+	// how its tokens are doing so far, never the cohort, never an edition.
+	Partial bool `json:"partial,omitempty"`
 }
 
 // Key is the week's id, its Monday.
@@ -192,10 +195,9 @@ func ComputeFor(d *model.Data, kind string, cohort time.Time) *Result {
 	}
 	for k := range byWeek {
 		from, _ := time.Parse("2006-01-02", k)
-		if from.After(Monday(asOf).AddDate(0, 0, -7)) {
-			continue // the week in progress is not a cohort yet
-		}
-		r.Weeks = append(r.Weeks, Week{From: from, To: from.AddDate(0, 0, 6), N: len(byWeek[k])})
+		// the week in progress is listed as partial; it is never the cohort
+		partial := from.After(Monday(asOf).AddDate(0, 0, -7))
+		r.Weeks = append(r.Weeks, Week{From: from, To: from.AddDate(0, 0, 6), N: len(byWeek[k]), Partial: partial})
 	}
 	sort.Slice(r.Weeks, func(i, j int) bool { return r.Weeks[i].From.Before(r.Weeks[j].From) })
 	r.Cohort = Week{From: cur, To: cur.AddDate(0, 0, 6), N: len(byWeek[cur.Format("2006-01-02")])}
@@ -488,8 +490,12 @@ type Headline struct {
 	Age      string          `json:"age"`
 	Share    lifetable.Share `json:"share"`
 	Label    string          `json:"label"`
-	Due      *string         `json:"due"`
-	DueAt    *time.Time      `json:"-"`
+	// Period names the tokens the share is of; Weighted says the share is
+	// weighted by launchpad, so Share.K over Share.N is not the share
+	Period   string     `json:"period"`
+	Weighted bool       `json:"weighted"`
+	Due      *string    `json:"due"`
+	DueAt    *time.Time `json:"-"`
 }
 
 // HeadlineFor is the 7-day share of the cohort, or when it is due.
@@ -498,7 +504,7 @@ func (r *Result) HeadlineFor(pad, def string) Headline {
 	row, _ := t.RowAt(HeadlineAge)
 	d, _ := lifetable.DefinitionByKey(def)
 	label := d.Name + " after 7 days"
-	h := Headline{FigureID: SurvivalID(pad, def, r.Cohort.Key(), HeadlineAge), Age: HeadlineAge, Label: label,
+	h := Headline{FigureID: SurvivalID(pad, def, r.Cohort.Key(), HeadlineAge), Age: HeadlineAge, Label: label, Period: "tokens born " + r.Cohort.Label(), Weighted: t.Weighted,
 		Share: lifetable.Share{K: row.Alive, N: row.AtRisk, Value: row.Survival, Lo: row.Lo, Hi: row.Hi, Reason: row.Reason}}
 	if row.Survival == nil && row.AtRisk < lifetable.MinSample {
 		// Due when the 30th launch of the cohort turns 7 days old.

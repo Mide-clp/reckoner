@@ -1,10 +1,10 @@
 # Half-Life
 
-Life tables for Solana token launches.
+How long new Solana tokens survive, by launchpad, every week.
 
-Half-Life answers one question: of the tokens launched on Solana, how many are still alive after an hour, a day, a week, a month? It picks launches by when they were born, so the dead ones are counted too. It reads each one again at six fixed ages: 1 hour, 6 hours, 24 hours, 3 days, 7 days and 30 days.
+Half-Life answers one question: of the new tokens made on Solana, how many are still trading after an hour, a day, a week? It picks tokens by when they were born, so the ones that are gone are counted too. It checks each one at fixed ages: 1 hour, 6 hours, 1 day, 3 days and 7 days, and at 30 days once its tokens are that old.
 
-"Alive" means the pool still holds at least a floor ($1,000, $5,000 or $25,000) at that reading, or, under the trading definition, that it still trades. A launch that falls under the floor is counted dead from then on. The tables also count how many came back above it.
+"Still trading" means the token's pool still holds $5,000 or more at a check. A token that falls under that line counts as gone from then on. The full chart can move the line to $1,000 or $25,000, or use the other test, "traded that day": at least one trade in the day before the check.
 
 An entry for the CoinGecko and Superteam "Long Tail" hackathon, track: Analytics, Data and Media.
 
@@ -46,7 +46,7 @@ Keys live in the keys folder, `KEYS_DIR` (default `./data/keys`). Each file hold
 | `half_life_publisher.json` | The key that signs each edition's memo | Half-Life, on first live start. Its address is in the log; send it a little SOL to pay for memos |
 | `halflife_admin_token` | The operator's token (pause collecting for everyone, freeze or anchor an edition, see key usage) | Half-Life, on first start |
 
-Readers never see or give a key. Signing in, which only My bags needs, means signing a short message with a Solana wallet. It is never a transaction and never asks for a private key.
+Readers never see or give a key. Signing in, which only Your tokens needs, means signing a short message with a Solana wallet. It is never a transaction and never asks for a private key.
 
 Settings in `.env` you may want:
 

@@ -208,8 +208,10 @@ func (s *Server) pipeline(w http.ResponseWriter, r *http.Request) {
 	} else {
 		born.Note = "not known: no share followed yet"
 	}
-	tables := mk("tables", "In this week's tables")
+	// product review finding 2: name what it counts; it is the base of
+	// the week's tables, cohort.n on every other route
+	tables := mk("tables", "Tokens followed, born "+res.Cohort.Label())
 	tables.Count = res.Cohort.N
-	tables.Note = "tokens born " + res.Cohort.Label()
+	tables.Note = "the tokens this week's tables are about"
 	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "stations": []*station{born, sampled, r1, r24, r7, tables}})
 }

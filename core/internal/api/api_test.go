@@ -130,9 +130,12 @@ func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	// its own tables at the same floor, and a week with none is a 404, not
 	// the latest week's tables under another name
 	var lt struct {
-		Cohort struct{ From string }   `json:"cohort"`
-		Weeks  []struct{ From string } `json:"weeks"`
-		All    struct {
+		Cohort struct{ From string } `json:"cohort"`
+		Weeks  []struct {
+			From    string
+			Partial bool
+		} `json:"weeks"`
+		All struct {
 			N    int `json:"n"`
 			Rows []struct {
 				Age    string `json:"age"`
@@ -147,7 +150,17 @@ func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	if len(lt.Weeks) < 2 {
 		t.Fatalf("weeks %v: want at least two to compare", lt.Weeks)
 	}
-	prev := lt.Weeks[len(lt.Weeks)-2].From
+	// the week before the cohort; a partial week (still in progress) may
+	// follow the cohort in the list, and is never the cohort
+	prev := ""
+	for i, w := range lt.Weeks {
+		if w.From == cur && i > 0 {
+			prev = lt.Weeks[i-1].From
+		}
+		if w.Partial && w.From <= cur {
+			t.Errorf("week %s is partial but not after the cohort %s", w.From, cur)
+		}
+	}
 	code, body := get("/api/life-tables?floor=1000&cohort=" + prev)
 	lt.Cohort.From, lt.All.N = "", 0
 	_ = json.Unmarshal([]byte(body), &lt)

@@ -20,10 +20,12 @@ type cohortJSON struct {
 	To    string `json:"to"`
 	Label string `json:"label"`
 	N     int    `json:"n"`
+	// Partial: the week is still in progress
+	Partial bool `json:"partial"`
 }
 
 func cohortOf(w publish.Week) cohortJSON {
-	return cohortJSON{From: w.Key(), To: w.To.Format("2006-01-02"), Label: w.Label(), N: w.N}
+	return cohortJSON{From: w.Key(), To: w.To.Format("2006-01-02"), Label: w.Label(), N: w.N, Partial: w.Partial}
 }
 
 type paused struct {
@@ -191,9 +193,21 @@ type rowJSON struct {
 }
 
 type tableJSON struct {
-	Launchpad     string        `json:"launchpad"`
-	Name          string        `json:"name"`
-	N             int           `json:"n"` // tokens followed in the week
+	Launchpad string `json:"launchpad"`
+	Name      string `json:"name"`
+	N         int    `json:"n"` // tokens followed in the week
+	// the period the table is of (product review finding 10): every
+	// figure says which tokens it counts
+	From    string `json:"from"`
+	To      string `json:"to"`
+	Period  string `json:"period"`
+	Partial bool   `json:"partial"`
+	// Weighted: the all-launchpads shares are the launchpads' shares
+	// weighted by how many tokens each made, so a share is not alive over
+	// reached; print "based on N tokens", never "k of N"
+	Weighted bool `json:"weighted"`
+	// HalfGoneBy is the half-life as the span the checks support
+	HalfGoneBy    string        `json:"half_gone_by"`
 	BornEstimate  *int          `json:"born_estimate"`
 	SampledShare  *float64      `json:"sampled_share"`
 	LineStyle     string        `json:"line_style"`
@@ -209,6 +223,8 @@ func tableOut(res *publish.Result, pad, def string, w publish.Week) tableJSON {
 	out := tableJSON{Launchpad: pad, Name: res.PadName(pad), N: t.N, HalfLife: t.HalfLife, HalfLifeHours: t.HalfLifeHours,
 		HalfLifeID: publish.HalfLifeID(pad, def, w.Key())}
 	out.SampledShare, out.BornEstimate = res.ShareAndBorn(pad, w.From)
+	out.From, out.To, out.Period, out.Partial = w.Key(), w.To.Format("2006-01-02"), w.Label(), w.Partial
+	out.Weighted, out.HalfGoneBy = t.Weighted, note.HalfSpan(t.HalfLife)
 	if p, ok := res.Pad(pad); ok {
 		out.LineStyle = p.LineStyle
 	} else {

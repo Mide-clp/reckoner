@@ -108,6 +108,31 @@ func AgeWords(age string) string {
 	return age
 }
 
+// HalfSpan prints a half-life read off the fixed checks as the span the
+// data supports (product review finding 7): "within 1 hour", "1 to 6
+// hours", "6 hours to 1 day"; "over 30 days"; "" when it cannot be said.
+func HalfSpan(h string) string {
+	keys := []string{"1h", "6h", "24h", "3d", "7d", "30d"}
+	switch h {
+	case "":
+		return ""
+	case "over_30d":
+		return "over 30 days"
+	case "1h":
+		return "within 1 hour"
+	}
+	for i, k := range keys {
+		if k == h && i > 0 {
+			a, b := strings.SplitN(AgeWords(keys[i-1]), " ", 2), strings.SplitN(AgeWords(h), " ", 2)
+			if strings.TrimSuffix(a[1], "s") == strings.TrimSuffix(b[1], "s") {
+				return a[0] + " to " + AgeWords(h)
+			}
+			return AgeWords(keys[i-1]) + " to " + AgeWords(h)
+		}
+	}
+	return ""
+}
+
 // AgeAdj prints an age as a modifier: "7-day", "1-hour".
 func AgeAdj(age string) string {
 	w := strings.SplitN(AgeWords(age), " ", 2)
