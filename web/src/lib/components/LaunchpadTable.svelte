@@ -1,0 +1,152 @@
+<!-- LaunchpadTable (prototype padtable.js): every launchpad's 7 day share for one week of births, on one shared scale,
+     with the count each share is based on beside it, half gone by as the span the checks support, and the change
+     from the week before. The All launchpads row is weighted by launchpad, so it says "based on N", never k of n.
+     Sorting changes the URL in place (?sort, ?dir); a row opens its launchpad without reloading the page. -->
+<script lang="ts">
+  import { goto, replaceState } from '$app/navigation';
+  import { page } from '$app/state';
+  import type { LifeTables, Table } from '#lib/api';
+  import { pct, n as num } from '#lib/format';
+  import { table as W } from '#lib/copy/front';
+  import Help from './Help.svelte';
+
+  let { week, prev, current = null, label }: { week: LifeTables; prev: LifeTables | null; current?: string | null; label: string } = $props();
+
+  type Key = 'name' | 'n' | 'v' | 'half' | 'delta';
+  const COLS: { key: Key; first: 'asc' | 'desc'; help: string }[] = [
+    { key: 'name', first: 'asc', help: 'launchpad' },
+    { key: 'n', first: 'desc', help: 'tokens-followed' },
+    { key: 'v', first: 'desc', help: 'col-still' },
+    { key: 'half', first: 'desc', help: 'col-half' },
+    { key: 'delta', first: 'desc', help: 'col-change' },
+  ];
+  const HALF_ORDER = ['within 1 hour', '1 to 6 hours', '6 hours to 1 day', '1 to 3 days', '3 to 7 days', '7 to 30 days', 'over 30 days'];
+
+  type R = { id: string; name: string; n: number; v: number | null; lo: number | null; hi: number | null; old: number; half: string; prev: number | null; delta: number | null; weighted: boolean };
+  const r7 = (t: Table) => t.rows.find((r) => r.age === '7d');
+  function one(t: Table, p: Table | undefined, name = t.name): R {
+    const r = r7(t), pv = p ? (r7(p)?.survival ?? null) : null, v = r?.survival ?? null;
+    return { id: t.launchpad, name, n: t.n, v, lo: r?.lo ?? null, hi: r?.hi ?? null, old: r?.at_risk ?? 0, half: t.half_gone_by, prev: pv, delta: v != null && pv != null ? v - pv : null, weighted: t.weighted };
+  }
+  const rows = $derived(week.tables.map((t) => one(t, prev?.tables.find((x) => x.launchpad === t.launchpad))));
+  const all = $derived(one(week.all, prev?.all, W.all));
+  const mx = $derived.by(() => {
+    const top = Math.max(...rows.concat(all).map((r) => r.v ?? 0));
+    return [0.05, 0.1, 0.15, 0.2, 0.3, 0.5, 1].find((s) => s >= top * 1.15) ?? 1;
+  });
+  const X = (v: number) => Math.max(0, Math.min(100, (100 * v) / mx));
+
+  const q = page.url.searchParams;
+  let key = $state<Key>((COLS.find((c) => c.key === q.get('sort'))?.key) ?? 'v');
+  let dir = $state<'asc' | 'desc'>(q.get('dir') === 'asc' ? 'asc' : 'desc');
+
+  const sorted = $derived.by(() => {
+    const val = (r: R) => (key === 'name' ? r.name.toLowerCase() : key === 'half' ? (r.half ? HALF_ORDER.indexOf(r.half) : null) : r[key]);
+    const known = rows.filter((r) => r.v != null), few = rows.filter((r) => r.v == null);
+    known.sort((a, b) => {
+      const x = val(a), y = val(b);
+      if (x == null) return 1;
+      if (y == null) return -1;
+      const c = x < y ? -1 : x > y ? 1 : 0;
+      return dir === 'asc' ? c : -c;
+    });
+    few.sort((a, b) => b.n - a.n);
+    return known.concat(few); // too few to say always sit at the bottom
+  });
+
+  function sortBy(k: Key, d: 'asc' | 'desc') {
+    key = k; dir = d;
+    const u = new URL(page.url.href);
+    u.searchParams.set('sort', k); u.searchParams.set('dir', d);
+    replaceState(u, page.state);
+  }
+  function headClick(c: (typeof COLS)[number]) { sortBy(c.key, key === c.key ? (dir === 'asc' ? 'desc' : 'asc') : c.first); }
+  function rowClick(e: MouseEvent, id: string) {
+    if ((e.target as Element).closest('a') || getSelection()?.toString()) return;
+    goto(`/launchpad/${id}`);
+  }
+
+  function change(r: R) {
+    if (r.v == null) return null;
+    if (r.prev == null) return { dir: 'none', word: W.noPrev, tip: '' };
+    const same = pct(r.v) === pct(r.prev), unclear = !same && r.lo != null && r.hi != null && r.prev >= r.lo && r.prev <= r.hi;
+    const d = r.delta ?? 0, dirn = same ? 'same' : unclear ? 'unclear' : d > 0 ? 'up' : 'down';
+    const word = dirn === 'same' ? W.same : dirn === 'unclear' ? W.unclear : dirn === 'up' ? W.up(d) : W.down(d);
+    return { dir: dirn, word, tip: W.changeTip(pct(r.prev), pct(r.v), unclear) };
+  }
+  const ticks = $derived([0, mx / 2, mx].map((v, i) => ({ left: i * 50, t: v ? pct(v).replace('.0%', '%') : '0' })));
+  const colLabel = (k: Key) => W.cols[k];
+</script>
+
+{#snippet arrow(d: string)}
+  {#if d === 'up'}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10V2.5M2.8 5.5 6 2.3l3.2 3.2" /></svg>
+  {:else if d === 'down'}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v7.5M2.8 6.5 6 9.7l3.2-3.2" /></svg>
+  {:else if d === 'same'}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5h7M2.5 7.5h7" /></svg>{/if}
+{/snippet}
+
+{#snippet row(r: R, foot: boolean)}
+  {@const ch = change(r)}
+  {@const here = r.id === current}
+  <tr class:pt-few={r.v == null} class:pt-all={foot} aria-current={here ? 'true' : undefined} onclick={foot ? undefined : (e) => rowClick(e, r.id)}>
+    <th scope="row">
+      {#if foot}{r.name}<Help key="weighted" label={W.all} />{:else}<a class="pt-name" href={`/launchpad/${r.id}`} aria-current={here ? 'page' : undefined}>{r.name}</a>{#if here}<span class="pt-here"><Help key="this-page" label={W.pinnedHere}>{W.pinnedHere}</Help></span>{/if}{/if}
+    </th>
+    <td class="num">{num(r.n)}</td>
+    {#if r.v == null}
+      <td colspan="3" class="pt-why">{r.old ? W.tooFew(r.old, r.n) : W.tooYoung(r.n)}</td>
+    {:else}
+      <td class="pt-svc">
+        <div class="pt-sv" title={W.svTip(W.base(r.old), pct(r.lo), pct(r.hi), r.old < 150)}>
+          <span class="pt-track">
+            {#if r.lo != null && r.hi != null}<i class="pt-rg" class:open={r.hi > mx} style:left="{X(r.lo)}%" style:width="{(X(Math.min(r.hi, mx)) - X(r.lo)).toFixed(2)}%"></i>{/if}
+            <i class="pt-fill" style:width="{X(r.v)}%"></i>
+            {#if !foot && all.v != null}<i class="pt-avg" style:left="{X(all.v)}%"></i>{/if}
+          </span>
+          <b class="pt-pct">{pct(r.v)}</b>
+        </div>
+        <span class="pt-base">{W.base(r.old)}</span>
+      </td>
+      <td class="num">{r.half}</td>
+      <td class="num">{#if ch}<span class="pt-ch {ch.dir}" title={ch.tip || undefined}>{@render arrow(ch.dir)}{ch.word}</span>{#if ch.tip}<span class="vh">. {ch.tip}</span>{/if}{/if}</td>
+    {/if}
+    <td class="pt-go" aria-hidden="true">{foot ? '' : '›'}</td>
+  </tr>
+{/snippet}
+
+<div class="pt-wrap">
+  <div class="pt-tools">
+    <label class="pt-sortsel"><span>{W.sortBy}</span>
+      <select aria-label={W.sortLabel} value={`${key}:${dir}`} onchange={(e) => { const [k, d] = (e.currentTarget as HTMLSelectElement).value.split(':'); sortBy(k as Key, d as 'asc' | 'desc'); }}>
+        {#each COLS as c (c.key)}
+          {#each [c.first, c.first === 'asc' ? 'desc' : 'asc'] as d (d)}
+            <option value={`${c.key}:${d}`}>{colLabel(c.key)}, {d === 'asc' ? W.asc(c.key) : W.desc(c.key)}</option>
+          {/each}
+        {/each}
+      </select>
+    </label>
+  </div>
+  <table class="pt">
+    <caption class="vh">{W.caption(label, colLabel(key), dir)}</caption>
+    <colgroup><col class="c-name" /><col class="c-n" /><col class="c-v" /><col class="c-half" /><col class="c-d" /><col class="c-go" /></colgroup>
+    <thead>
+      <tr>
+        {#each COLS as c (c.key)}
+          <th scope="col" class:num={c.key !== 'v' && c.key !== 'name'} class:pt-svh={c.key === 'v'} aria-sort={key === c.key ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+            <button type="button" class:on={key === c.key} onclick={() => headClick(c)}>{colLabel(c.key)}{#if key === c.key}<svg class="pt-chev on" viewBox="0 0 16 16" aria-hidden="true">{#if dir === 'desc'}<path d="M8 3.5v9M4.5 9 8 12.5 11.5 9" />{:else}<path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7" />{/if}</svg>{:else}<svg class="pt-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" /></svg>{/if}</button><Help key={c.help} label={colLabel(c.key)} />
+            {#if c.key === 'v'}<span class="pt-axis" aria-hidden="true">{#each ticks as t (t.left)}<span style:left="{t.left}%">{t.t}</span>{/each}</span>{/if}
+          </th>
+        {/each}
+        <th class="pt-go" aria-hidden="true"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {#each sorted as r (r.id)}{@render row(r, false)}{/each}
+    </tbody>
+    <tfoot>{@render row(all, true)}</tfoot>
+  </table>
+  <p class="pt-key">
+    {#if all.v != null}<span><i class="k-avg"></i>{W.keyAll(pct(all.v))}<Help key="avg" label={W.keyAll(pct(all.v))} side="bottom" /></span>{/if}
+    <span><i class="k-rg"></i>{W.keyRange}<Help key="range" label={W.keyRange} side="bottom" /></span>
+    <span>{W.keyWhat(label)}</span>
+  </p>
+</div>

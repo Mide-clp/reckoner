@@ -1,0 +1,76 @@
+// The reader app reads only the core's public API. Every figure it prints comes from here, with its own count and period.
+import type { Share } from './format';
+
+export type Age = { key: string; hours: number; label: string; has_figure: boolean };
+export type Week = { from: string; to: string; label: string; n: number; partial?: boolean };
+export type Meta = {
+  app: string; mode: 'replay' | 'live'; data_kind: string; recorded_on: string; strip: string;
+  as_of: string; read_at: string; paused: boolean; paused_at: string | null;
+  attribution: string; attribution_url: string;
+  ages: Age[]; cohort: Week; first_figure: Record<string, string>;
+  last_edition: { id: number; week_of: string } | null;
+  followed_since_start: number; born_estimate: number | null; sampled_share: number | null;
+};
+export type Row = {
+  age: string; at_risk: number; alive: number; dead: number; not_yet: number; unread: number;
+  survival: number | null; lo: number | null; hi: number | null; figure_id?: string;
+};
+export type Table = {
+  launchpad: string; name: string; n: number; from: string; to: string; period: string; partial: boolean; weighted: boolean;
+  half_gone_by: string; half_life: string | null; born_estimate: number | null; sampled_share: number | null;
+  rows: Row[]; sentence?: { text: string };
+};
+export type Headline = { figure_id: string; age: string; share: Share; label: string; period: string; weighted: boolean; due: string | null };
+export type LifeTables = {
+  as_of: string; cohort: Week; weeks: Week[]; definition: string; floor: number; alive: string;
+  headline: Headline | null; all: Table; tables: Table[]; sentence?: { text: string };
+};
+export type Edition = {
+  id: number; week_of: string; label: string; frozen_at: string; as_of: string; method_version: number;
+  dataset_sha256: string; note: string[]; publisher: string | null; memo: string;
+  memo_status: 'unsigned' | 'sent' | 'confirmed'; memo_signature: string | null; memo_slot: number | null; memo_block_time: string | null;
+  headline: Headline | null; launches: number;
+};
+export type EditionFile = { name: string; rows: number | null; bytes: number; sha256: string; href: string };
+export type EditionDetail = {
+  edition: Edition; files: EditionFile[]; dataset_href: string; cluster: string; rpc_url: string; card_url: string;
+  dataset: { cohort_from: string; cohort_to: string; launches: number; headline: Headline | null; tables: (Table & { definition: string })[] };
+};
+
+export class NotFound extends Error {}
+
+async function get<T>(path: string, f: typeof fetch = fetch): Promise<T> {
+  const r = await f(path, { headers: { accept: 'application/json' } });
+  if (r.status === 404) throw new NotFound(path);
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json() as Promise<T>;
+}
+
+// meta is read once a minute at most; every page needs it for the badge and the footer
+let metaP: { at: number; p: Promise<Meta> } | null = null;
+export function meta(): Promise<Meta> {
+  if (!metaP || Date.now() - metaP.at > 60_000) metaP = { at: Date.now(), p: get<Meta>('/api/meta') };
+  metaP.p.catch(() => (metaP = null));
+  return metaP.p;
+}
+
+export const lifeTables = (cohort?: string) => get<LifeTables>('/api/life-tables' + (cohort ? `?cohort=${encodeURIComponent(cohort)}` : ''));
+export const editions = () => get<{ cluster: string; editions: Edition[] }>('/api/editions');
+export const edition = (id: string | number) => get<EditionDetail>(`/api/editions/${encodeURIComponent(String(id))}`);
+
+/** The week a page shows and the week before it, for "Since last week".
+ *  The cohort is the latest full week. While it has no tokens (a new copy, its first week still running), the week in
+ *  progress is shown instead, named as such, so a reader sees figures from the first hour. */
+export type Pair = { week: LifeTables; prev: LifeTables | null; partial: boolean };
+export async function weekPair(): Promise<Pair> {
+  let week = await lifeTables();
+  let partial = false;
+  if (!week.cohort.n) {
+    const p = week.weeks.filter((w) => w.partial && w.n > 0).at(-1);
+    if (p) { week = await lifeTables(p.from); partial = true; }
+  }
+  const before = week.weeks.filter((w) => !w.partial && w.from < week.cohort.from).at(-1);
+  let prev: LifeTables | null = null;
+  if (before && before.n > 0) prev = await lifeTables(before.from).catch(() => null);
+  return { week, prev, partial };
+}

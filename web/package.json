@@ -1,0 +1,32 @@
+{
+  "name": "half-life-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Half-Life's reader screens: This week, Launchpads and Weekly editions. A static app the core serves.",
+  "scripts": {
+    "dev": "vite dev --port 18803 --strictPort",
+    "build": "vite build",
+    "check": "svelte-kit sync && node scripts/check.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.0",
+    "@sveltejs/adapter-static": "4.0.1",
+    "@sveltejs/kit": "3.4.1",
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@types/node": "22.20.5",
+    "svelte": "5.57.2",
+    "svelte-check": "4.7.6",
+    "typescript": "6.0.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.3"
+  },
+  "engines": {
+    "node": ">=22.17"
+  },
+  "imports": {
+    "#lib/*": "./src/lib/*",
+    "#lib": "./src/lib/index.ts"
+  }
+}

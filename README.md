@@ -10,7 +10,7 @@ An entry for the CoinGecko and Superteam "Long Tail" hackathon, track: Analytics
 
 ## Status
 
-The backend runs: collection, life tables, weekly editions with a fingerprint on Solana, downloads, and the HTTP API under `/api/`. The reader's web app is being designed and is not in this repo yet. Until it is, `/` says so and `/api/meta` is the place to start.
+Collection, life tables, weekly editions with a fingerprint on Solana, downloads and the HTTP API under `/api/` all run. The reader's pages so far: This week (`/`), Launchpads (`/launchpads` and `/launchpad/<id>`) and Weekly editions (`/editions` and `/editions/<id>`, where your browser can verify a sealed edition against Solana). The other pages are on their way; their addresses open This week until then.
 
 ## Run it
 
@@ -107,12 +107,13 @@ Every answer carries the line **Data by CoinGecko API**.
 
 ## Developing
 
-`make check` runs gofmt, vet, every test against a throwaway Postgres, and a scan for secrets in what git would publish. `make drill` runs the memo path on a local Solana test validator. `make synth` regenerates the synthetic recording. The Go code is in `core/`; `platform/` is a shared kit taken as a git subtree.
+`make check` runs gofmt, vet, every test against a throwaway Postgres, and a scan for secrets in what git would publish. `make drill` runs the memo path on a local Solana test validator. `make synth` regenerates the synthetic recording. The Go code is in `core/`; the reader's pages are a SvelteKit app in `web/` (`npm run dev` on port 18803 against a core on 18802; `npm run check`, `npm test`), built into the image; `platform/` is a shared kit taken as a git subtree.
 
 ## Credits and licence
 
 - Data by CoinGecko API.
 - Built from parts of `crypto-research-harness` and its shared platform kit.
 - Apache License 2.0; see `LICENSE`.
+- Fonts: Source Serif 4, Inter and JetBrains Mono, each under the SIL Open Font License 1.1 (`web/static/fonts/OFL-SourceSerif4.txt`).
 
 Half-Life is a record of what happened. It is not advice.

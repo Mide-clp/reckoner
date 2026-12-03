@@ -1,0 +1,13 @@
+# Only what the image needs goes to the builder: never data, keys, private notes or local builds.
+.git
+data
+docs
+.env
+.env.*
+.keys
+**/node_modules
+web/build
+web/.svelte-kit
+web/test-results
+bin
+tmp

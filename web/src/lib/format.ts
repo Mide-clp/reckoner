@@ -1,0 +1,105 @@
+// The one number rule for every screen (PRODUCT-VOICE section 3, product review 1 findings 2, 3, 7 and 10).
+// Headline sentences and big numbers say "1 in N"; tables and charts say percent; the big number's caption joins
+// them once with the count the figure was worked from. A figure from a week other than the one in view names it.
+
+export type Share = { k: number; n: number; value: number | null; lo: number | null; hi: number | null; reason?: string };
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const mon = (i: number) => MONTHS[i].slice(0, 3);
+
+/** 1,234 */
+export const n = (v: number | null | undefined) => (v == null ? '' : Math.round(v).toLocaleString('en-US'));
+
+/** Percent with precision by size: whole from 10%, one decimal from 1% to 10%, two under 1%, words under 0.01%. */
+export function pct(v: number | null | undefined): string {
+  if (v == null) return '';
+  const p = v * 100;
+  if (v > 0 && p < 0.01) return 'under 0.01%';
+  if (p > 0 && p < 1) return p.toFixed(2) + '%';
+  if (p < 10) return p.toFixed(1) + '%';
+  return p.toFixed(0) + '%';
+}
+
+/** "1 in 43", or null when there is no share or it is zero. */
+export function oneIn(v: number | null | undefined): string | null {
+  if (v == null || v <= 0) return null;
+  if (v >= 0.5) return null; // above a half, "1 in 2" says less than the percent
+  return `1 in ${n(Math.round(1 / v))}`;
+}
+
+export const range = (lo: number | null | undefined, hi: number | null | undefined) => (lo == null || hi == null ? '' : `${pct(lo)} to ${pct(hi)}`);
+
+/** Points between two shares: "2.1 points", "1 point". */
+export function points(d: number): string {
+  const v = (Math.abs(d) * 100).toFixed(1).replace(/\.0$/, '');
+  return `${v} ${v === '1' ? 'point' : 'points'}`;
+}
+
+/** A dollar amount: "$5,000", "$282 million", "$10.0 billion". */
+export function usd(v: number): string {
+  if (v >= 1e9) return '$' + (v / 1e9).toFixed(1) + ' billion';
+  if (v >= 1e6) return '$' + Math.round(v / 1e6) + ' million';
+  return '$' + n(v);
+}
+
+const D = (s: string) => new Date(s.length === 10 ? s + 'T00:00:00Z' : s);
+
+/** Tables: "30 Nov 2026". */
+export function date(s: string): string {
+  const d = D(s);
+  return `${d.getUTCDate()} ${mon(d.getUTCMonth())} ${d.getUTCFullYear()}`;
+}
+/** Sentences: "30 November 2026". */
+export function longDate(s: string): string {
+  const d = D(s);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+/** "Monday 14 December 2026" */
+export function dayDate(s: string): string {
+  const d = D(s);
+  return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getUTCDay()]} ${longDate(s)}`;
+}
+/** "30 Nov 2026, 00:30 UTC" */
+export function time(s: string | null | undefined): string {
+  if (!s) return '';
+  const d = D(s);
+  const hh = String(d.getUTCHours()).padStart(2, '0'), mm = String(d.getUTCMinutes()).padStart(2, '0');
+  return `${date(s)}, ${hh}:${mm} UTC`;
+}
+
+/** A week of births, named once: "23 to 29 Nov 2026", "30 Nov to 6 Dec 2026", "29 Dec 2026 to 4 Jan 2027".
+ *  long: "23 to 29 November 2026", for sentences. */
+export function period(from: string, to: string, long = false): string {
+  const a = D(from), b = D(to);
+  const m = long ? (i: number) => MONTHS[i] : mon;
+  if (a.getUTCFullYear() !== b.getUTCFullYear()) return `${a.getUTCDate()} ${m(a.getUTCMonth())} ${a.getUTCFullYear()} to ${b.getUTCDate()} ${m(b.getUTCMonth())} ${b.getUTCFullYear()}`;
+  if (a.getUTCMonth() !== b.getUTCMonth()) return `${a.getUTCDate()} ${m(a.getUTCMonth())} to ${b.getUTCDate()} ${m(b.getUTCMonth())} ${b.getUTCFullYear()}`;
+  return `${a.getUTCDate()} to ${b.getUTCDate()} ${m(b.getUTCMonth())} ${b.getUTCFullYear()}`;
+}
+
+// ---- ages ----
+export const AGE_WORD: Record<string, string> = { '1h': '1 hour', '6h': '6 hours', '24h': '1 day', '3d': '3 days', '7d': '7 days', '30d': '30 days' };
+export const AGE_TICK: Record<string, string> = { '1h': '1 h', '6h': '6 h', '24h': '1 d', '3d': '3 d', '7d': '7 d', '30d': '30 d' };
+/** "a week old", "a day old", "6 hours old" */
+export const AGE_OLD: Record<string, string> = { '1h': 'an hour old', '6h': '6 hours old', '24h': 'a day old', '3d': '3 days old', '7d': 'a week old', '30d': '30 days old' };
+/** "a week later", "a day later" */
+export const AGE_LATER: Record<string, string> = { '1h': 'an hour later', '6h': '6 hours later', '24h': 'a day later', '3d': '3 days later', '7d': 'a week later', '30d': 'a month later' };
+
+/**
+ * The count a share was worked from, beside it. A share weighted by launchpad (all launchpads together) is not k of n,
+ * so it never prints as one: it says how many tokens it is based on. weighted is also inferred when k/n is not the value,
+ * for editions frozen before the API said so.
+ */
+export function base(s: Share, age: string, weighted?: boolean): string {
+  const w = weighted || (s.value != null && s.n > 0 && Math.abs(s.k / s.n - s.value) > 1e-9);
+  return w ? `based on ${n(s.n)} tokens ${AGE_OLD[age]}` : `${n(s.k)} of ${n(s.n)} tokens ${AGE_OLD[age]}`;
+}
+
+/** The big number's caption, joining the forms once: "1 in 43 (2.3%, based on 767 tokens a week old)". */
+export function joined(s: Share, age: string, weighted?: boolean): string {
+  const o = oneIn(s.value);
+  return `${o ? o + ' (' + pct(s.value) + ', ' : pct(s.value) + ' ('}${base(s, age, weighted)})`;
+}
+
+/** The fewest tokens a share needs (the API's own floor). */
+export const FLOOR_N = 30;

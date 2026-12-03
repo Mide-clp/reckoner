@@ -1,6 +1,16 @@
-# Half-Life: one image, the Go core with the recording sets baked in.
-# The web app is added here when its design lands.
+# Half-Life: one image, the Go core with the recording sets and the reader app baked in.
 ARG GO_VERSION=1.25
+ARG NODE_VERSION=22
+
+# the reader app: a static build the core serves (HALFLIFE_WEB)
+FROM node:${NODE_VERSION}-alpine AS web
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json web/.npmrc ./
+RUN npm ci --no-audit --no-fund
+COPY platform/ui/src/ /src/platform/ui/src/
+COPY web/ ./
+RUN npm run build
+
 FROM golang:${GO_VERSION}-alpine AS build
 WORKDIR /src
 COPY platform/go.mod platform/go.sum platform/
@@ -16,6 +26,7 @@ RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 app
 WORKDIR /app/core
 COPY --from=build /out/app /app/core/app
 COPY fixtures/ /app/fixtures/
+COPY --from=web /src/web/build/ /app/web/build/
 USER app
 # everything the app writes goes under DATA_DIR (bind-mounted by compose);
 # no key is ever baked into the image
