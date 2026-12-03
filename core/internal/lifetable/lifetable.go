@@ -177,17 +177,20 @@ func States(l Launch, d Definition, asOf time.Time) []State {
 
 // Row is one age of a life table.
 type Row struct {
-	Age      string   `json:"age"`
-	AtRisk   int      `json:"at_risk"`
-	Deaths   int      `json:"deaths"`
-	Dead     int      `json:"dead"`
-	Alive    int      `json:"alive"`
-	NotYet   int      `json:"not_yet"`
-	Unread   int      `json:"unread"`
-	Survival *float64 `json:"survival"`
-	Lo       *float64 `json:"lo"`
-	Hi       *float64 `json:"hi"`
-	Reason   string   `json:"reason,omitempty"`
+	Age    string `json:"age"`
+	AtRisk int    `json:"at_risk"`
+	Deaths int    `json:"deaths"`
+	// DeathsMissing are the deaths read as a pool CoinGecko no longer
+	// returns (twice, a run apart), not as a reading under the line
+	DeathsMissing int      `json:"deaths_missing"`
+	Dead          int      `json:"dead"`
+	Alive         int      `json:"alive"`
+	NotYet        int      `json:"not_yet"`
+	Unread        int      `json:"unread"`
+	Survival      *float64 `json:"survival"`
+	Lo            *float64 `json:"lo"`
+	Hi            *float64 `json:"hi"`
+	Reason        string   `json:"reason,omitempty"`
 }
 
 // Table is one life table.
@@ -232,6 +235,9 @@ func Compute(launches []Launch, d Definition, asOf time.Time) Table {
 				r.AtRisk++
 				r.Deaths++
 				r.Dead++
+				if l.Readings[Ages[i].Key].Status == StatusMissing {
+					r.DeathsMissing++
+				}
 			case Dead:
 				r.AtRisk++
 				r.Dead++

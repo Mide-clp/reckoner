@@ -2,6 +2,7 @@ package collect
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/mide-clp/half-life/core/internal/cg"
@@ -87,6 +88,12 @@ func (d *Deps) Read(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		if len(got) == 0 && len(batch) >= 5 {
+			// an answer with none of several pools asked is a failed read,
+			// not fifty deaths; the readings stay due and are asked again
+			// (a small batch goes on: a vanished pool needs two misses)
+			return fmt.Errorf("pools/multi answered none of %d pools asked", len(batch))
+		}
 		at := d.now()
 		// follow graduations to the new pool and read it in the same run
 		moved := map[string]string{}
@@ -118,9 +125,10 @@ func (d *Deps) Read(ctx context.Context) error {
 					}
 				}
 				graduated = true
-				if newer != nil { // the new pool was read; else keep the old pool's answer
-					np, ok2 := newer[to]
-					p, ok, hash, addr = np, ok2, newHash, to
+				// the new pool when CoinGecko returns it; else (not indexed yet,
+				// or not read) this reading keeps the old pool's answer
+				if np, ok2 := newer[to]; ok2 {
+					p, ok, hash, addr = np, true, newHash, to
 				}
 			}
 			for _, x := range dues {
@@ -135,7 +143,14 @@ func (d *Deps) Read(ctx context.Context) error {
 
 func (d *Deps) saveReading(ctx context.Context, x due, addr string, p cg.Pool, ok, graduated bool, at time.Time, hash *string, sol float64) error {
 	if !ok {
-		_, err := d.DB.Exec(ctx, `update observations set observed_at = $3, status = 'missing', pool_address = $4, resp_hash = $5
+		// a pool not returned is asked for once more on the next run; only
+		// a second miss is stored as missing (which counts as dead)
+		tag, err := d.DB.Exec(ctx, `update observations set missed_at = $3
+			where launch_id = $1 and age = $2 and status = 'due' and missed_at is null`, x.launch, x.age, at)
+		if err != nil || tag.RowsAffected() > 0 {
+			return err
+		}
+		_, err = d.DB.Exec(ctx, `update observations set observed_at = $3, status = 'missing', pool_address = $4, resp_hash = $5
 			where launch_id = $1 and age = $2 and status = 'due'`, x.launch, x.age, at, addr, hash)
 		return err
 	}

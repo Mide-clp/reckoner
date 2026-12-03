@@ -249,6 +249,16 @@ func TestSamplerReaderBirths(t *testing.T) {
 	if err := d.Read(ctx); err != nil {
 		t.Fatalf("read: %v", err)
 	}
+	// C was not returned once: asked again before it is stored missing
+	var st string
+	_ = d.DB.QueryRow(ctx, `select o.status from observations o join launches l on l.id = o.launch_id where l.base_mint = 'C' and o.age = '1h'`).Scan(&st)
+	if st != "due" {
+		t.Errorf("C after one miss = %s, want due", st)
+	}
+	*now = time.Date(2026, 12, 1, 11, 54, 0, 0, time.UTC)
+	if err := d.Read(ctx); err != nil {
+		t.Fatalf("read: %v", err)
+	}
 	type obs struct {
 		status, pool string
 		reserve      *float64
@@ -502,5 +512,45 @@ func TestVenueAssignBySuffixThenCategory(t *testing.T) {
 	}
 	if v.BySuffix() {
 		t.Error("a pad told apart by category needs token info")
+	}
+}
+
+// TestNoAnswerIsNotDeath: an answer with none of the pools asked is a
+// failed read, and a graduation whose new pool CoinGecko has not indexed
+// keeps the old pool's reading (review finding 3).
+func TestNoAnswerIsNotDeath(t *testing.T) {
+	d, f, now := setup(t)
+	ctx := context.Background()
+	if err := d.Sample(ctx); err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	for i := range f.pools {
+		f.pools[i].reserve = -1 // none returned
+	}
+	f.mu.Unlock()
+	*now = time.Date(2026, 12, 1, 11, 52, 0, 0, time.UTC) // all six 1-hour readings are open
+	if err := d.Read(ctx); err == nil {
+		t.Error("an empty answer was taken as an answer")
+	}
+	if n := count(t, d, `select count(*) from observations where status = 'missing' or missed_at is not null`); n != 0 {
+		t.Fatalf("%d readings marked missing from an empty answer", n)
+	}
+	// A graduates to a pool CoinGecko does not return yet
+	f.mu.Lock()
+	for i := range f.pools {
+		f.pools[i].reserve = 9000
+	}
+	f.pools[0].completed, f.pools[0].migrated = true, "PA9"
+	f.mu.Unlock()
+	if err := d.Read(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var st string
+	var res *float64
+	_ = d.DB.QueryRow(ctx, `select o.status, o.reserve_usd::float8 from observations o join launches l on l.id = o.launch_id
+		where l.base_mint = 'A' and o.age = '1h'`).Scan(&st, &res)
+	if st == "missing" || st == "due" || res == nil {
+		t.Errorf("A at graduation = %s %v, want the old pool's reading", st, res)
 	}
 }
