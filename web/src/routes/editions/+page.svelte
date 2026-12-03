@@ -90,7 +90,7 @@
             <tr>
               <td><a href={`/editions/${e.id}`}>No. {e.id}</a></td>
               <td data-label={W.cols.born}>{born(e)}</td>
-              <td class="r" data-label={W.cols.still}>{#if e.headline?.share.value != null}<b>{pct(e.headline.share.value)}</b><br /><small>{W.basedOn(e.headline.share.n)}</small>{:else}<small>too few tokens {AGE_OLD['7d']}</small>{/if}</td>
+              <td class="r" data-label={W.cols.still}><span>{#if e.headline?.share.value != null}<b>{pct(e.headline.share.value)}</b><br /><small>{W.basedOn(e.headline.share.n)}</small>{:else}<small>too few tokens {AGE_OLD['7d']}</small>{/if}</span></td>
               <td data-label={W.cols.frozen}>{time(e.frozen_at)}</td>
               <td data-label={W.cols.sealed}>{@render glyph(sealed(e))}</td>
             </tr>
