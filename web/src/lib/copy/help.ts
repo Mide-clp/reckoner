@@ -15,7 +15,7 @@ export const help: Record<string, HelpEntry> = {
   'still-7d': { text: 'Of the tokens a week old, the share whose pool still held $5,000 or more to trade against 7 days after birth.' },
   'still-age': { text: 'Of the tokens that reached this age, the share whose pool still held $5,000 or more to trade against.' },
   cohort: { text: 'The week the tokens were born. Each is followed from its first hour.' },
-  partial: { text: 'This week is still running, so its figures grow as its tokens age. Its tables are frozen the Monday after it ends.' },
+  partial: { text: 'This week is still running, so its figures grow as its tokens age. Its tables are frozen once all its tokens are a week old.' },
   'axis-share': { text: 'The share of the tokens still trading, starting from all of them at birth.' },
   'axis-age': { text: 'Each token is checked at 1 hour, 6 hours, 1 day, 3 days and 7 days after birth.' },
   'half-gone': { text: 'The first check by which half of the tokens were gone.' },

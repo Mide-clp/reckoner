@@ -21,7 +21,7 @@
   // help words: the copy file, plus the one sentence that needs the date the figures were saved
   $effect(() => {
     const entries = { ...help };
-    if (meta) entries['figures-from'] = { text: shell.figuresFromHelp(longDate(meta.recorded_on)) };
+    if (meta) entries['figures-from'] = { text: shell.figuresFromHelp(longDate(meta.recorded_on ?? meta.as_of)) };
     setHelp(entries, { markLabel: (l) => `About ${l}` });
   });
 
@@ -43,7 +43,7 @@
   // the badge: how old the figures are, in one fact (product review 1, finding 12)
   const badge = $derived(
     !meta ? null
-      : meta.mode === 'replay' ? (meta.data_kind === 'synthetic' ? { word: shell.example, key: 'example' } : { word: shell.figuresFrom(date(meta.recorded_on)), key: 'figures-from' })
+      : meta.mode === 'replay' ? (meta.data_kind === 'synthetic' ? { word: shell.example, key: 'example' } : { word: shell.figuresFrom(date(meta.recorded_on ?? meta.as_of)), key: 'figures-from' })
       : meta.paused ? { word: shell.paused, key: 'paused' }
       : { word: shell.live, key: 'live' },
   );

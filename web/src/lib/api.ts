@@ -4,7 +4,7 @@ import type { Share } from './format';
 export type Age = { key: string; hours: number; label: string; has_figure: boolean };
 export type Week = { from: string; to: string; label: string; n: number; partial?: boolean };
 export type Meta = {
-  app: string; mode: 'replay' | 'live'; data_kind: string; recorded_on: string; strip: string;
+  app: string; mode: 'replay' | 'live'; data_kind: string; recorded_on: string | null; strip: string;
   as_of: string; read_at: string; paused: boolean; paused_at: string | null;
   attribution: string; attribution_url: string;
   ages: Age[]; cohort: Week; first_figure: Record<string, string>;

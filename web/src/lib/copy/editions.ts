@@ -10,7 +10,7 @@ export const editions = {
   promise: 'Weekly editions',
   verdict: (week: string, o: string) => `${week}: ${o} new tokens was still trading after a week.`,
   verdictFew: (week: string) => `${week}: too few tokens were a week old to say how many were still trading.`,
-  def: '<b>Frozen</b>: every Monday the week before is fixed, and its figures never change. <b>Sealed</b>: its fingerprint is written to Solana, so anyone can verify that.',
+  def: '<b>Frozen</b>: each week is fixed once all its tokens are a week old, on the second Monday after it starts, and its figures never change. <b>Sealed</b>: its fingerprint is written to Solana, so anyone can verify that.',
   sealedCount: (sealed: number, all: number) => (sealed === all ? (all === 1 ? 'It is sealed.' : `All ${word(all).toLowerCase()} are sealed.`) : sealed === 0 ? (all === 1 ? 'It is not sealed yet.' : `None of the ${word(all).toLowerCase()} is sealed yet.`) : `${word(sealed)} of the ${word(all).toLowerCase()} are sealed.`),
   open: 'Open the latest edition',
   latest: 'the latest edition',
