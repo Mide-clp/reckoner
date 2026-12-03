@@ -109,8 +109,10 @@ var ErrExpired = errors.New("the memo did not land before its blockhash expired"
 
 // Send simulates, sends and waits for the memo to be confirmed, sending
 // the same bytes again while it waits. sent is called with the signature
-// as soon as it is known, so a crash after sending leaves it on record.
-func (p *Publisher) Send(ctx context.Context, memo string, sent func(sig string)) (*Landed, error) {
+// and the blockhash's last valid height as soon as they are known (before
+// the first send), so a crash after sending leaves both on record and
+// Recheck can settle the memo later.
+func (p *Publisher) Send(ctx context.Context, memo string, sent func(sig string, lastValid uint64)) (*Landed, error) {
 	tx, last, err := p.Build(ctx, memo)
 	if err != nil {
 		return nil, err
@@ -125,7 +127,7 @@ func (p *Publisher) Send(ctx context.Context, memo string, sent func(sig string)
 	}
 	sig := tx.ID()
 	if sent != nil {
-		sent(sig.String())
+		sent(sig.String(), last)
 	}
 	poll := p.Poll
 	if poll <= 0 {
@@ -211,4 +213,52 @@ func Check(r *Read, memo, publisher string) error {
 		return fmt.Errorf("signed by %s, not the publisher %s", r.Signer, publisher)
 	}
 	return nil
+}
+
+// Outcome is what Recheck found for a memo sent earlier.
+type Outcome int
+
+const (
+	InFlight      Outcome = iota // not found yet, and its blockhash is still valid
+	OnChain                      // on the cluster, without error
+	Dropped                      // not found and its blockhash expired: it never landed and may be sent again
+	FailedOnChain                // landed with an error: it may be sent again
+)
+
+// Recheck settles a memo sent earlier from its signature and the last
+// valid height of its blockhash (0 when unknown, which is never taken as
+// dropped).
+func Recheck(ctx context.Context, rpc RPC, signature string, lastValid uint64) (Outcome, *Landed, error) {
+	sig, err := wallet.ParseSignature(signature)
+	if err != nil {
+		return InFlight, nil, err
+	}
+	m, err := rpc.GetTransaction(ctx, sig)
+	if err != nil {
+		return InFlight, nil, err
+	}
+	if m != nil {
+		if m.Failed() {
+			return FailedOnChain, nil, nil
+		}
+		return OnChain, &Landed{Signature: signature, Slot: m.Slot, BlockTime: m.BlockTime}, nil
+	}
+	if lastValid == 0 {
+		return InFlight, nil, nil
+	}
+	h, err := rpc.GetBlockHeight(ctx)
+	if err != nil {
+		return InFlight, nil, err
+	}
+	if h > lastValid {
+		// one more look: a transaction can land in the last valid block
+		if m, err := rpc.GetTransaction(ctx, sig); err == nil && m != nil {
+			if m.Failed() {
+				return FailedOnChain, nil, nil
+			}
+			return OnChain, &Landed{Signature: signature, Slot: m.Slot, BlockTime: m.BlockTime}, nil
+		}
+		return Dropped, nil, nil
+	}
+	return InFlight, nil, nil
 }

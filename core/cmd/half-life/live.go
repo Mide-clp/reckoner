@@ -98,12 +98,15 @@ func (c *core) startLive(ctx context.Context) error {
 		return record(ctx, c.db, c.cfg, filepath.Join(c.cfg.RecordingsDir, now.UTC().Format("2006-01-02")))
 	})
 
+	// every day: freeze each complete cohort week that has no edition yet
+	// (Monday's, or one missed while the service was down), each as of its
+	// own Monday 00:30, then settle and send memos
 	c.daily(ctx, "edition", 0, editions.FreezeMinute, func(ctx context.Context, now time.Time) error {
-		if now.UTC().Weekday() != time.Monday {
-			return nil
+		ids, err := editions.Backlog(ctx, c.db, now, c.kind, c.cfg.EditionsDir)
+		if len(ids) > 0 {
+			log.Printf("editions frozen: %v", ids)
 		}
-		_, err := editions.Freeze(ctx, c.db, now, c.kind, c.cfg.EditionsDir)
-		if err != nil && err != editions.ErrExists {
+		if err != nil {
 			return err
 		}
 		if c.cfg.AutoAnchor {
@@ -111,6 +114,8 @@ func (c *core) startLive(ctx context.Context) error {
 		}
 		return nil
 	})
+	// a memo left in flight by a crash or restart is settled from Solana
+	go c.settleMemos(ctx)
 	log.Printf("live: %d loops started", len(c.running))
 	return nil
 }

@@ -83,7 +83,7 @@ func runMemoDrill(ctx context.Context) error {
 	pub := &proof.Publisher{RPC: rpc, Signer: key}
 	sctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	landed, err := pub.Send(sctx, memo, func(sig string) { log.Printf("drill: sent %s", sig) })
+	landed, err := pub.Send(sctx, memo, func(sig string, _ uint64) { log.Printf("drill: sent %s", sig) })
 	if err != nil {
 		return err
 	}

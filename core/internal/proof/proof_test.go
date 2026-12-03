@@ -76,7 +76,7 @@ func TestSendAndReadBack(t *testing.T) {
 	c.landAfter = 6 // lands on the seventh check, after one resend
 	p := &Publisher{RPC: c, Signer: key, Poll: time.Millisecond}
 	var early string
-	l, err := p.Send(context.Background(), memo, func(s string) { early = s })
+	l, err := p.Send(context.Background(), memo, func(s string, _ uint64) { early = s })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,5 +121,39 @@ func TestRefusals(t *testing.T) {
 	c.simErr, c.landAfter, c.height = "", 1<<30, 101
 	if _, err := p.Send(context.Background(), memo, nil); err != ErrExpired {
 		t.Errorf("err = %v, want expired", err)
+	}
+}
+
+// TestRecheck settles a memo sent earlier (review finding 6): on chain,
+// still in flight while its blockhash is valid, dropped after it expired,
+// and never dropped when the last valid height is unknown.
+func TestRecheck(t *testing.T) {
+	ctx := context.Background()
+	key, _ := hotkey.NewEphemeral()
+	c := newCluster()
+	p := &Publisher{RPC: c, Signer: key, Poll: time.Millisecond}
+	l, err := p.Send(ctx, memo, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, got, err := Recheck(ctx, c, l.Signature, 100); err != nil || out != OnChain || got.Slot != 4242 {
+		t.Errorf("landed memo: %v %+v %v", out, got, err)
+	}
+	// signed and recorded, but it never reached the cluster
+	tx, last, err := p.Build(ctx, memo[:len(memo)-1]+"1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig := tx.ID().String()
+	c.height = last - 1
+	if out, _, _ := Recheck(ctx, c, sig, last); out != InFlight {
+		t.Errorf("before expiry: %v, want in flight", out)
+	}
+	c.height = last + 1
+	if out, _, _ := Recheck(ctx, c, sig, last); out != Dropped {
+		t.Errorf("after expiry: %v, want dropped", out)
+	}
+	if out, _, _ := Recheck(ctx, c, sig, 0); out != InFlight {
+		t.Errorf("unknown last valid height: %v, want in flight (never resent blind)", out)
 	}
 }

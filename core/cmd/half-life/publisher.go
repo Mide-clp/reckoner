@@ -130,8 +130,36 @@ func (c *core) anchorPending(ctx context.Context) {
 		return
 	}
 	for _, id := range ids {
-		if err := editions.Anchor(ctx, c.db, pub.pub, id); err != nil {
+		err := editions.Anchor(ctx, c.db, pub.pub, id)
+		switch {
+		case err == nil, errors.Is(err, editions.ErrAnchored):
+		case errors.Is(err, editions.ErrInFlight):
+			log.Printf("anchor edition %d: memo still in flight; checked again next pass", id)
+		default:
 			log.Printf("anchor edition %d: %v", id, err)
 		}
+	}
+}
+
+// settleMemos brings every edition left sending or sent up to date from
+// Solana: confirmed when its memo landed, unsigned when it never did. It
+// sends nothing.
+func (c *core) settleMemos(ctx context.Context) {
+	ids, err := editions.Unsettled(ctx, c.db)
+	if err != nil || len(ids) == 0 {
+		return
+	}
+	pub, err := c.publisher(ctx)
+	if err != nil || pub == nil {
+		log.Printf("memos: %d editions left in flight; no publisher RPC to settle them (%v)", len(ids), err)
+		return
+	}
+	for _, id := range ids {
+		st, err := editions.Settle(ctx, c.db, pub.rpc, id)
+		if err != nil {
+			log.Printf("memo of edition %d: %v", id, err)
+			continue
+		}
+		log.Printf("memo of edition %d: %s", id, st)
 	}
 }

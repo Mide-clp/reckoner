@@ -239,7 +239,14 @@ func (s *Server) anchor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.Hooks.Anchor(r.Context(), e.ID); err != nil {
-		writeErr(w, 502, "The memo was not sent: "+err.Error())
+		switch {
+		case errors.Is(err, editions.ErrAnchored):
+			writeErr(w, 409, "This edition's memo is already on Solana.")
+		case errors.Is(err, editions.ErrInFlight):
+			writeErr(w, 409, "This edition's memo was sent and has not settled yet; it is not sent twice. Try again after its blockhash expires (about two minutes).")
+		default:
+			writeErr(w, 502, "The memo was not sent: "+err.Error())
+		}
 		return
 	}
 	s.writeJSON(w, 200, map[string]any{"id": e.ID, "sent": true})
