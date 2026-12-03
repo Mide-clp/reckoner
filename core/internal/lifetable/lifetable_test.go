@@ -102,7 +102,7 @@ func TestComputeHandBuiltCohort(t *testing.T) {
 	if tb.HalfLife != "6h" {
 		t.Errorf("half-life %q, want 6h", tb.HalfLife)
 	}
-	if tb.Rows[5].Survival != nil || tb.Rows[5].Reason != TooFew {
+	if tb.Rows[5].Survival != nil || tb.Rows[5].Reason != ReasonNotYet {
 		t.Errorf("30d should print nothing: %+v", tb.Rows[5])
 	}
 	// The same input gives the same hash.

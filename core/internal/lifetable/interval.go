@@ -15,6 +15,9 @@ const MinSample = 30
 // TooFew is the reason a share is not printed.
 const TooFew = "too few launches"
 
+// ReasonNotYet is the reason when no launch is old enough for the age yet.
+const ReasonNotYet = "not yet old enough"
+
 // Interval is a two-sided interval, served as [lo, hi].
 type Interval [2]float64
 

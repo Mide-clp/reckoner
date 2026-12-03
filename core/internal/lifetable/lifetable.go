@@ -259,6 +259,9 @@ func Compute(launches []Launch, d Definition, asOf time.Time) Table {
 	for i := range t.Rows {
 		r := &t.Rows[i]
 		s := NewShare(r.Alive, r.AtRisk)
+		if r.AtRisk == 0 && r.NotYet > 0 {
+			s.Reason = ReasonNotYet
+		}
 		r.Survival, r.Lo, r.Hi, r.Reason = s.Value, s.Lo, s.Hi, s.Reason
 		fmt.Fprintf(h, "|%d,%d,%d,%d,%d", r.AtRisk, r.Deaths, r.Alive, r.NotYet, r.Unread)
 	}

@@ -45,6 +45,9 @@ func Stratify(parts []Table, weights []float64, d Definition) Table {
 		}
 		if r.AtRisk < MinSample || w == 0 {
 			r.Reason = TooFew
+			if r.AtRisk == 0 && r.NotYet > 0 {
+				r.Reason = ReasonNotYet
+			}
 			continue
 		}
 		v := sum / w

@@ -167,6 +167,14 @@ func (s Survival) Build() Sentence {
 			fmt.Sprintf("Only %s %s launches were old enough to read at %s.", Thousands(int64(s.Share.N)), s.Scope, AgeWords(s.Age)),
 			fmt.Sprintf("%s prints a share from %d launches up, so there is no figure yet.", app.Name, lifetable.MinSample),
 		)
+	case s.Share.N < s.N:
+		// the share is of the launches old enough, not of the whole week
+		text = join(
+			fmt.Sprintf("%s of %s sampled %s %s a %s reading.", Thousands(int64(s.Share.N)), who, span, wasWere(s.Share.N, "has", "have"), AgeAdj(s.Age)),
+			fmt.Sprintf("Of those, %s %s after %s.", Pct(*s.Share.Value), AliveWords(s.Def), AgeWords(s.Age)),
+			fmt.Sprintf("The 90%% range is %s.", Range(*s.Share.Lo, *s.Share.Hi)),
+			halfLine(s.HalfLife, s.Def),
+		)
 	default:
 		text = join(
 			fmt.Sprintf("Of %s sampled %s, %s %s after %s.", who, span, Pct(*s.Share.Value), AliveWords(s.Def), AgeWords(s.Age)),
@@ -208,8 +216,8 @@ func Runners(scope string, s lifetable.Share, asOf time.Time, kind string, ids [
 
 // Funnel is the launch-to-listing sentence.
 func Funnel(scope string, launched, graduated, listed int, asOf time.Time, kind string, ids []string) Sentence {
-	text := join(fmt.Sprintf("Of %s %s launches, %s graduated to an open pool and %s were listed on CoinGecko.",
-		Thousands(int64(launched)), scope, Thousands(int64(graduated)), Thousands(int64(listed))))
+	text := join(fmt.Sprintf("Of %s %s launches, %s graduated to an open pool and %s %s listed on CoinGecko.",
+		Thousands(int64(launched)), scope, Thousands(int64(graduated)), Thousands(int64(listed)), wasWere(listed, "was", "were")))
 	return Sentence{Text: text, SourceLine: SourceLine(asOf, kind), FigureIDs: ids}
 }
 
@@ -268,4 +276,12 @@ func Note(lines ...string) []string {
 		}
 	}
 	return out
+}
+
+// wasWere picks the singular form for one.
+func wasWere(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
 }

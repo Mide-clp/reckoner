@@ -128,7 +128,7 @@ func (s *Server) fairUse(h http.Handler) http.Handler {
 		if ok, wait := s.lim.Take(r, class); !ok {
 			secs := int(math.Ceil(wait.Seconds()))
 			w.Header().Set("Retry-After", strconv.Itoa(max(secs, 1)))
-			writeErr(w, http.StatusTooManyRequests, "Too many requests from your address in a short time. Wait "+strconv.Itoa(max(secs, 1))+" seconds and try again; everyone else is unaffected.")
+			writeErr(w, http.StatusTooManyRequests, "Too many requests from your address in a short time. Wait "+seconds(max(secs, 1))+" and try again; everyone else is unaffected.")
 			return
 		}
 		h.ServeHTTP(w, r)
@@ -137,3 +137,10 @@ func (s *Server) fairUse(h http.Handler) http.Handler {
 
 // SetLimiterClock replaces l's clock (tests).
 func SetLimiterClock(l *Limiter, now func() time.Time) { l.now = now }
+
+func seconds(n int) string {
+	if n == 1 {
+		return "1 second"
+	}
+	return strconv.Itoa(n) + " seconds"
+}

@@ -53,9 +53,9 @@ func TestSurvivalTenCases(t *testing.T) {
 		want string
 	}{
 		{Survival{Scope: "Solana", From: from, To: to, N: 18420, Age: "7d", Def: def("liquid_5k"), Share: share(310, 10000), HalfLife: "1h"},
-			"Of 18,420 Solana launches sampled between 30 November and 6 December, 3.1% still held $5,000 after 7 days. The 90% range is 2.8% to 3.4% (n = 10,000). Half were below it by the 1-hour reading."},
+			"10,000 of 18,420 Solana launches sampled between 30 November and 6 December have a 7-day reading. Of those, 3.1% still held $5,000 after 7 days. The 90% range is 2.8% to 3.4%. Half were below it by the 1-hour reading."},
 		{Survival{Scope: "pump.fun", From: from, To: to, N: 9000, Age: "7d", Def: def("liquid_1k"), Share: share(900, 6000), HalfLife: "6h"},
-			"Of 9,000 pump.fun launches sampled between 30 November and 6 December, 15% still held $1,000 after 7 days. The 90% range is 14% to 16% (n = 6,000). Half were below it by the 6-hour reading."},
+			"6,000 of 9,000 pump.fun launches sampled between 30 November and 6 December have a 7-day reading. Of those, 15% still held $1,000 after 7 days. The 90% range is 14% to 16%. Half were below it by the 6-hour reading."},
 		{Survival{Scope: "LaunchLab", From: from, To: to, N: 12, Age: "7d", Def: def("liquid_5k"), Share: share(1, 12)},
 			"Only 12 LaunchLab launches were old enough to read at 7 days. Half-Life prints a share from 30 launches up, so there is no figure yet."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 500, Age: "7d", Def: def("liquid_5k"), Due: &due, HalfLife: "1h"},
@@ -63,15 +63,15 @@ func TestSurvivalTenCases(t *testing.T) {
 		{Survival{Scope: "Solana", From: from, To: to, N: 0, Age: "7d", Def: def("liquid_5k")},
 			"No Solana launches were sampled between 30 November and 6 December."},
 		{Survival{Scope: "Meteora DBC", From: from, To: to, N: 3000, Age: "7d", Def: def("trading"), Share: share(1200, 2400), HalfLife: "over_30d"},
-			"Of 3,000 Meteora DBC launches sampled between 30 November and 6 December, 50% were still trading after 7 days. The 90% range is 48% to 52% (n = 2,400). More than half were still alive at 30 days."},
+			"2,400 of 3,000 Meteora DBC launches sampled between 30 November and 6 December have a 7-day reading. Of those, 50% were still trading after 7 days. The 90% range is 48% to 52%. More than half were still alive at 30 days."},
 		{Survival{Scope: "LetsBonk", From: from, To: to, N: 4000, Age: "24h", Def: def("liquid_25k"), Share: share(40, 4000), HalfLife: "1h"},
 			"Of 4,000 LetsBonk launches sampled between 30 November and 6 December, 1.0% still held $25,000 after 24 hours. The 90% range is 0.77% to 1.3% (n = 4,000). Half were below it by the 1-hour reading."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 100, Age: "7d", Def: def("liquid_5k"), Share: share(0, 30), HalfLife: "1h"},
-			"Of 100 Solana launches sampled between 30 November and 6 December, 0% still held $5,000 after 7 days. The 90% range is 0% to 8.3% (n = 30). Half were below it by the 1-hour reading."},
+			"30 of 100 Solana launches sampled between 30 November and 6 December have a 7-day reading. Of those, 0% still held $5,000 after 7 days. The 90% range is 0% to 8.3%. Half were below it by the 1-hour reading."},
 		{Survival{Scope: "Moonshot", From: from, To: to, N: 29, Age: "7d", Def: def("liquid_5k"), Share: share(3, 29)},
 			"Only 29 Moonshot launches were old enough to read at 7 days. Half-Life prints a share from 30 launches up, so there is no figure yet."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 18420, Age: "7d", Def: def("liquid_5k"), Share: share(310, 10000)},
-			"Of 18,420 Solana launches sampled between 30 November and 6 December, 3.1% still held $5,000 after 7 days. The 90% range is 2.8% to 3.4% (n = 10,000)."},
+			"10,000 of 18,420 Solana launches sampled between 30 November and 6 December have a 7-day reading. Of those, 3.1% still held $5,000 after 7 days. The 90% range is 2.8% to 3.4%."},
 	}
 	for i, c := range cases {
 		c.s.AsOf = asOf
@@ -116,5 +116,13 @@ func TestSourceLineKinds(t *testing.T) {
 	}
 	if s := SourceLine(asOf, "live"); s != "Half-Life, as read 9 December 2026. Data by CoinGecko API." {
 		t.Fatal(s)
+	}
+}
+
+// TestSingulars: one launch is "was", never "were" (review finding 14).
+func TestSingulars(t *testing.T) {
+	got := Funnel("Solana", 40, 3, 1, asOf, "live", nil).Text
+	if !strings.Contains(got, "1 was listed") {
+		t.Errorf("funnel: %q", got)
 	}
 }
