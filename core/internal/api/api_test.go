@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/mide-clp/half-life/core/internal/api"
+	"github.com/mide-clp/half-life/core/internal/collect"
 	"github.com/mide-clp/half-life/core/internal/editions"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/publish"
@@ -67,9 +68,25 @@ func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		t.Fatalf("editions: %v %v", ids, err)
 	}
 
+	// a stored leak, so the test can fail (review finding 19): the fake key
+	// in a stored answer's URL and in a loop's last error
+	if _, err := db.Exec(ctx, `insert into responses (hash, url, fetched_at, bytes) values ('leak', $1, now(), 1)`,
+		"https://pro-api.coingecko.com/api/v3/x?x_cg_pro_api_key="+fakeKey); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `insert into loop_runs (name, last_started, last_finished, last_ok, last_error) values ('reader', now(), now(), false, $1)
+		on conflict (name) do update set last_error = excluded.last_error`, "401 for key "+fakeKey); err != nil {
+		t.Fatal(err)
+	}
 	srv := api.New(db, api.Settings{Mode: "replay", Kind: set.Manifest.Kind, RecordedOn: set.Manifest.RecordedOn, EditionsDir: dir,
 		AdminToken: fakeToken, Cluster: "mainnet-beta", Secrets: []string{fakeKey, fakeToken}}, api.Hooks{
-		Ops: func(context.Context) (any, error) { return map[string]any{"mode": "replay"}, nil },
+		Ops: func(ctx context.Context, admin bool) (any, error) {
+			states, _, err := collect.States(ctx, db, nil, true)
+			if !admin {
+				states = collect.ForReaders(states)
+			}
+			return map[string]any{"mode": "replay", "loops": states}, err
+		},
 	})
 	srv.SetResult(r, mc)
 	hs := httptest.NewServer(srv.Handler())

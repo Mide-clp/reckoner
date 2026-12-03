@@ -14,8 +14,8 @@ type Loop struct {
 	Name     string `json:"name"`
 	Label    string `json:"label"`
 	Schedule string `json:"schedule"`
-	Ceiling  int    `json:"ceiling"` // CoinGecko calls a day; 0 for none
-	Feature  string `json:"feature"`
+	Ceiling  int    `json:"ceiling"`           // CoinGecko calls a day; 0 for none
+	Feature  string `json:"feature,omitempty"` // plan codes: shown to the operator only
 }
 
 // Loops are every loop, in the order the collection page lists them.
@@ -134,4 +134,15 @@ func States(ctx context.Context, db *pgxpool.Pool, running map[string]bool, repl
 		out = append(out, st)
 	}
 	return out, total, nil
+}
+
+// ForReaders strips what only the operator sees from loop states: error
+// text (it can carry a provider's message) and plan codes.
+func ForReaders(states []State) []State {
+	out := make([]State, len(states))
+	for i, st := range states {
+		st.Feature, st.LastError = "", nil
+		out[i] = st
+	}
+	return out
 }

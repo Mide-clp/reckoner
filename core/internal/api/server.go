@@ -53,8 +53,8 @@ type Erratum struct {
 type Hooks struct {
 	Freeze  func(ctx context.Context) (int, error)
 	Anchor  func(ctx context.Context, id int) error
-	Ops     func(ctx context.Context) (any, error)
-	Publish func(ctx context.Context) error // recount the tables now
+	Ops     func(ctx context.Context, admin bool) (any, error) // admin: with keys and error text
+	Publish func(ctx context.Context) error                    // recount the tables now
 	// Bags reads a signed-in wallet's holdings (F21); nil in replay mode.
 	Bags func(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error)
 }

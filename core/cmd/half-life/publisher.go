@@ -8,6 +8,7 @@ import (
 	"log"
 	"log/slog"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
@@ -25,7 +26,13 @@ type publisher struct {
 	pub     *proof.Publisher
 	rpc     *wallet.Client
 	cluster string
+	balMu   sync.Mutex
+	balAt   time.Time
+	bal     *float64
 }
+
+// balanceTTL is how long the publisher's balance is served from memory.
+const balanceTTL = 5 * time.Minute
 
 // genesisCluster asks the RPC which cluster it serves.
 func genesisCluster(ctx context.Context, rpc *wallet.Client, rpcURL string) (string, error) {
@@ -107,8 +114,17 @@ func (p *publisher) info(ctx context.Context) any {
 		return nil
 	}
 	out := map[string]any{"address": p.pub.Signer.PublicKey().String(), "cluster": p.cluster}
-	if bal, err := p.rpc.GetBalance(ctx, p.pub.Signer.PublicKey()); err == nil {
-		out["balance_sol"] = float64(bal) / wallet.LamportsPerSOL
+	p.balMu.Lock()
+	defer p.balMu.Unlock()
+	if time.Since(p.balAt) > balanceTTL {
+		p.balAt = time.Now() // a failed read is not retried until the next window
+		if bal, err := p.rpc.GetBalance(ctx, p.pub.Signer.PublicKey()); err == nil {
+			v := float64(bal) / wallet.LamportsPerSOL
+			p.bal = &v
+		}
+	}
+	if p.bal != nil {
+		out["balance_sol"] = *p.bal
 	}
 	return out
 }

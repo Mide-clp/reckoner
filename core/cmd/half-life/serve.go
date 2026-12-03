@@ -63,10 +63,17 @@ func (c *core) publishNow(ctx context.Context) error {
 	return nil
 }
 
-func (c *core) ops(ctx context.Context) (any, error) {
+// ops is the collection page's status. A reader gets no key presence,
+// no error text and no plan codes (review finding 16); the operator, with
+// the admin token, gets all of it. Nothing here calls out per request: the
+// publisher's balance is cached.
+func (c *core) ops(ctx context.Context, admin bool) (any, error) {
 	states, calls, err := collect.States(ctx, c.db, c.running, c.mode == "replay")
 	if err != nil {
 		return nil, err
+	}
+	if !admin {
+		states = collect.ForReaders(states)
 	}
 	var p struct {
 		Paused bool
@@ -86,8 +93,10 @@ func (c *core) ops(ctx context.Context) (any, error) {
 		out["publisher"] = info
 	}
 	// which keys this copy has now (never their values), for the operator
-	out["keys"] = map[string]any{"coingecko": c.cfg.CGKey() != "", "rpc_configured": c.cfg.RPC() != PublicMainnetRPC,
-		"publisher": pub != nil, "publisher_error": errText(perr)}
+	if admin {
+		out["keys"] = map[string]any{"coingecko": c.cfg.CGKey() != "", "rpc_configured": c.cfg.RPC() != PublicMainnetRPC,
+			"publisher": pub != nil, "publisher_error": errText(perr)}
+	}
 	rows, err := c.db.Query(ctx, `select life_tables.launchpad_id, launchpads.name, sampled_share::float8 from life_tables
 		join launchpads on launchpads.id = life_tables.launchpad_id
 		where definition = 'liquid_5k' and cohort_from = (select max(cohort_from) from life_tables) order by n desc`)
