@@ -221,7 +221,9 @@ func (d *Deps) Sample(ctx context.Context) error {
 
 func (d *Deps) slotDone(ctx context.Context, v Venue, slot time.Time) (bool, error) {
 	var n int
-	err := d.DB.QueryRow(ctx, `select count(*) from sample_slots where slot_start = $1 and source = $2 and launchpad_id = any($3)`,
+	// a half-hour already read as part of an hour slot (before 3 Dec) is done
+	err := d.DB.QueryRow(ctx, `select count(distinct launchpad_id) from sample_slots where source = $2 and launchpad_id = any($3)
+		and (slot_start = $1 or (slot_start = date_trunc('hour', $1::timestamptz) and coalesce(slot_minutes, 60) = 60))`,
 		slot, SampleSrc, padIDs(v)).Scan(&n)
 	return n >= len(v.Pads), err
 }
