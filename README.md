@@ -84,7 +84,7 @@ Each Monday at 00:30 UTC, Half-Life freezes the cohort week whose launches have 
 - `sources.txt`, the fingerprints of the CoinGecko answers it was counted from;
 - `manifest.json`.
 
-The fingerprint goes to Solana in a memo signed by the publisher key. Anyone can download the data file, recompute its SHA-256 and compare it with the memo. `GET /api/editions/{id}/memo` gives the signature and the signer.
+The fingerprint goes to Solana in a memo signed by the publisher key. Anyone can download the data file, recompute its SHA-256 and compare it with the memo. `GET /api/editions/{id}/memo` gives the signature and the signer. If you run a public copy, publish the publisher's address somewhere other than the app (your project page, for example), so readers can check the signer against something the server does not serve.
 
 ## How it uses CoinGecko
 

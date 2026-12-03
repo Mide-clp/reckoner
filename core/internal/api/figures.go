@@ -330,7 +330,7 @@ func (s *Server) deaths(w http.ResponseWriter, r *http.Request) {
 		dead += x.Count
 	}
 	s.writeJSON(w, 200, map[string]any{"launchpad": pad, "definition": def, "cohort": cohortOf(res.Cohort), "dead": dead, "causes": causes,
-		"note": "CoinGecko reports liquidity events for PumpSwap and Meteora DAMM v2 only. A death on any other venue is “not covered”, never folded into “faded away”."})
+		"note": "CoinGecko reports liquidity events for PumpSwap and Meteora DAMM v2 only. A death on any other venue is “not covered”, and one whose pool has not been read since is “not read yet”; neither is folded into “faded away”. A removal's transaction signature is shown because it is the evidence for “liquidity removed”, a claim about the pool. Early buys' signatures are never shown: they lead to the buyers."})
 }
 
 func (s *Server) figure(w http.ResponseWriter, r *http.Request) {

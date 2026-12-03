@@ -242,15 +242,18 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "Your data could not be deleted. Nothing was changed.")
 		return
 	}
+	// a shallow copy of the result with the wallet's row gone, swapped in
+	// whole: handlers holding the old result keep reading it unchanged
 	s.mu.Lock()
 	if s.res != nil {
-		kept := s.res.Buyers[:0:0]
+		cp := *s.res
+		cp.Buyers = make([]publish.Buyer, 0, len(s.res.Buyers))
 		for _, b := range s.res.Buyers {
 			if b.Wallet != wa {
-				kept = append(kept, b)
+				cp.Buyers = append(cp.Buyers, b)
 			}
 		}
-		s.res.Buyers = kept
+		s.res = &cp
 	}
 	s.mu.Unlock()
 	account.SetCookie(w, r, "", -1)

@@ -99,5 +99,6 @@ func (s *Server) bags(w http.ResponseWriter, r *http.Request) {
 	}
 	s.writeJSON(w, 200, map[string]any{"wallet": walletOf(r), "read_at": at, "in_sample": in, "not_in_sample": out,
 		"definition": "liquid_5k", "allowance_per_day": collect.BagsPerWallet,
-		"note": "Only your own wallet's holdings are shown. Balances are read through Half-Life's CoinGecko key, at most 10 times a day, and are not stored."})
+		"holdings_read_max": 100,
+		"note":              "Only your own wallet's holdings are shown. Balances are read through Half-Life's CoinGecko key, at most 10 times a day, and are not stored. One page of up to 100 holdings is read, so a wallet holding more is shown in part."})
 }
