@@ -198,7 +198,7 @@ func (r *Result) computeChecks() {
 				f := figures.FromShare(id, fmt.Sprintf("Alive at 7 days when “%s” %s, %s", c.Label, map[string]string{"pass": "passed", "fail": "failed", "could_not_run": "could not run"}[o.id], r.PadName(s)), sh,
 					figures.Scope{Launchpad: s, Definition: "liquid_5k", From: from, To: r.AsOf, Age: "7d", Split: "check:" + c.ID + ":" + o.id}, r.AsOf)
 				f.Source = "birth_checks"
-				f.Definition = "Safety checks are read once, when a launch is sampled, on a subsample of launches. A check with no reading is “could not run”, never a pass. Alive means the pool held $5,000 or more at the 7-day reading; launches not yet 7 days old are left out. Holder figures from CoinGecko are in beta."
+				f.Definition = "Safety checks are read once, when a launch is sampled (ten minutes to two hours after its birth, not at birth), on a subsample of launches. A check with no reading is “could not run”, never a pass. Alive means the pool held $5,000 or more at the 7-day reading; launches not yet 7 days old are left out. Holder figures from CoinGecko are in beta."
 				f.Counts["checked"] = cnt[o.id].all
 				r.Figures[id] = f
 				ids = append(ids, id)
@@ -244,7 +244,7 @@ func (r *Result) computeSectors() {
 		sh := lifetable.NewShare(c.k, c.n)
 		f := figures.FromShare(fid, "Alive at 7 days, launches in the sector "+id, sh,
 			figures.Scope{Launchpad: All, Definition: "liquid_5k", From: from, To: r.AsOf, Age: "7d", Split: "sector:" + id}, r.AsOf)
-		f.Definition = "A launch's sectors are its CoinGecko categories at birth, mapped to Half-Life's kept list of Solana sectors. A launch with no sector is counted under No sector, not dropped. Alive means the pool held $5,000 or more at the 7-day reading."
+		f.Definition = "A launch's sectors are its CoinGecko categories as read when it was sampled (a later read reaches only survivors, so it is not used here), mapped to Half-Life's kept list of Solana sectors. A launch with no sector is counted under No sector, not dropped. Alive means the pool held $5,000 or more at the 7-day reading."
 		f.Counts["launches"] = c.all
 		r.Figures[fid] = f
 		return SectorRow{ID: id, Launches: c.all, Survival7d: sh, FigureID: fid}

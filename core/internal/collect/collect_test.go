@@ -646,7 +646,8 @@ func TestRevisitAtSevenDays(t *testing.T) {
 	if err := d.Revisits(ctx); err != nil || f.calls != calls {
 		t.Errorf("a second pass read again: %d calls, %v", f.calls-calls, err)
 	}
-	// read as of the day before, A was neither listed nor in a sector
+	// read as of the day before, A was not listed; its sector from the
+	// 7-day read is never used for the survival split (survivors only)
 	for _, c := range []struct {
 		at   time.Time
 		want bool
@@ -658,8 +659,8 @@ func TestRevisitAtSevenDays(t *testing.T) {
 		for _, l := range m.Launches {
 			var mint string
 			_ = d.DB.QueryRow(ctx, `select base_mint from launches where id = $1`, l.ID).Scan(&mint)
-			if mint == "A" && (l.Listed != c.want || (len(m.Sectors[l.ID]) > 0) != c.want) {
-				t.Errorf("as of %v: A listed %v, sectors %v; want %v", c.at, l.Listed, m.Sectors[l.ID], c.want)
+			if mint == "A" && (l.Listed != c.want || len(m.Sectors[l.ID]) > 0) {
+				t.Errorf("as of %v: A listed %v, sectors %v; want listed %v and no sector", c.at, l.Listed, m.Sectors[l.ID], c.want)
 			}
 		}
 	}

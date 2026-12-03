@@ -40,6 +40,9 @@ type Check struct {
 	Threshold *float64 `json:"threshold"`
 	Claim     string   `json:"claim"`
 	Source    string   `json:"source"`
+	// ReadAt is when the check was read: when the launch was sampled, from
+	// ten minutes to two hours after its birth (review finding 18)
+	ReadAt time.Time `json:"read_at"`
 }
 
 // PoolRef is one of a launch's pools.
@@ -200,7 +203,7 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 		return nil, err
 	}
 
-	rows, err = q.Query(ctx, `select launch_id, check_id, outcome, coalesce(reason, ''), value::float8, threshold::float8, claim, source
+	rows, err = q.Query(ctx, `select launch_id, check_id, outcome, coalesce(reason, ''), value::float8, threshold::float8, claim, source, read_at
 		from birth_checks where read_at <= $1 order by launch_id, check_id`, asOf)
 	if err != nil {
 		return nil, err
@@ -208,7 +211,7 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 	for rows.Next() {
 		var id int64
 		var c Check
-		if err := rows.Scan(&id, &c.CheckID, &c.Outcome, &c.Reason, &c.Value, &c.Threshold, &c.Claim, &c.Source); err != nil {
+		if err := rows.Scan(&id, &c.CheckID, &c.Outcome, &c.Reason, &c.Value, &c.Threshold, &c.Claim, &c.Source, &c.ReadAt); err != nil {
 			return nil, err
 		}
 		d.Checks[id] = append(d.Checks[id], c)
@@ -218,7 +221,11 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 	}
 
 	rows, err = q.Query(ctx, `select s.launch_id, s.sector_id from launch_sectors s join launches l on l.id = s.launch_id
-		where l.first_seen_at <= $1 and coalesce(s.read_at, l.first_seen_at) <= $1 order by 1, 2`, asOf)
+		where l.first_seen_at <= $1 and coalesce(s.read_at, l.first_seen_at) <= $1
+			-- only sectors read when sampled: the 7-day re-read reaches survivors
+			-- only, and would lift a sector's survival (it serves listing)
+			and coalesce(s.read_at, l.first_seen_at) < l.born_at + interval '7 days'
+		order by 1, 2`, asOf)
 	if err != nil {
 		return nil, err
 	}

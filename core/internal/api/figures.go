@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"sort"
 	"strconv"
@@ -294,13 +295,22 @@ func (s *Server) checks(w http.ResponseWriter, r *http.Request) {
 		pad = publish.All
 	}
 	sub := 0
+	var ages []float64 // minutes from birth to the check, one per launch
 	for _, l := range res.Data.Launches {
-		if (pad == publish.All || l.Launchpad == pad) && len(res.Data.Checks[l.ID]) > 0 {
+		cs := res.Data.Checks[l.ID]
+		if (pad == publish.All || l.Launchpad == pad) && len(cs) > 0 {
 			sub++
+			ages = append(ages, cs[0].ReadAt.Sub(l.BornAt).Minutes())
 		}
 	}
-	s.writeJSON(w, 200, map[string]any{"launchpad": pad, "subsample": sub, "checks": res.Checks[pad],
-		"note": "Five of the harness's 29 safety checks are run, on a subsample of launches. Holder figures from CoinGecko are in beta, as CoinGecko's documentation says."})
+	// the checks are read when a launch is sampled, not at its birth
+	var age map[string]any
+	if len(ages) > 0 {
+		sort.Float64s(ages)
+		age = map[string]any{"min_minutes": math.Round(ages[0]), "median_minutes": math.Round(ages[len(ages)/2]), "max_minutes": math.Round(ages[len(ages)-1])}
+	}
+	s.writeJSON(w, 200, map[string]any{"launchpad": pad, "subsample": sub, "checks": res.Checks[pad], "age_at_check": age,
+		"note": "Five of the harness's 29 safety checks are run, on a subsample of launches, when each launch is sampled: from ten minutes to two hours after its birth (age_at_check), not at birth. By then holder shares may already reflect early trading. Holder figures from CoinGecko are in beta, as CoinGecko's documentation says."})
 }
 
 func (s *Server) deaths(w http.ResponseWriter, r *http.Request) {
