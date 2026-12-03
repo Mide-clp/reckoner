@@ -126,6 +126,38 @@ func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 			t.Errorf("%s leaks a secret", p)
 		}
 	}
+	// the launchpad table's Since last week: the week before the cohort has
+	// its own tables at the same floor, and a week with none is a 404, not
+	// the latest week's tables under another name
+	var lt struct {
+		Cohort struct{ From string }   `json:"cohort"`
+		Weeks  []struct{ From string } `json:"weeks"`
+		All    struct {
+			N    int `json:"n"`
+			Rows []struct {
+				Age    string `json:"age"`
+				NotYet int    `json:"not_yet"`
+			} `json:"rows"`
+		} `json:"all"`
+		Floor float64 `json:"floor"`
+	}
+	_, body = get("/api/life-tables")
+	_ = json.Unmarshal([]byte(body), &lt)
+	cur := lt.Cohort.From
+	if len(lt.Weeks) < 2 {
+		t.Fatalf("weeks %v: want at least two to compare", lt.Weeks)
+	}
+	prev := lt.Weeks[len(lt.Weeks)-2].From
+	code, body := get("/api/life-tables?floor=1000&cohort=" + prev)
+	lt.Cohort.From, lt.All.N = "", 0
+	_ = json.Unmarshal([]byte(body), &lt)
+	if code != 200 || lt.Cohort.From != prev || lt.Cohort.From == cur || lt.All.N == 0 || lt.Floor != 1000 || len(lt.All.Rows) == 0 {
+		t.Errorf("previous week %s: %d, cohort %s, n %d, floor %v", prev, code, lt.Cohort.From, lt.All.N, lt.Floor)
+	}
+	if code, _ := get("/api/life-tables?cohort=2001-01-01"); code != 404 {
+		t.Errorf("a week with no launches: %d, want 404", code)
+	}
+
 	// every write needs the token
 	for _, p := range []string{"/api/editions", "/api/editions/1/anchor", "/api/collect/pause", "/api/collect/resume"} {
 		resp, err := client.Post(hs.URL+p, "application/json", nil)

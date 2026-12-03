@@ -197,21 +197,31 @@ func tableOut(res *publish.Result, pad, def string, w publish.Week) tableJSON {
 	return out
 }
 
-func (s *Server) week(res *publish.Result, r *http.Request) publish.Week {
-	if c := r.URL.Query().Get("cohort"); c != "" {
-		for _, w := range res.Weeks {
-			if w.Key() == c {
-				return w
-			}
+// week is the cohort asked for, or the latest when none is; false when
+// one is asked for that has no tables.
+func (s *Server) week(res *publish.Result, r *http.Request) (publish.Week, bool) {
+	c := r.URL.Query().Get("cohort")
+	if c == "" || c == res.Cohort.Key() {
+		return res.Cohort, true
+	}
+	for _, w := range res.Weeks {
+		if w.Key() == c {
+			return w, true
 		}
 	}
-	return res.Cohort
+	return publish.Week{}, false
 }
 
 func (s *Server) lifeTables(w http.ResponseWriter, r *http.Request) {
 	res, _ := s.result()
 	c := choice(r)
-	wk := s.week(res, r)
+	wk, ok := s.week(res, r)
+	if !ok {
+		// a week with no launches has no tables: say so rather than answer
+		// with another week's (the launchpad table's Since last week reads this)
+		writeErr(w, http.StatusNotFound, "There are no life tables for that week: no launches born in it were sampled.")
+		return
+	}
 	var ids []string
 	if q := r.URL.Query().Get("launchpads"); q != "" {
 		ids = strings.Split(q, ",")
