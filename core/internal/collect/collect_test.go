@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"sort"
@@ -393,15 +394,15 @@ func TestNoKeyStopsBeforeAnyCall(t *testing.T) {
 	}
 }
 
-// TestBusyHourIsSampledAcrossIt: an hour holding far more pools than the
+// TestBusySlotIsSampledAcrossIt: a slot holding far more pools than the
 // cap is read at pages spread across it, not only at its end, and its
-// sampled share is the pools taken over the hour's estimated pools.
-func TestBusyHourIsSampledAcrossIt(t *testing.T) {
+// sampled share is the pools taken over the slot's estimated pools.
+func TestBusySlotIsSampledAcrossIt(t *testing.T) {
 	d, f, _ := setup(t)
 	ctx := context.Background()
 	slot := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
 	f.pools = nil
-	for i := 0; i < 1200; i++ { // one every 3 seconds: 60 pages
+	for i := 0; i < 600; i++ { // one every 3 seconds: 30 pages in the slot
 		at := slot.Add(time.Duration(i) * 3 * time.Second)
 		f.pools = append(f.pools, fakePool{fmt.Sprintf("P%04d", i), fmt.Sprintf("M%04d", i), "pump-fun", at, 9000, false, ""})
 	}
@@ -413,40 +414,74 @@ func TestBusyHourIsSampledAcrossIt(t *testing.T) {
 	if !sr.Spread || sr.ReadToEnd || sr.Pages > MaxPages {
 		t.Fatalf("spread %v, read to end %v, pages %d", sr.Spread, sr.ReadToEnd, sr.Pages)
 	}
-	// every fifth of the hour holds some of the pools read
+	// every third of the slot holds some of the pools read
 	parts := map[int]int{}
 	for _, p := range sr.Pools {
-		parts[int(p.CreatedAt.Sub(slot)/(12*time.Minute))]++
+		parts[int(p.CreatedAt.Sub(slot)/(10*time.Minute))]++
 	}
-	for i := 0; i < 5; i++ {
+	for i := 0; i < 3; i++ {
 		if parts[i] == 0 {
-			t.Errorf("no pools from minutes %d to %d of the hour (pages %v)", i*12, i*12+12, f.pages)
+			t.Errorf("no pools from minutes %d to %d of the slot (pages %v)", i*10, i*10+10, f.pages)
 		}
 	}
-	if sr.Estimated < 1000 || sr.Estimated > 1400 {
-		t.Errorf("estimated %d pools, about 1,200 made", sr.Estimated)
+	if sr.Estimated < 540 || sr.Estimated > 660 {
+		t.Errorf("estimated %d pools, 600 made (pages %v)", sr.Estimated, f.pages)
 	}
 	if err := d.sampleSlot(ctx, Venues()[0], slot); err != nil {
 		t.Fatal(err)
 	}
 	var share float64
 	_ = d.DB.QueryRow(ctx, `select pools_taken::float8 / pools_estimated from sample_slots where launchpad_id = 'pump-fun' and slot_start = $1`, slot).Scan(&share)
-	if share < 0.06 || share > 0.1 {
-		t.Errorf("sampled share %.3f, about 100 of 1,200", share)
+	if share < 0.07 || share > 0.1 {
+		t.Errorf("sampled share %.3f, about 50 of 600", share)
 	}
 }
 
-func TestPlanPages(t *testing.T) {
-	start := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
-	end := start.Add(time.Hour)
-	// page 1 spans the hour's last 60 s: 60 pages an hour
-	got := PlanPages(end.Add(-time.Second), end.Add(-time.Minute), start, end, 100)
-	if len(got) != 5 || got[0] != 6 || got[4] > 60 {
-		t.Errorf("pages %v", got)
+func TestPageAt(t *testing.T) {
+	end := time.Date(2026, 12, 1, 10, 30, 0, 0, time.UTC)
+	// page n ends n minutes before the slot's end
+	ms := []mark{{0, end}, {1, end.Add(-time.Minute)}, {10, end.Add(-10 * time.Minute)}}
+	for _, c := range []struct {
+		t    time.Time
+		want float64
+	}{{end.Add(-30 * time.Second), 0.5}, {end.Add(-5 * time.Minute), 5}, {end.Add(-20 * time.Minute), 20}} {
+		if got := pageAt(c.t, append([]mark(nil), ms...)); math.Abs(got-c.want) > 0.01 {
+			t.Errorf("pageAt(%s) = %.2f, want %.2f", c.t.Format("15:04:05"), got, c.want)
+		}
 	}
-	// a quiet hour is read to its end
-	if got := PlanPages(end.Add(-time.Second), end.Add(-20*time.Minute), start, end, 100); got != nil {
-		t.Errorf("quiet hour pages %v", got)
+}
+
+// TestOneHourReadingsOnTime walks the clock in one-minute ticks with the
+// live cadence (sampler every 5 minutes, reader every 2) over launches born
+// one a minute, and counts how many 1-hour readings are inside their
+// window (review finding 2).
+func TestOneHourReadingsOnTime(t *testing.T) {
+	d, f, now := setup(t)
+	ctx := context.Background()
+	start := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	f.pools = nil
+	for i := 0; i < 240; i++ {
+		f.pools = append(f.pools, fakePool{fmt.Sprintf("Q%04d", i), fmt.Sprintf("N%04d", i), "pump-fun", start.Add(time.Duration(i) * time.Minute), 9000, false, ""})
+	}
+	for m := 0; m <= 4*60; m++ {
+		*now = start.Add(time.Duration(m) * time.Minute)
+		if m%5 == 0 {
+			if err := d.Sample(ctx); err != nil {
+				t.Fatalf("sample at %s: %v", now.Format("15:04"), err)
+			}
+		}
+		if m%2 == 0 {
+			if err := d.Read(ctx); err != nil {
+				t.Fatalf("read at %s: %v", now.Format("15:04"), err)
+			}
+		}
+	}
+	// launches born 10:00 to 12:30 have had their 1-hour reading
+	var ok, other int
+	_ = d.DB.QueryRow(ctx, `select count(*) filter (where o.status = 'ok'), count(*) filter (where o.status <> 'ok')
+		from observations o join launches l on l.id = o.launch_id where o.age = '1h' and l.born_at < '2026-12-01 12:30Z'`).Scan(&ok, &other)
+	if ok == 0 || float64(ok)/float64(ok+other) < 0.98 {
+		t.Errorf("1-hour readings on time: %d of %d", ok, ok+other)
 	}
 }
 

@@ -21,8 +21,8 @@ type Loop struct {
 // Loops are every loop, in the order the collection page lists them.
 var Loops = []Loop{
 	{"launchpads.map", "Launchpad map", "Daily, 00:05 UTC", 10, "F2 Launchpad map"},
-	{"sampler", "Sampler", "Hourly, at 10 past", 6000, "F3 Sampler"},
-	{"reader", "Reader", "Every 10 minutes", 3000, "F4 Readings as a pool ages"},
+	{"sampler", "Sampler", "Every 5 minutes, half-hour slots", 6000, "F3 Sampler"},
+	{"reader", "Reader", "Every 2 minutes", 3000, "F4 Readings as a pool ages"},
 	{"backfill", "Older cohorts", "Once, resumable", 6000, "F5 Older cohorts on day one"},
 	{"birth", "Token info and safety checks", "Every 10 minutes", 5000, "F17 Did the safety checks predict death?"},
 	{"narratives", "Narratives", "Daily, 00:20 UTC", 10, "F22 Narratives"},

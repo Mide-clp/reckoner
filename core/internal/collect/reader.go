@@ -40,15 +40,25 @@ func Status(age string, dueAt, at time.Time) string {
 	return lifetable.StatusLate
 }
 
-// Read takes every due reading, 50 pools a call, oldest due first. A pool
+// Read takes every reading whose window has opened (10% of its age before
+// it is due), so a reader that runs every 2 minutes takes the 1-hour
+// reading inside its 6-minute window. It takes them 50 pools a call, oldest due first. A pool
 // CoinGecko does not return is stored as missing. A token whose bonding
 // curve completed is followed to its new pool, and this and later readings
 // come from there.
 func (d *Deps) Read(ctx context.Context) error {
 	now := d.now()
+	var ageKeys []string
+	var windowSecs []float64
+	for _, a := range lifetable.Ages {
+		ageKeys = append(ageKeys, a.Key)
+		windowSecs = append(windowSecs, (time.Duration(float64(a.Dur)*LateFraction) - time.Minute).Seconds())
+	}
 	rows, err := d.DB.Query(ctx, `select o.launch_id, o.age, o.due_at, l.current_pool, l.launchpad_id
 		from observations o join launches l on l.id = o.launch_id
-		where o.status = 'due' and o.due_at <= $1 order by o.due_at limit $2`, now, ReadBatches*cg.MultiMax*2)
+		join (select unnest($3::text[]) age, unnest($4::float8[]) secs) w on w.age = o.age
+		where o.status = 'due' and o.due_at - make_interval(secs => w.secs) <= $1 order by o.due_at limit $2`,
+		now, ReadBatches*cg.MultiMax*2, ageKeys, windowSecs)
 	if err != nil {
 		return err
 	}
