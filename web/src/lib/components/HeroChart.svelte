@@ -34,6 +34,8 @@
   const pa = $derived(compare ? path(compare) : null);
   const points = $derived(ages.map((a, i) => ({ a, i: i + 1, r: rows.find((x) => x.age === a) })).filter((x) => x.r && x.r.survival != null));
   const hi = $derived(half ? ages.indexOf(half) + 1 : -1);
+  // under its step when there is room; above the low line, clear of the share labels, when the step is near the floor
+  const halfY = $derived.by(() => { const s = rows.find((r) => r.age === half)?.survival ?? 0.5; return s < 0.3 ? Y(0.5) - 8 : Math.min(Y(s) + 20, Y(0) - 6); });
   const label = $derived(chart.aria(name, points.map((x) => `${pct(x.r!.survival)} at ${AGE_WORD[x.a]}`)));
   // end labels kept apart
   const ends = $derived.by(() => {
@@ -72,7 +74,7 @@
       <text x={big ? X(pa.li) + 26 : L + pw} y={ends.ya + 4} text-anchor={big ? 'start' : 'end'} class="s">{chart.all(pct(pa.last))}</text>
     {/if}
     {#if hi > 0 && p.li >= hi}
-      <text x={X(hi) + 8} y={Math.min(Y(rows.find((r) => r.age === half)?.survival ?? 0.5) + 20, Y(0) - 6)} class="g">{chart.halfGone}</text>
+      <text x={X(hi) + 8} y={halfY} class="g">{chart.halfGone}</text>
     {/if}
   </svg>
 </div>
