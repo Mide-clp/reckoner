@@ -81,14 +81,32 @@ type Definition struct {
 	Floor   float64 `json:"floor"`
 	Trading bool    `json:"trading"`
 	Label   string  `json:"label"`
+	// The one set of words for this meaning, used by every sentence, label
+	// and route (design review finding 4): Name heads a figure ("still
+	// liquid"), Says completes a sentence ("Of those, 2.5% still held
+	// $5,000"), Means defines it.
+	Name  string `json:"name"`
+	Says  string `json:"says"`
+	Means string `json:"means"`
 }
 
-// Definitions are the four meanings of alive.
+const (
+	liquidMeans  = "A launch is alive at a reading if its pool held %s or more. Once a reading finds it below, it is dead from then on. A pool CoinGecko no longer returns is dead."
+	tradingMeans = "A launch is alive at a reading if its pool had at least one swap in the 24 hours before it. Once a reading finds it not trading, it is dead from then on."
+)
+
+func liquid(key string, floor float64, usd string) Definition {
+	return Definition{Key: key, Floor: floor, Label: "held " + usd, Name: "still liquid", Says: "still held " + usd,
+		Means: fmt.Sprintf(liquidMeans, usd)}
+}
+
+// Definitions are the four meanings of alive. "Trading" is only ever the
+// swap test; the floors are "liquid".
 var Definitions = []Definition{
-	{Key: "liquid_1k", Floor: 1000, Label: "held $1,000"},
-	{Key: "liquid_5k", Floor: 5000, Label: "held $5,000"},
-	{Key: "liquid_25k", Floor: 25000, Label: "held $25,000"},
-	{Key: "trading", Trading: true, Label: "traded at least once in 24 hours"},
+	liquid("liquid_1k", 1000, "$1,000"),
+	liquid("liquid_5k", 5000, "$5,000"),
+	liquid("liquid_25k", 25000, "$25,000"),
+	{Key: "trading", Trading: true, Label: "traded at least once in 24 hours", Name: "still trading", Says: "were still trading", Means: tradingMeans},
 }
 
 // DefaultDefinition is the front page's choice.

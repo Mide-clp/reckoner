@@ -83,11 +83,15 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, 200, map[string]any{
 		"app": app.Name, "mode": s.S.Mode, "data_kind": s.S.Kind, "recorded_on": rec,
 		"as_of": res.AsOf, "read_at": res.AsOf, "paused": p.Paused, "paused_at": p.At,
-		"cohort": cohortOf(res.Cohort), "launches_followed": len(res.Data.Launches), "sampled_share": res.SampledShare,
+		"cohort": cohortOf(res.Cohort), "sampled_share": res.SampledShare,
+		// every count names its population (design review finding 6): the
+		// cohort's followed tokens are cohort.n, its estimated births
+		// born_estimate; followed_since_start is every week together
+		"born_estimate": res.BornEstimate, "followed_since_start": len(res.Data.Launches),
 		"attribution": app.Attribution, "attribution_url": app.AttributionURL,
 		"last_edition": last, "erratum": e, "strip": strip,
 		"method_version": app.MethodVersion,
-		"definitions":    lifetable.Definitions, "ages": lifetable.Ages,
+		"definitions":    lifetable.Definitions, "ages": agesOut(res),
 		"first_figure": firstFigures(res),
 		"older_cohorts": map[string]any{"on": false,
 			"note": "Launches born before sampling began are not read: for pools born 7 days ago CoinGecko returns about one in five (184 pump.fun pools of a half-hour, against 650 to 2,400 born in a half-hour now) and at 30 days almost none, kept by a rule Half-Life cannot see. A table of that remainder would be biased, so each age's figures start when the sampled launches reach it (first_figure). Checked 3 December 2026."},
@@ -96,6 +100,25 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 
 // firstFigures is, for each age, when its first figure can be printed:
 // when the MinSample-th sampled launch reaches it ("from <date>").
+// agesOut is the reading ages, each saying whether any week has a figure
+// at it yet: a screen draws only those (design review finding 6, five
+// ages or six).
+func agesOut(res *publish.Result) []map[string]any {
+	has := map[string]bool{}
+	for _, t := range res.Tables {
+		for _, row := range t.Rows {
+			if row.Survival != nil {
+				has[row.Age] = true
+			}
+		}
+	}
+	var out []map[string]any
+	for _, a := range lifetable.Ages {
+		out = append(out, map[string]any{"key": a.Key, "label": a.Label, "hours": a.Dur.Hours(), "has_figure": has[a.Key]})
+	}
+	return out
+}
+
 func firstFigures(res *publish.Result) map[string]*time.Time {
 	born := make([]time.Time, 0, len(res.Data.Launches))
 	for _, l := range res.Data.Launches {
@@ -170,7 +193,9 @@ type rowJSON struct {
 type tableJSON struct {
 	Launchpad     string        `json:"launchpad"`
 	Name          string        `json:"name"`
-	N             int           `json:"n"`
+	N             int           `json:"n"` // tokens followed in the week
+	BornEstimate  *int          `json:"born_estimate"`
+	SampledShare  *float64      `json:"sampled_share"`
 	LineStyle     string        `json:"line_style"`
 	Rows          []rowJSON     `json:"rows"`
 	HalfLife      string        `json:"half_life"`
@@ -183,6 +208,7 @@ func tableOut(res *publish.Result, pad, def string, w publish.Week) tableJSON {
 	t := res.Tables[publish.TableKey(pad, def, w.Key())]
 	out := tableJSON{Launchpad: pad, Name: res.PadName(pad), N: t.N, HalfLife: t.HalfLife, HalfLifeHours: t.HalfLifeHours,
 		HalfLifeID: publish.HalfLifeID(pad, def, w.Key())}
+	out.SampledShare, out.BornEstimate = res.ShareAndBorn(pad, w.From)
 	if p, ok := res.Pad(pad); ok {
 		out.LineStyle = p.LineStyle
 	} else {

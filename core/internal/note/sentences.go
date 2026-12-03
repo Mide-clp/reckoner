@@ -87,12 +87,7 @@ func Sentences(text string) []string {
 
 // AliveWords says what alive means in a sentence: "still held $5,000" or
 // "still traded".
-func AliveWords(d lifetable.Definition) string {
-	if d.Trading {
-		return "were still trading"
-	}
-	return "still held " + FormatUSD(d.Floor)
-}
+func AliveWords(d lifetable.Definition) string { return d.Says }
 
 // AgeWords prints an age for prose: "7 days", "1 hour", "24 hours".
 func AgeWords(age string) string {

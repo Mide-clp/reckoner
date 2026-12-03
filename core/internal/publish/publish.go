@@ -53,6 +53,11 @@ type PadInfo struct {
 	N            int      `json:"n"`
 	LineStyle    string   `json:"line_style"`
 	SampledShare *float64 `json:"sampled_share"`
+	// BornEstimate is how many tokens the launchpad's venues made in the
+	// cohort week, estimated from the sampled share; N is how many of them
+	// Half-Life followed (design review finding 6: "tokens made" is this,
+	// never N).
+	BornEstimate *int `json:"born_estimate"`
 }
 
 // Cause is one cause of death with its count and share of deaths.
@@ -154,6 +159,7 @@ type Result struct {
 	BandsRankedBefore *time.Time
 	Data              *model.Data
 	SampledShare      *float64
+	BornEstimate      *int // all launchpads, the cohort week
 }
 
 // TableKey names one table.
@@ -196,7 +202,7 @@ func ComputeFor(d *model.Data, kind string, cohort time.Time) *Result {
 	// Launchpads, largest in the cohort first.
 	for _, p := range d.Pads {
 		pi := PadInfo{Pad: p, N: len(byPadWeek[p.ID+"|"+r.Cohort.Key()])}
-		pi.SampledShare, _ = r.WeekShare(p.ID, r.Cohort.From)
+		pi.SampledShare, pi.BornEstimate = r.ShareAndBorn(p.ID, r.Cohort.From)
 		r.Pads = append(r.Pads, pi)
 	}
 	sort.SliceStable(r.Pads, func(i, j int) bool {
@@ -208,7 +214,7 @@ func ComputeFor(d *model.Data, kind string, cohort time.Time) *Result {
 	for i := range r.Pads {
 		r.Pads[i].LineStyle = lineStyles[i%len(lineStyles)]
 	}
-	r.SampledShare, _ = r.WeekShare(All, r.Cohort.From)
+	r.SampledShare, r.BornEstimate = r.ShareAndBorn(All, r.Cohort.From)
 
 	// Life tables, funnels and runners per launchpad and week.
 	scopes := append([]string{All}, padIDs(r.Pads)...)
@@ -269,6 +275,17 @@ func padIDs(ps []PadInfo) []string {
 		out = append(out, p.ID)
 	}
 	return out
+}
+
+// ShareAndBorn is a week's sampled share and estimated births, rounded;
+// births are nil when the share is not known.
+func (r *Result) ShareAndBorn(pad string, from time.Time) (*float64, *int) {
+	sh, births := r.WeekShare(pad, from)
+	if sh == nil || births <= 0 {
+		return sh, nil
+	}
+	b := int(math.Round(births))
+	return sh, &b
 }
 
 // WeekShare is the part of a launchpad's births in the week starting at
@@ -381,12 +398,7 @@ func (r *Result) hashes(ls []lifetable.Launch, ages ...string) []string {
 	return h.Sorted()
 }
 
-func defText(def lifetable.Definition) string {
-	if def.Trading {
-		return "A launch is alive at a reading if its pool had at least one swap in the 24 hours before it. Once a reading finds it not trading, it is dead from then on."
-	}
-	return fmt.Sprintf("A launch is alive at a reading if its pool held %s or more. Once a reading finds it below, it is dead from then on. A pool CoinGecko no longer returns is dead.", note.FormatUSD(def.Floor))
-}
+func defText(def lifetable.Definition) string { return def.Means }
 
 const notYetText = " A launch too young to have reached the age is left out of it, never counted as alive. A reading taken outside its window (10% of the age either side) is left out."
 
@@ -484,10 +496,7 @@ func (r *Result) HeadlineFor(pad, def string) Headline {
 	t := r.Tables[TableKey(pad, def, r.Cohort.Key())]
 	row, _ := t.RowAt(HeadlineAge)
 	d, _ := lifetable.DefinitionByKey(def)
-	label := "still liquid after 7 days"
-	if d.Trading {
-		label = "still trading after 7 days"
-	}
+	label := d.Name + " after 7 days"
 	h := Headline{FigureID: SurvivalID(pad, def, r.Cohort.Key(), HeadlineAge), Age: HeadlineAge, Label: label,
 		Share: lifetable.Share{K: row.Alive, N: row.AtRisk, Value: row.Survival, Lo: row.Lo, Hi: row.Hi, Reason: row.Reason}}
 	if row.Survival == nil && row.AtRisk < lifetable.MinSample {

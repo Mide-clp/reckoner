@@ -158,6 +158,8 @@ func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		t.Errorf("a week with no launches: %d, want 404", code)
 	}
 
+	agree(t, get)
+
 	// every write needs the token
 	for _, p := range []string{"/api/editions", "/api/editions/1/anchor", "/api/collect/pause", "/api/collect/resume"} {
 		resp, err := client.Post(hs.URL+p, "application/json", nil)
