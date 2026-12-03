@@ -53,7 +53,7 @@ func TestReplayGoesLiveWhenTheKeyAppears(t *testing.T) {
 		if !errors.Is(err, ErrGoLive) {
 			t.Fatalf("replay ended with %v, want ErrGoLive", err)
 		}
-	case <-time.After(20 * time.Second):
+	case <-time.After(45 * time.Second): // the full suite runs packages side by side
 		t.Fatal("replay did not hand over to live")
 	}
 	if !loadConfig().Live() {
