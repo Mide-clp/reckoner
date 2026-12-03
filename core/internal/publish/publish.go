@@ -132,25 +132,28 @@ type DayCell struct {
 
 // Result is everything published as of one time.
 type Result struct {
-	AsOf         time.Time
-	Kind         string // live, recorded, synthetic
-	Cohort       Week
-	Weeks        []Week
-	Pads         []PadInfo
-	Tables       map[string]lifetable.Table // TableKey(pad, def, week)
-	Funnels      map[string]lifetable.Funnel
-	Runners      map[string]lifetable.Share
-	Figures      map[string]figures.Figure
-	Causes       map[string][]Cause // pad|definition
-	Deaths       []Death
-	Checks       map[string][]CheckSplit // pad
-	Sectors      []SectorRow
-	NoSector     SectorRow
-	Buyers       []Buyer // never served in public: wallet addresses are personal
-	BuyerBands   []BuyerBand
-	BaseShare    *float64
-	Data         *model.Data
-	SampledShare *float64
+	AsOf       time.Time
+	Kind       string // live, recorded, synthetic
+	Cohort     Week
+	Weeks      []Week
+	Pads       []PadInfo
+	Tables     map[string]lifetable.Table // TableKey(pad, def, week)
+	Funnels    map[string]lifetable.Funnel
+	Runners    map[string]lifetable.Share
+	Figures    map[string]figures.Figure
+	Causes     map[string][]Cause // pad|definition
+	Deaths     []Death
+	Checks     map[string][]CheckSplit // pad
+	Sectors    []SectorRow
+	NoSector   SectorRow
+	Buyers     []Buyer // never served in public: wallet addresses are personal
+	BuyerBands []BuyerBand
+	BaseShare  *float64 // the bands' base: later launches with a recorded early buy alive at 7 days
+	// BandsRankedBefore splits the record: wallets are ranked on launches
+	// born before it and the bands report launches born from it on
+	BandsRankedBefore *time.Time
+	Data              *model.Data
+	SampledShare      *float64
 }
 
 // TableKey names one table.

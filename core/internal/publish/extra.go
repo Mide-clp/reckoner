@@ -320,7 +320,6 @@ func (r *Result) computeBuyers() {
 		return
 	}
 	base := float64(bk) / float64(bn)
-	r.BaseShare = &base
 	for w, a := range by {
 		if a.buys < BuyerMin || a.known < BuyerMin {
 			continue
@@ -340,7 +339,84 @@ func (r *Result) computeBuyers() {
 		}
 		return r.Buyers[i].Wallet < r.Buyers[j].Wallet
 	})
-	r.BuyerBands = bands(r.Buyers, base)
+	r.computeBands()
+}
+
+// computeBands ranks wallets on launches born before the cohort week and
+// reports each tenth on launches born from it on (review finding 17): the
+// top of a ranking always beats the average of what it was ranked on, so
+// the bands are tested on launches the ranking never saw. The base is the
+// later launches with a recorded early buy, not all launches.
+func (r *Result) computeBands() {
+	cut := r.Cohort.From
+	type rec struct{ rk, rn, tk, tn int }
+	by := map[string]*rec{}
+	seen := map[string]bool{}
+	tested := map[int64]int{}
+	var bk, bn int
+	for _, b := range r.Data.Buys {
+		l, ok := r.Data.Launch(b.Launch)
+		if !ok {
+			continue
+		}
+		key := b.Wallet + "|" + fmt.Sprint(b.Launch)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		st := r.alive7d(l)
+		if st < 0 {
+			continue
+		}
+		x := by[b.Wallet]
+		if x == nil {
+			x = &rec{}
+			by[b.Wallet] = x
+		}
+		if l.BornAt.Before(cut) {
+			x.rn++
+			x.rk += st
+			bk, bn = bk+st, bn+1
+			continue
+		}
+		x.tn++
+		x.tk += st
+		tested[l.ID] = st
+	}
+	r.BandsRankedBefore = &cut
+	if bn == 0 || len(tested) == 0 {
+		return
+	}
+	rankBase := float64(bk) / float64(bn)
+	var tk int
+	for _, st := range tested {
+		tk += st
+	}
+	base := float64(tk) / float64(len(tested))
+	r.BaseShare = &base
+	type ranked struct {
+		wallet string
+		score  float64
+		r      *rec
+	}
+	var rs []ranked
+	for w, x := range by {
+		if x.rn < BuyerMin || x.tn == 0 {
+			continue
+		}
+		rs = append(rs, ranked{w, ShrunkScore(x.rn, float64(x.rk)/float64(x.rn), rankBase, BuyerK), x})
+	}
+	sort.Slice(rs, func(i, j int) bool {
+		if rs[i].score != rs[j].score {
+			return rs[i].score > rs[j].score
+		}
+		return rs[i].wallet < rs[j].wallet
+	})
+	bs := make([]Buyer, len(rs))
+	for i, x := range rs {
+		bs[i] = Buyer{Wallet: x.wallet, Known: x.r.tn, Alive7d: x.r.tk}
+	}
+	r.BuyerBands = bands(bs, base, cut)
 }
 
 // BuyerBand is one group of qualifying wallets, published without their
@@ -358,9 +434,10 @@ type BuyerBand struct {
 	Sentence string   `json:"sentence"`
 }
 
-// bands pools the wallets of each tenth (buyers sorted best first). Fewer
-// than 10 qualifying wallets give no bands: a tenth would be one wallet.
-func bands(bs []Buyer, base float64) []BuyerBand {
+// bands pools the later record (Known, Alive7d) of each tenth of wallets
+// ranked best first on the earlier one. Fewer than 10 wallets give no
+// bands: a tenth would be one wallet.
+func bands(bs []Buyer, base float64, cut time.Time) []BuyerBand {
 	n := len(bs)
 	if n < 10 {
 		return nil
@@ -388,8 +465,8 @@ func bands(bs []Buyer, base float64) []BuyerBand {
 			if base > 0 {
 				v := sh / base
 				b.VsBase = &v
-				b.Sentence = fmt.Sprintf("%s of early buyers (%d wallets) bought launches alive at 7 days %s as often as all launches.",
-					p.label, b.Wallets, timesWord(v))
+				b.Sentence = fmt.Sprintf("%s of early buyers (%d wallets, ranked on launches born before %s): the later launches they bought early were alive at 7 days %s often as all early-bought later launches.",
+					p.label, b.Wallets, note.DayMonth(cut), timesWord(v))
 			}
 		}
 		out = append(out, b)
@@ -401,5 +478,5 @@ func timesWord(v float64) string {
 	if v >= 0.95 && v <= 1.05 {
 		return "about as"
 	}
-	return strings.TrimSuffix(strings.TrimRight(fmt.Sprintf("%.1f", v), "0"), ".") + " times"
+	return strings.TrimSuffix(strings.TrimRight(fmt.Sprintf("%.1f", v), "0"), ".") + " times as"
 }

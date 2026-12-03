@@ -151,9 +151,10 @@ func (s *Server) buyers(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "base_share": res.BaseShare, "min_buys": publish.BuyerMin,
+	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "base_share": res.BaseShare, "ranked_on_born_before": res.BandsRankedBefore,
+		"base": "launches born from ranked_on_born_before on with a recorded early buy", "min_buys": publish.BuyerMin,
 		"qualifying_wallets": len(res.Buyers), "bands": bands, "public_wallets": public,
-		"note": "Wallet addresses are personal: none is listed unless its owner signed in and chose to show it. Early buys are read from CoinGecko pool trades, at most 300 a pool, so busy pools are under-counted. Shares are pulled toward the average for small samples. This is not advice."})
+		"note": "Wallet addresses are personal: none is listed unless its owner signed in and chose to show it. Early buys are read from CoinGecko pool trades, at most 300 a pool, so busy pools are under-counted. Wallets are ranked on launches born before ranked_on_born_before and the bands report only later launches, so a band is not scored on the record it was ranked on. Shares are pulled toward the average for small samples. This is not advice."})
 }
 
 // pipeline is the line of stations, counted over the 24 hours before as_of.
