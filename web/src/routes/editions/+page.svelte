@@ -1,7 +1,7 @@
 <!-- Weekly editions: the shelf. First read (clarity round B): a verdict for the latest week, its card drawn as its seal,
      one action. Then every edition in one table. Prototype editions.html and editions.js; STAGES 7. -->
 <script lang="ts">
-  import { editions as readEditions, type Edition } from '#lib/api';
+  import { editions as readEditions, meta as readMeta, type Edition } from '#lib/api';
   import { date, dayDate, joined, oneIn, pct, period, time, AGE_OLD } from '#lib/format';
   import { editions as W } from '#lib/copy/editions';
   import { shell } from '#lib/copy/shell';
@@ -16,10 +16,16 @@
   const sealed = (e: Edition) => e.memo_status === 'confirmed';
   const short = (e: Edition) => `Week of ${date(e.week_of)}`;
   const born = (e: Edition) => period(e.week_of, new Date(new Date(e.week_of + 'T00:00:00Z').getTime() + 6 * 864e5).toISOString().slice(0, 10));
-  // the first freeze, when there is none yet: the next Monday, 00:30 UTC
-  function nextMonday(): string {
-    const d = new Date(), add = (8 - d.getUTCDay()) % 7 || 7;
-    return dayDate(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add)).toISOString());
+  // the first freeze, when there is none yet: a week is frozen the second Monday after it starts, at 00:30 UTC
+  // (core editions.AsOfFor), so the first is two Mondays after the week the first token followed was born in
+  let first = $state<string | null>(null);
+  readMeta().then((m) => (first = m.first_figure?.['1h'] ?? null)).catch(() => {});
+  function firstFreeze(): string {
+    const DAY = 864e5, t = first ? new Date(first).getTime() - 3600e3 : Date.now();
+    const d = new Date(t), monday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - ((d.getUTCDay() + 6) % 7) * DAY;
+    let f = monday + 14 * DAY;
+    while (f + 30 * 60e3 < Date.now()) f += 7 * DAY;
+    return dayDate(new Date(f).toISOString());
   }
   const top = $derived(list?.[0] ?? null);
   const nSealed = $derived(list?.filter(sealed).length ?? 0);
@@ -39,7 +45,7 @@
 {:else if !top}
   <section class="hb solo" aria-labelledby="verdict">
     <p class="promise">{W.promise}</p>
-    <h1 id="verdict">{W.empty(nextMonday())}</h1>
+    <h1 id="verdict">{W.empty(firstFreeze())}</h1>
     <p class="def">{@html W.def}</p>
     <p class="def">{W.emptyMore}</p>
     <p class="acts"><a class="btn accent" href="/">{W.seeWeek}</a></p>

@@ -7,7 +7,7 @@
   import { base, oneIn, pct, period } from '#lib/format';
   import { front, launchpad as W, launchpads as LW } from '#lib/copy/front';
   import { shell } from '#lib/copy/shell';
-  import { firstReadAges, rowAt, shareOf } from '#lib/week';
+  import { firstReadAges, latest, rowAt, shareOf } from '#lib/week';
   import HeroChart from '#lib/components/HeroChart.svelte';
   import LaunchpadTable from '#lib/components/LaunchpadTable.svelte';
   import Help from '#lib/components/Help.svelte';
@@ -25,7 +25,8 @@
     const r = rowAt(t, '7d')!, a = rowAt(w.all, '7d');
     const ranked = w.tables.filter((x) => rowAt(x, '7d')?.survival != null).sort((x, y) => rowAt(x, '7d')!.survival! - rowAt(y, '7d')!.survival!);
     const rank = r?.survival == null ? null : ranked[0] === t ? 'fastest' : ranked.at(-1) === t ? 'longest' : a?.survival != null && r.survival < a.survival ? 'faster' : 'longer';
-    return { missing: false as const, m, p, w, t, r, label: period(w.cohort.from, w.cohort.to), ages: firstReadAges(m), how: W.how(rank as never), half: W.half(t.half_gone_by), end: W.end(r) };
+    const last = latest(t, firstReadAges(m));
+    return { missing: false as const, m, p, w, t, r, last, label: period(w.cohort.from, w.cohort.to), ages: firstReadAges(m), how: W.how(rank as never), half: W.half(t.half_gone_by), end: r?.survival == null && last ? W.endAt(last.row, last.age) : W.end(r) };
   });
 </script>
 
@@ -55,15 +56,15 @@
     </div>
     <figure class="hero-card" aria-labelledby="hc-cap">
       <figcaption id="hc-cap">
-        {#if v.r.survival == null}
-          <span class="hc-big">{W.tooFew(v.r)}</span><span class="hc-what">{W.tooFewWhat(v.t.name, v.r)}</span>
+        {#if v.last}
+          <span class="hc-big">{oneIn(v.last.row.survival) ?? pct(v.last.row.survival)}</span>
+          <span class="hc-what">{front.stillAfter(v.last.age)} ({pct(v.last.row.survival)})<Help key={v.last.age === '7d' ? 'still-7d' : 'still-age'} label={front.stillAfter(v.last.age)} /></span>
         {:else}
-          <span class="hc-big">{oneIn(v.r.survival) ?? pct(v.r.survival)}</span>
-          <span class="hc-what">{front.stillAfter('7d')} ({pct(v.r.survival)})<Help key="still-7d" label={front.stillAfter('7d')} /></span>
+          <span class="hc-big">{W.tooFew(v.r)}</span><span class="hc-what">{W.tooFewWhat(v.t.name, v.r)}</span>
         {/if}
       </figcaption>
       <HeroChart rows={v.t.rows} ages={v.ages} name={v.t.name} compare={v.w.all.rows} half={v.t.half_life} />
-      <p class="hc-foot">{v.r.survival == null ? `${v.t.n.toLocaleString('en-US')} tokens followed` : base(shareOf(v.r), '7d', v.t.weighted)} · born {v.label}{v.p.partial ? ', week still running' : ''} · {W.vsAll}</p>
+      <p class="hc-foot">{v.last ? base(shareOf(v.last.row), v.last.age, v.t.weighted) : `${v.t.n.toLocaleString('en-US')} tokens followed`} · born {v.label}{v.p.partial ? ', week still running' : ''} · {W.vsAll}</p>
     </figure>
   </section>
 

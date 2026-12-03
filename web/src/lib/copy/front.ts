@@ -61,6 +61,7 @@ export const launchpad = {
     rank === 'fastest' ? ' go fastest' : rank === 'longest' ? ' last longest' : rank === 'faster' ? ' go faster than most' : rank === 'longer' ? ' last longer than most' : '',
   half: (span: string) => (!span ? 'fewer than half are gone within a week' : span === 'within 1 hour' ? 'half are gone within an hour' : `half are gone ${span.replace(/^(\S+) to (.+)$/, 'between $1 and $2').replace(/^over (.+)$/, 'after $1')}`),
   end: (r: Row) => (r.survival == null ? (r.at_risk ? 'too few are a week old to say more' : 'none is a week old yet') : r.survival <= 0 ? 'none still trades a week later' : `${oneIn(r.survival) ?? pct(r.survival)} still trades a week later`),
+  endAt: (r: Row, age: string) => (r.survival == null ? '' : r.survival <= 0 ? `none still trades ${AGE_LATER[age]}` : `${oneIn(r.survival) ?? pct(r.survival)} still trades ${AGE_LATER[age]}`),
   tooFew: (r: Row) => (r.at_risk ? 'Too few' : 'Too young'),
   tooFewWhat: (name: string, r: Row) => (r.at_risk ? `${name} tokens a week old (${n(r.at_risk)}) to give a share` : `no ${name} token is a week old yet`),
   title: (name: string) => `${name}: how long its tokens last · Half-Life`,
