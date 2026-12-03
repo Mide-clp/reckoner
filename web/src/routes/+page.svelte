@@ -12,6 +12,7 @@
 
   let data = $state<{ m: Meta; p: Pair } | null>(null);
   let failed = $state(false);
+  let bigEl = $state<HTMLElement | null>(null);
   function load() {
     failed = false;
     Promise.all([readMeta(), weekPair()]).then(([m, p]) => (data = { m, p })).catch(() => (failed = true));
@@ -59,8 +60,8 @@
     {#if v.big}
       <figure class="hero-card">
         <figcaption>
-          <span class="hc-big">{oneIn(v.big.share.value) ?? pct(v.big.share.value)}</span>
-          <span class="hc-what">{front.stillAfter(v.big.age)} ({pct(v.big.share.value)})<Help key={v.big.age === '7d' ? 'still-7d' : 'still-age'} label={front.stillAfter(v.big.age)} /></span>
+          <span class="hc-big" bind:this={bigEl}>{oneIn(v.big.share.value) ?? pct(v.big.share.value)}</span>
+          <span class="hc-what">{front.stillAfter(v.big.age)} ({pct(v.big.share.value)})<Help key={v.big.age === '7d' ? 'still-7d' : 'still-age'} label={front.stillAfter(v.big.age)} protect={bigEl} /></span>
         </figcaption>
         <HeroChart rows={v.all.rows} ages={v.ages} name="new Solana" half={v.all.half_life} />
         <p class="hc-foot" title={joined(v.big.share, v.big.age, v.big.weighted)}>{front.foot(base(v.big.share, v.big.age, v.big.weighted), v.label, v.p.partial)}<Help key="cohort" label="born" side="bottom" /></p>

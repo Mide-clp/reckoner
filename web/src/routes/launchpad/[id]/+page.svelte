@@ -14,6 +14,7 @@
 
   let data = $state<{ m: Meta; p: Pair } | null>(null);
   let failed = $state(false);
+  let bigEl = $state<HTMLElement | null>(null);
   function load() { failed = false; Promise.all([readMeta(), weekPair()]).then(([m, p]) => (data = { m, p })).catch(() => (failed = true)); }
   load();
 
@@ -57,8 +58,8 @@
     <figure class="hero-card" aria-labelledby="hc-cap">
       <figcaption id="hc-cap">
         {#if v.last}
-          <span class="hc-big">{oneIn(v.last.row.survival) ?? pct(v.last.row.survival)}</span>
-          <span class="hc-what">{front.stillAfter(v.last.age)} ({pct(v.last.row.survival)})<Help key={v.last.age === '7d' ? 'still-7d' : 'still-age'} label={front.stillAfter(v.last.age)} /></span>
+          <span class="hc-big" bind:this={bigEl}>{oneIn(v.last.row.survival) ?? pct(v.last.row.survival)}</span>
+          <span class="hc-what">{front.stillAfter(v.last.age)} ({pct(v.last.row.survival)})<Help key={v.last.age === '7d' ? 'still-7d' : 'still-age'} label={front.stillAfter(v.last.age)} protect={bigEl} /></span>
         {:else}
           <span class="hc-big">{W.tooFew(v.r)}</span><span class="hc-what">{W.tooFewWhat(v.t.name, v.r)}</span>
         {/if}

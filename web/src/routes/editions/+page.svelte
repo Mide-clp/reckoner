@@ -80,10 +80,10 @@
       <table class="t eds">
         <thead><tr>
           <th scope="col">{W.cols.no}</th>
-          <th scope="col">{W.cols.born}<Help key="cohort" label={W.cols.born} /></th>
-          <th scope="col" class="r">{W.cols.still}<Help key="headline" label={W.cols.still} /></th>
-          <th scope="col">{W.cols.frozen}<Help key="frozen" label={W.cols.frozen} /></th>
-          <th scope="col">{W.cols.sealed}<Help key="sealed" label={W.cols.sealed} /></th>
+          <th scope="col">{W.cols.born}<Help key="cohort" label={W.cols.born} tabbable={false} /></th>
+          <th scope="col" class="r">{W.cols.still}<Help key="headline" label={W.cols.still} tabbable={false} /></th>
+          <th scope="col">{W.cols.frozen}<Help key="frozen" label={W.cols.frozen} tabbable={false} /></th>
+          <th scope="col">{W.cols.sealed}<Help key="sealed" label={W.cols.sealed} tabbable={false} /></th>
         </tr></thead>
         <tbody>
           {#each list as e (e.id)}

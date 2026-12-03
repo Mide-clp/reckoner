@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite dev --port 18803 --strictPort",
     "build": "vite build",
-    "check": "svelte-kit sync && node scripts/check.mjs",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "vitest run"
   },
   "devDependencies": {

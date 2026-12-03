@@ -132,7 +132,7 @@
       <tr>
         {#each COLS as c (c.key)}
           <th scope="col" class:num={c.key !== 'v' && c.key !== 'name'} class:pt-svh={c.key === 'v'} aria-sort={key === c.key ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-            <button type="button" class:on={key === c.key} onclick={() => headClick(c)}>{colLabel(c.key)}{#if key === c.key}<svg class="pt-chev on" viewBox="0 0 16 16" aria-hidden="true">{#if dir === 'desc'}<path d="M8 3.5v9M4.5 9 8 12.5 11.5 9" />{:else}<path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7" />{/if}</svg>{:else}<svg class="pt-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" /></svg>{/if}</button><Help key={c.help} label={colLabel(c.key)} />
+            <button type="button" class:on={key === c.key} onclick={() => headClick(c)}>{colLabel(c.key)}{#if key === c.key}<svg class="pt-chev on" viewBox="0 0 16 16" aria-hidden="true">{#if dir === 'desc'}<path d="M8 3.5v9M4.5 9 8 12.5 11.5 9" />{:else}<path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7" />{/if}</svg>{:else}<svg class="pt-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" /></svg>{/if}</button><Help key={c.help} label={colLabel(c.key)} tabbable={false} />
             {#if c.key === 'v'}<span class="pt-axis" aria-hidden="true">{#each ticks as t (t.left)}<span style:left="{t.left}%">{t.t}</span>{/each}</span>{/if}
           </th>
         {/each}

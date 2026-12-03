@@ -124,9 +124,9 @@
       <table class="t">
         <thead><tr>
           <th scope="col">{W.cols.file}</th>
-          <th scope="col" class="r">{W.cols.rows}<Help key="rows" label={W.cols.rows} /></th>
-          <th scope="col" class="r">{W.cols.bytes}<Help key="bytes" label={W.cols.bytes} /></th>
-          <th scope="col">{W.cols.fp}<Help key="fingerprint" label={W.cols.fp} /></th>
+          <th scope="col" class="r">{W.cols.rows}<Help key="rows" label={W.cols.rows} tabbable={false} /></th>
+          <th scope="col" class="r">{W.cols.bytes}<Help key="bytes" label={W.cols.bytes} tabbable={false} /></th>
+          <th scope="col">{W.cols.fp}<Help key="fingerprint" label={W.cols.fp} tabbable={false} /></th>
           <th scope="col"><span class="vh">{W.download}</span></th>
         </tr></thead>
         <tbody>
