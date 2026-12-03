@@ -157,8 +157,8 @@ func (s *Server) editionDataset(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	_, b, err := s.readDataset(e)
-	if b == nil || err != nil && b == nil {
+	_, b, _ := s.readDataset(e)
+	if b == nil {
 		writeErr(w, 404, "The edition's data file is not on this server.")
 		return
 	}
