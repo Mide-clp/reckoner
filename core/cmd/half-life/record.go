@@ -6,10 +6,13 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mide-clp/half-life/core/internal/store"
 )
@@ -22,6 +25,11 @@ func runRecord(ctx context.Context, cfg Config, dir string) error {
 		return err
 	}
 	defer db.Close()
+	return record(ctx, db, cfg, dir)
+}
+
+// record writes a recording set of the live data in db to dir.
+func record(ctx context.Context, db *pgxpool.Pool, cfg Config, dir string) error {
 	var n int
 	if err := db.QueryRow(ctx, `select count(*) from launches`).Scan(&n); err != nil {
 		return err
@@ -34,6 +42,7 @@ func runRecord(ctx context.Context, cfg Config, dir string) error {
 	if loaded > 0 {
 		return fmt.Errorf("this database holds a loaded recording, not live data; record from a live database")
 	}
+	var err error
 	salt := make([]byte, 32)
 	if _, err := rand.Read(salt); err != nil {
 		return err
@@ -47,7 +56,7 @@ func runRecord(ctx context.Context, cfg Config, dir string) error {
 	if err := scanSet(dir, cfg.secrets()); err != nil {
 		return err
 	}
-	fmt.Printf("recorded set written to %s: %d launches, %d readings, as of %s\n", dir, m.Rows["launches"], m.Rows["observations"], m.AsOf.Format(time.RFC3339))
+	log.Printf("recorded set written to %s: %d launches, %d readings, as of %s\n", dir, m.Rows["launches"], m.Rows["observations"], m.AsOf.Format(time.RFC3339))
 	return nil
 }
 

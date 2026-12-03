@@ -19,6 +19,10 @@ AGENTS.md
 *-keypair.json
 /secrets/
 
+# Data: Postgres, keys, edition files, recordings and dumps (DATA_DIR)
+/data/
+/core/data/
+
 # Build output and local state
 node_modules/
 web/build/

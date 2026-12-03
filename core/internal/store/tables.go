@@ -157,6 +157,32 @@ func Dump(ctx context.Context, db *pgxpool.Pool, dir string, m Manifest, salt st
 	return m, os.WriteFile(filepath.Join(dir, "set.json"), append(b, '\n'), 0o644)
 }
 
+const truncateAll = `truncate editions, edition_files, life_tables, funnels, figures, buyers, deaths, recording,
+		launchpads, sectors, responses, sample_slots, launches, launch_pools, observations, pool_daily, sol_price_daily,
+		birth_checks, launch_sectors, early_buys, liquidity_events, category_snapshots, market_mood restart identity cascade`
+
+// ClearRecording empties a database that holds a loaded recording, so live
+// collection starts clean when a key appears. A database with no recording
+// loaded (live data) is never touched: it answers false.
+func ClearRecording(ctx context.Context, db *pgxpool.Pool) (bool, error) {
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback(ctx)
+	var loaded int
+	if err := tx.QueryRow(ctx, `select count(*) from recording`).Scan(&loaded); err != nil {
+		return false, err
+	}
+	if loaded == 0 {
+		return false, nil
+	}
+	if _, err := tx.Exec(ctx, truncateAll); err != nil {
+		return false, err
+	}
+	return true, tx.Commit(ctx)
+}
+
 // Load empties the recorded tables and the published ones, then loads the
 // set in dir. It records which set the database holds.
 func Load(ctx context.Context, db *pgxpool.Pool, dir string) (Manifest, error) {
@@ -169,9 +195,7 @@ func Load(ctx context.Context, db *pgxpool.Pool, dir string) (Manifest, error) {
 		return m, err
 	}
 	defer tx.Rollback(ctx)
-	if _, err := tx.Exec(ctx, `truncate editions, edition_files, life_tables, funnels, figures, buyers, deaths, recording,
-		launchpads, sectors, responses, sample_slots, launches, launch_pools, observations, pool_daily, sol_price_daily,
-		birth_checks, launch_sectors, early_buys, liquidity_events, category_snapshots, market_mood restart identity cascade`); err != nil {
+	if _, err := tx.Exec(ctx, truncateAll); err != nil {
 		return m, fmt.Errorf("truncate: %w", err)
 	}
 	for _, t := range RecordedTables {

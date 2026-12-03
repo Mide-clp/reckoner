@@ -3,11 +3,15 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"log"
+	"log/slog"
+	"os"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
+	"github.com/mide-clp/longtail-platform/go/datadir"
 	"github.com/mide-clp/longtail-platform/go/wallet"
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
@@ -34,11 +38,14 @@ func genesisCluster(ctx context.Context, rpc *wallet.Client, rpcURL string) (str
 
 // loadPublisher loads the operator's key file. It refuses unless
 // HALFLIFE_CLUSTER names the cluster and the RPC's genesis hash agrees, so
-// a key meant for devnet never signs on mainnet by a wrong URL. Half-Life
-// never makes or funds a key itself. A missing or empty key file is no key
-// (nil, nil): the operator may not have put it in yet.
+// a key meant for devnet never signs on mainnet by a wrong URL. A missing
+// key file is made on first start (one log line with the address to fund);
+// an empty one is no key (nil, nil): someone is about to fill it in.
 func loadPublisher(ctx context.Context, cfg Config) (*publisher, error) {
-	if cfg.PublisherKeyFile == "" || keys.File(cfg.PublisherKeyFile) == "" {
+	if cfg.PublisherKeyFile == "" {
+		return nil, nil
+	}
+	if _, err := os.Stat(cfg.PublisherKeyFile); err == nil && keys.File(cfg.PublisherKeyFile) == "" {
 		return nil, nil
 	}
 	switch cfg.Cluster {
@@ -57,7 +64,10 @@ func loadPublisher(ctx context.Context, cfg Config) (*publisher, error) {
 	if got != cfg.Cluster {
 		return nil, fmt.Errorf("publisher: HALFLIFE_CLUSTER is %s but the RPC serves %s", cfg.Cluster, got)
 	}
-	key, err := hotkey.Load(cfg.PublisherKeyFile)
+	key, _, err := hotkey.Ensure(cfg.PublisherKeyFile, slog.Default())
+	if errors.Is(err, datadir.ErrEmptyKeyFile) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("publisher key: %w", err)
 	}

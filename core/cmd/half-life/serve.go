@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 
 // core is the running service.
 type core struct {
+	goLive  func() // ends the process so it restarts in live mode
 	cfg     Config
 	db      *pgxpool.Pool
 	srv     *api.Server
@@ -112,6 +114,13 @@ func runServe(ctx context.Context, cfg Config) error {
 		return err
 	}
 	defer db.Close()
+	if err := cfg.ensureAdminToken(); err != nil {
+		return fmt.Errorf("admin token: %w", err)
+	}
+	if !cfg.Live() {
+		// replay writes its editions apart, so live editions never meet them
+		cfg.EditionsDir = filepath.Join(cfg.EditionsDir, "replay")
+	}
 	c := &core{cfg: cfg, db: db, running: map[string]bool{}}
 	settings := api.Settings{WebDir: cfg.WebDir, EditionsDir: cfg.EditionsDir, AdminToken: cfg.AdminToken, Fixtures: cfg.Fixtures,
 		SolanaRPC: cfg.browserRPC(proof.Mainnet), Cluster: proof.Mainnet, SecretsOf: cfg.secrets,
@@ -176,13 +185,12 @@ func runServe(ctx context.Context, cfg Config) error {
 	c.srv = api.New(db, settings, hooks)
 
 	if c.mode == "live" {
-		// live rows never mix with a loaded recording (synthetic or recorded)
-		var loaded int
-		if err := db.QueryRow(ctx, `select count(*) from recording`).Scan(&loaded); err != nil {
+		// live rows never mix with a loaded recording: a recording (never
+		// live data) is cleared when the key has appeared
+		if cleared, err := store.ClearRecording(ctx, db); err != nil {
 			return err
-		}
-		if loaded > 0 {
-			return fmt.Errorf("this database holds a loaded recording; live mode needs a database of its own (stop the replay copy and remove its volume, or point DATABASE_URL elsewhere)")
+		} else if cleared {
+			log.Printf("live: the CoinGecko key is present; the loaded recording was cleared and collection starts")
 		}
 		if err := c.startLive(ctx); err != nil {
 			return err
@@ -194,6 +202,7 @@ func runServe(ctx context.Context, cfg Config) error {
 	}
 	log.Printf("tables counted in %s", time.Since(t0).Round(time.Millisecond))
 	if c.mode == "replay" {
+		go c.watchForKey(ctx)
 		ids, err := editions.Backlog(ctx, db, c.asOf(), c.kind, cfg.EditionsDir)
 		if err != nil {
 			log.Printf("editions: %v", err)
@@ -203,6 +212,13 @@ func runServe(ctx context.Context, cfg Config) error {
 	}
 
 	hs := &http.Server{Addr: cfg.Addr, Handler: c.srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	switched := false
+	c.goLive = func() {
+		switched = true
+		sh, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = hs.Shutdown(sh)
+	}
 	go func() {
 		<-ctx.Done()
 		sh, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -213,6 +229,9 @@ func runServe(ctx context.Context, cfg Config) error {
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	if switched {
+		return ErrGoLive
+	}
 	return nil
 }
 
@@ -221,4 +240,26 @@ func errText(err error) any {
 		return nil
 	}
 	return err.Error()
+}
+
+// ErrGoLive ends a replay process when the CoinGecko key appears; the
+// container restarts it in live mode (no rebuild).
+var ErrGoLive = errors.New("the CoinGecko key is present; restarting in live mode")
+
+// watchForKey checks for the key every 30 seconds while in replay mode.
+func (c *core) watchForKey(ctx context.Context) {
+	t := time.NewTicker(30 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			if c.cfg.Live() {
+				log.Print(ErrGoLive)
+				c.goLive()
+				return
+			}
+		}
+	}
 }

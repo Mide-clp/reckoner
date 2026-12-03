@@ -13,22 +13,36 @@ import re
 import subprocess
 import sys
 
+import os
+
 root = pathlib.Path(__file__).resolve().parent.parent
+env = root / ".env"
+env_lines = []
+if env.is_file():
+    env_lines = [l for l in env.read_text(errors="ignore").splitlines() if l.strip() and not l.lstrip().startswith("#")]
+env_vars = {}
+for line in env_lines:
+    k, _, v = line.partition("=")
+    env_vars[k.strip()] = v.strip().strip('"')
+
+# the keys folders this copy may use: KEYS_DIR (environment or .env, relative
+# to the repo), the repo's own data/keys, and the hackathon's shared .keys
+# when this repo sits in it
+dirs = [root / "data" / "keys", root / "secrets", root.parent.parent / ".keys"]
+kd = os.environ.get("KEYS_DIR") or env_vars.get("KEYS_DIR")
+if kd:
+    dirs.insert(0, (root / kd).resolve())
 vals = {}
-for d in (root.parent.parent / ".keys", root / "secrets"):
+for d in dirs:
     if d.is_dir():
         for f in d.iterdir():
             if f.is_file() and f.suffix != ".md":
                 v = f.read_text(errors="ignore").strip()
                 if len(v) >= 12:
                     vals[f.name] = v
-env = root / ".env"
-if env.is_file():
-    for line in env.read_text(errors="ignore").splitlines():
-        k, _, v = line.partition("=")
-        v = v.strip().strip('"')
-        if len(v) >= 12 and any(w in k.upper() for w in ("KEY", "TOKEN", "SECRET", "PASSWORD")) and not v.startswith("http"):
-            vals[".env " + k.strip()] = v
+for k, v in env_vars.items():
+    if len(v) >= 12 and any(w in k.upper() for w in ("KEY", "TOKEN", "SECRET", "PASSWORD")) and not v.startswith("http"):
+        vals[".env " + k.strip()] = v
 
 shapes = {
     "solana keypair": re.compile(r"\[\s*(?:\d{1,3}\s*,\s*){63}\d{1,3}\s*\]"),

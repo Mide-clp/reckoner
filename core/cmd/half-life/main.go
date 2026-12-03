@@ -10,6 +10,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"os"
 	"os/signal"
@@ -31,7 +32,10 @@ func main() {
 	var err error
 	switch cmd {
 	case "serve":
-		err = runServe(ctx, cfg)
+		// a replay copy hands over to live when the key appears
+		for err = runServe(ctx, cfg); errors.Is(err, ErrGoLive); err = runServe(ctx, cfg) {
+			cfg = loadConfig()
+		}
 	case "record":
 		dir := "../fixtures/recorded"
 		if len(args) > 0 {

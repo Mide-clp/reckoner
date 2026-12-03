@@ -1,8 +1,12 @@
 package main
 
 import (
+	"log/slog"
 	"os"
+	"path/filepath"
 	"strings"
+
+	"github.com/mide-clp/longtail-platform/go/datadir"
 
 	"github.com/mide-clp/half-life/core/internal/keys"
 )
@@ -16,12 +20,13 @@ type Config struct {
 	Fixtures         string
 	WebDir           string
 	EditionsDir      string
+	RecordingsDir    string // weekly recordings written by the container
 	BrowserRPC       string // the public RPC the browser's Verify reads
-	AutoAnchor       bool   // send each new edition's memo after the Monday freeze
+	AutoAnchor       bool   // send each new edition's memo after the Monday freeze (default on; HALFLIFE_AUTO_ANCHOR=false turns it off)
 	TrustProxy       bool   // behind our own TLS proxy: read X-Forwarded-For
 	Domain           string // the public host, named in the sign-in message
-	PublisherKeyFile string
-	Cluster          string // the cluster the publisher key signs on: devnet or mainnet-beta
+	PublisherKeyFile string // made on first start in live mode when missing
+	Cluster          string // the cluster the publisher key signs on (default mainnet-beta)
 	AdminToken       string
 }
 
@@ -40,11 +45,10 @@ func (Config) CGKey() string { return keys.Value("COINGECKO_API_KEY") }
 // or logged.
 func (Config) RPC() string { return keys.Or("SOLANA_RPC_URL", PublicMainnetRPC) }
 
-// Live says whether this copy collects: a CoinGecko key file is configured
-// (it may still be empty; the loops then wait for it) or a key is set.
-func (c Config) Live() bool {
-	return strings.TrimSpace(os.Getenv("COINGECKO_API_KEY_FILE")) != "" || c.CGKey() != ""
-}
+// Live says whether this copy collects: the CoinGecko key has a value.
+// Without one the app serves the recording; a replay copy watches for the
+// key and switches itself to live when it appears.
+func (c Config) Live() bool { return c.CGKey() != "" }
 
 // secrets are the values no response, log or recording may hold, as the
 // key files hold them now.
@@ -59,13 +63,14 @@ func loadConfig() Config {
 		Addr:             env("HALFLIFE_ADDR", ":8802"),
 		Fixtures:         env("HALFLIFE_FIXTURES", "../fixtures"),
 		WebDir:           env("HALFLIFE_WEB", "../web/build"),
-		EditionsDir:      env("HALFLIFE_EDITIONS", "../editions"),
+		EditionsDir:      env("HALFLIFE_EDITIONS", datadir.Path("editions")),
+		RecordingsDir:    env("HALFLIFE_RECORDINGS", datadir.Path("recordings")),
 		BrowserRPC:       env("HALFLIFE_BROWSER_RPC", ""),
-		AutoAnchor:       env("HALFLIFE_AUTO_ANCHOR", "") == "true",
+		AutoAnchor:       env("HALFLIFE_AUTO_ANCHOR", "true") == "true",
 		TrustProxy:       env("HALFLIFE_TRUST_PROXY", "") == "true",
 		Domain:           env("HALFLIFE_DOMAIN", ""),
-		PublisherKeyFile: env("PUBLISHER_KEY_FILE", ""),
-		Cluster:          env("HALFLIFE_CLUSTER", ""),
+		PublisherKeyFile: env("PUBLISHER_KEY_FILE", filepath.Join(datadir.KeysDir(), "half_life_publisher.json")),
+		Cluster:          env("HALFLIFE_CLUSTER", "mainnet-beta"),
 		AdminToken:       keys.Value("HALFLIFE_ADMIN_TOKEN"),
 	}
 }
@@ -83,4 +88,19 @@ func (c Config) browserRPC(cluster string) string {
 		return "https://api.devnet.solana.com"
 	}
 	return PublicMainnetRPC
+}
+
+// ensureAdminToken makes the operator's admin token on first start when
+// none is set: 32 random bytes in the keys folder (halflife_admin_token),
+// one log line naming the file, never the value.
+func (c *Config) ensureAdminToken() error {
+	if c.AdminToken != "" {
+		return nil
+	}
+	path := keys.PathOf("HALFLIFE_ADMIN_TOKEN")
+	if _, _, err := datadir.EnsureSecret(path, 32, slog.Default()); err != nil && err != datadir.ErrEmptyKeyFile {
+		return err
+	}
+	c.AdminToken = keys.File(path)
+	return nil
 }

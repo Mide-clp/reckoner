@@ -16,9 +16,10 @@ RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 app
 WORKDIR /app/core
 COPY --from=build /out/app /app/core/app
 COPY fixtures/ /app/fixtures/
-RUN mkdir -p /app/editions && chown app /app/editions
 USER app
-ENV HALFLIFE_ADDR=:8802 HALFLIFE_FIXTURES=/app/fixtures HALFLIFE_EDITIONS=/app/editions HALFLIFE_WEB=/app/web/build
+# everything the app writes goes under DATA_DIR (bind-mounted by compose);
+# no key is ever baked into the image
+ENV HALFLIFE_ADDR=:8802 HALFLIFE_FIXTURES=/app/fixtures HALFLIFE_WEB=/app/web/build DATA_DIR=/data KEYS_DIR=/data/keys
 EXPOSE 8802
 HEALTHCHECK --interval=15s --timeout=3s --start-period=60s CMD wget -qO- http://127.0.0.1:8802/healthz >/dev/null || exit 1
 ENTRYPOINT ["/app/core/app"]

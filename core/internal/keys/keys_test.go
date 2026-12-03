@@ -31,3 +31,17 @@ func TestValueRereadsTrimsAndTreatsEmptyAsAbsent(t *testing.T) {
 		t.Fatalf("plain fallback = %q", v)
 	}
 }
+
+func TestValueFromTheKeysFolder(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("KEYS_DIR", dir)
+	t.Setenv("HL_TEST_OTHER_FILE", "")
+	t.Setenv("HL_TEST_OTHER", "")
+	if Present("HL_TEST_OTHER") {
+		t.Fatal("a key with no file")
+	}
+	_ = os.WriteFile(filepath.Join(dir, "hl_test_other"), []byte("from-the-folder\n"), 0o600)
+	if v := Value("HL_TEST_OTHER"); v != "from-the-folder" {
+		t.Fatalf("value = %q", v)
+	}
+}
