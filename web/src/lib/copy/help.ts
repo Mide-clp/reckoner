@@ -3,6 +3,7 @@
 // "points"). One plain sentence each. No glossary links yet: the Guide (Words) is not part of this build.
 import type { HelpEntry } from '$platform/context/help.svelte';
 import { APP } from './app';
+import { AGE_AFTER } from '#lib/format';
 
 export const help: Record<string, HelpEntry> = {
   // shell badges
@@ -22,15 +23,16 @@ export const help: Record<string, HelpEntry> = {
   'half-gone': { text: 'The first check by which half of the tokens were gone.' },
 
   // the launchpad table
-  launchpad: { text: 'The site a token was made on, such as pump.fun.' },
-  'tokens-followed': { text: "How many of this launchpad's new tokens Half-Life followed that week. The fewer, the less certain its figure." },
-  'col-still': { text: 'The share still trading a week after birth, on one scale for every row, with a tick at the all launchpads share.' },
-  'col-half': { text: 'The first check by which half of its tokens were gone. Tokens are checked at 1 hour, 6 hours, 1 day, 3 days and 7 days.' },
-  'col-change': { text: "How far the share moved from the week before, in points, or No clear change when last week's figure is inside this week's likely range." },
-  avg: { text: 'The share for every launchpad together, so you can see which do better or worse.' },
-  range: { text: 'Where the true share probably lies, 9 times in 10. It is wide when few tokens have reached this age.' },
+  'tokens-followed': { text: `${APP} checks part of each launchpad's new tokens, not all. The fewer it checked, the less sure this row's number is.` },
+  // the share column at each age it can count (bug 2: a week still running counts at the big number's age)
+  ...Object.fromEntries(Object.entries(AGE_AFTER).map(([age, a]) => [`col-still-${age}`,
+    { text: `A longer bar is better. It shows how many of this launchpad's tokens were still trading ${a} after launch. The small tick marks all launchpads together.` }])),
+  'col-half': { text: `How long it took for half of this launchpad's tokens to fall under $5,000. ${APP} checks at 1 hour, 6 hours, 1 day, 3 days and 7 days, so the answer is a span.` },
+  'col-change': { text: 'Whether this launchpad\'s tokens lasted better or worse than last week\'s. "No clear change" means the gap is small enough to be chance.' },
+  avg: { text: 'A bar that passes the tick did better than all launchpads together. A bar that stops short did worse.' },
+  range: { text: 'The true number is inside this band 9 times in 10. Fewer tokens checked means a wider band.' },
   'padtable-h': { text: 'Every launchpad side by side for the same week, so you can compare this one.' },
-  weighted: { text: 'All launchpads together, each weighted by how many tokens it made, since Half-Life follows a different share of each.' },
+  weighted: { text: 'Every launchpad counted together. A launchpad that launches more tokens counts for more.' },
 
   // editions
   'editions-list': { text: "Each week's tables, frozen once and never changed afterwards." },

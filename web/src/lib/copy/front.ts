@@ -81,25 +81,29 @@ export const launchpad = {
 
 // the launchpad table (padtable.js)
 export const table = {
-  cols: { name: 'Launchpad', n: 'Tokens followed', v: 'Still trading after 7 days', half: 'Half gone by', delta: 'Since last week' },
+  cols: { name: 'Launchpad', n: 'New tokens checked', half: 'Time until half were gone', delta: 'Change from last week' },
+  /** The share column, at the age the table counts (7 days, or the big number's age while the week runs: bug 2). */
+  colV: (age: string) => `Still trading ${AGE_AFTER[age]} after launch`,
   all: 'All launchpads',
   sortBy: 'Sort by',
   sortLabel: 'Sort launchpads by',
   asc: (k: string) => (k === 'name' ? 'A to Z' : k === 'half' ? 'shortest first' : 'lowest first'),
   desc: (k: string) => (k === 'name' ? 'Z to A' : k === 'half' ? 'longest first' : 'highest first'),
-  caption: (p: string, col: string, dir: string) => `Launchpads, tokens born ${p}. Sorted by ${col.toLowerCase()}, ${dir === 'asc' ? 'lowest' : 'highest'} first. Each row opens its launchpad.`,
-  base: (k: number) => `based on ${n(k)} tokens ${AGE_OLD['7d']}`,
-  tooFew: (old: number, all: number) => `Too few to say: ${n(old)} of its ${n(all)} tokens are a week old, and a figure needs ${FLOOR_N}.`,
-  tooYoung: (all: number) => `Too young: none of its ${n(all)} tokens is a week old yet.`,
-  noPrev: 'No figure last week',
+  caption: (p: string, col: string, dir: string) => `Launchpads, tokens launched ${p}. Sorted by ${col.toLowerCase()}, ${dir === 'asc' ? 'lowest' : 'highest'} first. Each row opens its launchpad.`,
+  base: (k: number, age = '7d') => `from ${n(k)} tokens ${AGE_OLD[age]}`,
+  tooFew: (old: number, all: number, age = '7d') => `Too few to say. Only ${n(old)} of its ${n(all)} tokens are ${AGE_AFTER[age]} old. ${APP} needs at least ${FLOOR_N}.`,
+  tooYoung: (all: number, age = '7d') => `Too early to say. None of its ${n(all)} tokens is ${AGE_AFTER[age]} old yet.`,
+  noPrev: 'No number last week',
   same: 'Same',
   unclear: 'No clear change',
   up: (d: number) => `Up ${points(d)}`,
   down: (d: number) => `Down ${points(d)}`,
-  changeTip: (prev: string, now: string, unclear: boolean) => `Last week ${prev}, this week ${now}.${unclear ? " Last week's figure is inside this week's likely range, so the move could be chance." : ''}`,
-  svTip: (base: string, lo: string, hi: string, wide: boolean) => `Still trading after 7 days, ${base}. Likely between ${lo} and ${hi}${wide ? ', a wide range because few of its tokens are a week old yet' : ''}.`,
-  keyAll: (v: string) => `All launchpads, ${v}`,
-  keyRange: 'Likely range: wide when few tokens are a week old',
-  keyWhat: (p: string) => `Tokens born ${p} · a token is still trading if $5,000 or more is there to trade against`,
+  changeTip: (prev: string, now: string, unclear: boolean) => `Last week ${prev}, this week ${now}.${unclear ? ' The gap is small enough to be chance.' : ''}`,
+  svTip: (v: string, base: string, lo: string, hi: string, wide: boolean, age = '7d') =>
+    `${v} were still trading ${AGE_AFTER[age]} after launch, ${base}. The true number is probably between ${lo} and ${hi}.` +
+    (wide ? ` That is a wide gap, because few of its tokens are ${AGE_AFTER[age]} old yet.` : ''),
+  keyAll: (v: string) => `Tick: all launchpads together, ${v}`,
+  keyRange: 'Pale band: where the true number probably is',
+  keyWhat: (p: string) => `Tokens launched ${p}. Still trading means the pool holds $5,000 or more.`,
   pinnedHere: 'This page',
 };

@@ -73,6 +73,6 @@
 
   <section class="pick" id="pick" aria-labelledby="pick-h">
     <div class="pick-head"><h2 id="pick-h">{front.pickH}</h2><p>{front.pickLine}</p></div>
-    <LaunchpadTable week={v.w} prev={v.p.prev} label={v.label} />
+    <LaunchpadTable week={v.w} prev={v.p.prev} label={v.label} age={v.p.partial && v.big ? v.big.age : '7d'} />
   </section>
 {/if}

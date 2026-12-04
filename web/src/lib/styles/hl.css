@@ -394,7 +394,7 @@ svg text.lb { font-size: 12px; font-weight: 600; fill: var(--ink); }
   .pt tr > .pt-svc, .pt tr > .pt-why { grid-area: sv; }
   .pt tr > td:nth-of-type(1) { grid-area: n; } .pt tr > td.num:nth-of-type(3) { grid-area: half; } .pt tr > td.num:nth-of-type(4) { grid-area: d; justify-self: start; }
   .pt tr > td.num { text-align: left; font-size: 13px; line-height: 18px; }
-  .pt tr > td:nth-of-type(1)::after { content: " followed"; }
+  .pt tr > td:nth-of-type(1)::after { content: " checked"; }
   .pt tr > td.num:nth-of-type(3)::before { content: "Half gone: "; }
   .pt-ch.up::after, .pt-ch.down::after, .pt-ch.same::after { content: " on last week"; font-weight: 400; }
   .pt-sv { grid-template-columns: minmax(0, 1fr) 56px; }

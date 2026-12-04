@@ -10,20 +10,21 @@
   import { table as W } from '#lib/copy/front';
   import Help from './Help.svelte';
 
-  let { week, prev, current = null, label }: { week: LifeTables; prev: LifeTables | null; current?: string | null; label: string } = $props();
+  // age: the age the share column counts; 7 days, or the big number's age while the week still runs (copy deck bug 2)
+  let { week, prev, current = null, label, age = '7d' }: { week: LifeTables; prev: LifeTables | null; current?: string | null; label: string; age?: string } = $props();
 
   type Key = 'name' | 'n' | 'v' | 'half' | 'delta';
   const COLS: { key: Key; first: 'asc' | 'desc'; help: string }[] = [
-    { key: 'name', first: 'asc', help: 'launchpad' },
+    { key: 'name', first: 'asc', help: '' },
     { key: 'n', first: 'desc', help: 'tokens-followed' },
-    { key: 'v', first: 'desc', help: 'col-still' },
+    { key: 'v', first: 'desc', help: 'col-still' }, // the age is added where it is drawn
     { key: 'half', first: 'desc', help: 'col-half' },
     { key: 'delta', first: 'desc', help: 'col-change' },
   ];
   const HALF_ORDER = ['within 1 hour', '1 to 6 hours', '6 hours to 1 day', '1 to 3 days', '3 to 7 days', 'over 7 days'];
 
   type R = { id: string; name: string; n: number; v: number | null; lo: number | null; hi: number | null; old: number; half: string; prev: number | null; delta: number | null; weighted: boolean };
-  const r7 = (t: Table) => t.rows.find((r) => r.age === '7d');
+  const r7 = (t: Table) => t.rows.find((r) => r.age === age);
   function one(t: Table, p: Table | undefined, name = t.name): R {
     const r = r7(t), pv = p ? (r7(p)?.survival ?? null) : null, v = r?.survival ?? null;
     return { id: t.launchpad, name, n: t.n, v, lo: r?.lo ?? null, hi: r?.hi ?? null, old: r?.at_risk ?? 0, half: halfSpan(t.half_gone_by), prev: pv, delta: v != null && pv != null ? v - pv : null, weighted: t.weighted };
@@ -75,7 +76,7 @@
     return { dir: dirn, word, tip: W.changeTip(pct(r.prev), pct(r.v), unclear) };
   }
   const ticks = $derived([0, mx / 2, mx].map((v, i) => ({ left: i * 50, t: v ? pct(v).replace('.0%', '%') : '0' })));
-  const colLabel = (k: Key) => W.cols[k];
+  const colLabel = (k: Key) => (k === 'v' ? W.colV(age) : W.cols[k]);
 </script>
 
 {#snippet arrow(d: string)}
@@ -93,10 +94,10 @@
     </th>
     <td class="num">{num(r.n)}</td>
     {#if r.v == null}
-      <td colspan="3" class="pt-why">{r.old ? W.tooFew(r.old, r.n) : W.tooYoung(r.n)}</td>
+      <td colspan="3" class="pt-why">{r.old ? W.tooFew(r.old, r.n, age) : W.tooYoung(r.n, age)}</td>
     {:else}
       <td class="pt-svc">
-        <div class="pt-sv" title={W.svTip(W.base(r.old), pct(r.lo), pct(r.hi), r.old < 150)}>
+        <div class="pt-sv" title={W.svTip(pct(r.v), W.base(r.old, age), pct(r.lo), pct(r.hi), r.old < 150, age)}>
           <span class="pt-track">
             {#if r.lo != null && r.hi != null}<i class="pt-rg" class:open={r.hi > mx} style:left="{X(r.lo)}%" style:width="{(X(Math.min(r.hi, mx)) - X(r.lo)).toFixed(2)}%"></i>{/if}
             <i class="pt-fill" style:width="{X(r.v)}%"></i>
@@ -104,7 +105,7 @@
           </span>
           <b class="pt-pct">{pct(r.v)}</b>
         </div>
-        <span class="pt-base">{W.base(r.old)}</span>
+        <span class="pt-base">{W.base(r.old, age)}</span>
       </td>
       <td class="num">{r.half}</td>
       <td class="num">{#if ch}<span class="pt-ch {ch.dir}" title={ch.tip || undefined}>{@render arrow(ch.dir)}{ch.word}</span>{#if ch.tip}<span class="vh">. {ch.tip}</span>{/if}{/if}</td>
@@ -132,7 +133,7 @@
       <tr>
         {#each COLS as c (c.key)}
           <th scope="col" class:num={c.key !== 'v' && c.key !== 'name'} class:pt-svh={c.key === 'v'} aria-sort={key === c.key ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-            <button type="button" class:on={key === c.key} onclick={() => headClick(c)}>{colLabel(c.key)}{#if key === c.key}<svg class="pt-chev on" viewBox="0 0 16 16" aria-hidden="true">{#if dir === 'desc'}<path d="M8 3.5v9M4.5 9 8 12.5 11.5 9" />{:else}<path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7" />{/if}</svg>{:else}<svg class="pt-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" /></svg>{/if}</button><Help key={c.help} label={colLabel(c.key)} tabbable={false} />
+            <button type="button" class:on={key === c.key} onclick={() => headClick(c)}>{colLabel(c.key)}{#if key === c.key}<svg class="pt-chev on" viewBox="0 0 16 16" aria-hidden="true">{#if dir === 'desc'}<path d="M8 3.5v9M4.5 9 8 12.5 11.5 9" />{:else}<path d="M8 12.5v-9M4.5 7 8 3.5 11.5 7" />{/if}</svg>{:else}<svg class="pt-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 6.5 8 3.5l3 3M5 9.5l3 3 3-3" /></svg>{/if}</button>{#if c.help}<Help key={c.key === 'v' ? `col-still-${age}` : c.help} label={colLabel(c.key)} tabbable={false} />{/if}
             {#if c.key === 'v'}<span class="pt-axis" aria-hidden="true">{#each ticks as t (t.left)}<span style:left="{t.left}%">{t.t}</span>{/each}</span>{/if}
           </th>
         {/each}
