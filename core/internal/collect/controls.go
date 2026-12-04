@@ -86,6 +86,10 @@ func (d *Deps) DrawControls(ctx context.Context) error {
 	var picks []drawn
 	for _, a := range apps {
 		n, pool, created := 0, "", (*time.Time)(nil)
+		miss := "no_match"
+		if a.reserve == nil || a.created == nil {
+			miss = "unknown" // the list gave no pool money or creation time to match on
+		}
 		if panelDay != nil && a.reserve != nil && *a.reserve > 0 && a.created != nil && a.seen.After(*a.created) {
 			age := a.seen.Sub(*a.created)
 			lo, hi := *a.reserve/ControlBand, *a.reserve*ControlBand
@@ -105,8 +109,8 @@ func (d *Deps) DrawControls(ctx context.Context) error {
 			}
 		}
 		if pool == "" {
-			if _, err := d.DB.Exec(ctx, `insert into controls (appearance_id, status, drawn_at, panel_day, candidates) values ($1, 'no_match', $2, $3, $4)
-				on conflict do nothing`, a.id, now, panelDay, n); err != nil {
+			if _, err := d.DB.Exec(ctx, `insert into controls (appearance_id, status, drawn_at, panel_day, candidates) values ($1, $2, $3, $4, $5)
+				on conflict do nothing`, a.id, miss, now, panelDay, n); err != nil {
 				return err
 			}
 			continue
