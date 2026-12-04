@@ -84,6 +84,7 @@ func (c *core) startLive(ctx context.Context) error {
 	c.every(ctx, "reader", 2*time.Minute, d.Read)
 	c.every(ctx, "lists", 15*time.Minute, d.SnapshotLists)
 	c.every(ctx, "followups", 5*time.Minute, d.FollowUps)
+	c.daily(ctx, "lists.coins", 0, 3, func(ctx context.Context, _ time.Time) error { return d.CoinPlatforms(ctx) })
 	c.every(ctx, "narratives.members", 30*time.Minute, d.Members)
 	c.every(ctx, "narratives.history", 5*time.Minute, d.History)
 	c.every(ctx, "panel", 30*time.Minute, d.Panel)

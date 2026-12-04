@@ -144,3 +144,29 @@ func TestNewPoolsRule(t *testing.T) {
 		t.Errorf("kept %d of 2000", kept)
 	}
 }
+
+// Coins on Solana are kept with their mint, once a day.
+func TestCoinPlatforms(t *testing.T) {
+	db := testdb.Open(t)
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		_, _ = w.Write([]byte(`[{"id":"bonk","platforms":{"solana":"DezX"}},{"id":"pepe","platforms":{"ethereum":"0x1"}},{"id":"odd","platforms":{"solana":""}}]`))
+	}))
+	t.Cleanup(srv.Close)
+	now := time.Date(2026, 12, 5, 0, 3, 0, 0, time.UTC)
+	d := &Deps{DB: db, CG: cg.NewTest(srv.URL), Now: func() time.Time { return now }}
+	d.Wire()
+	ctx := context.Background()
+	if err := d.Seed(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if err := d.CoinPlatforms(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls != 1 || count(t, d, `select count(*) from coin_platforms where coin_id = 'bonk' and solana_mint = 'DezX'`) != 1 || count(t, d, `select count(*) from coin_platforms`) != 1 {
+		t.Errorf("calls %d", calls)
+	}
+}
