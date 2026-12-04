@@ -60,23 +60,35 @@ export const launchpads = {
   verdict: (name: string, o: string | null, v: string) => `${name} tokens last longest this week: ${o ? `${o} still trades a week later.` : `${v} still trade a week later.`}`,
   verdictNone: 'Too few tokens are a week old yet to say which launchpad keeps its tokens longest.',
   def: (p: string) => `A <b>launchpad</b> is the site a token is made on. Each row is one launchpad's tokens born ${p}, on one scale. Sort the list, or open a row to see that launchpad.`,
-  listH: (p: string) => `Every launchpad, tokens born ${p}`,
+  listH: (p: string) => `All launchpads, tokens launched ${p}`,
   listMeta: 'still trading means $5,000 or more to trade against',
 };
 
 export const launchpad = {
   crumb: 'Launchpads',
   pickLabel: 'Launchpad',
-  // the verdict: how this launchpad compares, then the hour, then the week
+  // the verdict (copy deck 4 Dec, section 4): two sentences, then the rank as its own short sentence
   how: (rank: 'fastest' | 'longest' | 'faster' | 'longer' | null) =>
-    rank === 'fastest' ? ' go fastest' : rank === 'longest' ? ' last longest' : rank === 'faster' ? ' go faster than most' : rank === 'longer' ? ' last longer than most' : '',
-  half: (span: string) => (!span ? 'fewer than half are gone within a week' : span === 'within 1 hour' ? 'half are gone within an hour' : `half are gone ${span.replace(/^(\S+) to (.+)$/, 'between $1 and $2').replace(/^over (.+)$/, 'after $1')}`),
-  end: (r: Row) => (r.survival == null ? (r.at_risk ? 'too few are a week old to say more' : 'none is a week old yet') : r.survival <= 0 ? 'none still trades a week later' : `${oneIn(r.survival) ?? pct(r.survival)} still trades a week later`),
-  endAt: (r: Row, age: string) => (r.survival == null ? '' : r.survival <= 0 ? `none still trades ${AGE_LATER[age]}` : `${oneIn(r.survival) ?? pct(r.survival)} still trades ${AGE_LATER[age]}`),
-  tooFew: (r: Row) => (r.at_risk ? 'Too few' : 'Too young'),
-  tooFewWhat: (name: string, r: Row) => (r.at_risk ? `${name} tokens a week old (${n(r.at_risk)}) to give a share` : `no ${name} token is a week old yet`),
-  title: (name: string) => `${name}: how long its tokens last · Half-Life`,
-  vsAll: 'All launchpads, dashed',
+    rank === 'fastest' ? "No launchpad's tokens went faster this week." : rank === 'longest' ? "No launchpad's tokens lasted longer this week."
+      : rank === 'faster' ? 'That is worse than all launchpads together.' : rank === 'longer' ? 'That is better than all launchpads together.' : '',
+  /** "Half of pump.fun's new tokens were gone within an hour." ages: the oldest age with a number, for "fewer than half". */
+  half: (name: string, span: string, age: string) =>
+    !span ? `Fewer than half of ${name}'s new tokens were gone within ${AGE_AFTER[age]}.`
+      : `Half of ${name}'s new tokens were gone ${span === 'within 1 hour' ? 'within an hour' : span.replace(/^(\S+) to (.+)$/, 'between $1 and $2').replace(/^over (.+)$/, 'after $1')}.`,
+  /** "Only 1 in 51 was still trading a day after launch." */
+  end: (r: Row, age: string) =>
+    r.survival == null ? '' : r.survival <= 0 ? `None was still trading ${AGE_AFTER[age]} after launch.`
+      : oneIn(r.survival) ? `Only ${oneIn(r.survival)} was still trading ${AGE_AFTER[age]} after launch.` : `${pct(r.survival)} were still trading ${AGE_AFTER[age]} after launch.`,
+  /** No number at any age (bug 4). */
+  early: (name: string) => `Too early to say how ${name}'s new tokens do.`,
+  earlyWhy: (k: number) => `${APP} has checked ${n(k)} so far and needs at least ${FLOOR_N} of the same age.`,
+  tooFew: (r: Row) => (r.at_risk ? 'Too few' : 'Too early'),
+  tooFewWhat: (name: string, r: Row) => (r.at_risk ? `Only ${n(r.at_risk)} ${name} tokens are a week old. ${APP} needs at least ${FLOOR_N}.` : `No ${name} token is a week old yet.`),
+  title: (name: string) => `${name}: how long its tokens last · ${APP}`,
+  vsAll: 'Dashed line: all launchpads.',
+  checkedSoFar: (k: number) => `${n(k)} tokens checked so far.`,
+  missing: `${APP} has no launchpad at this address.`,
+  allLink: 'See all launchpads',
 };
 
 // the launchpad table (padtable.js)
@@ -105,5 +117,5 @@ export const table = {
   keyAll: (v: string) => `Tick: all launchpads together, ${v}`,
   keyRange: 'Pale band: where the true number probably is',
   keyWhat: (p: string) => `Tokens launched ${p}. Still trading means the pool holds $5,000 or more.`,
-  pinnedHere: 'This page',
+  pinnedHere: 'You are here',
 };

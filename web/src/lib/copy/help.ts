@@ -11,7 +11,6 @@ export const help: Record<string, HelpEntry> = {
   example: { text: 'These figures are made up to show how the pages work. They are not readings from CoinGecko.' },
   live: { text: 'These figures come from live checks of new tokens and keep updating.' },
   paused: { text: 'Collecting is paused for now, so the figures stop where they were last read.' },
-  'this-page': { text: 'This is the launchpad whose page you are on.' },
 
   // first read
   'still-7d': { text: 'This counts only tokens at least a week old. One is still trading if its pool held $5,000 or more 7 days after launch.' },
@@ -31,7 +30,6 @@ export const help: Record<string, HelpEntry> = {
   'col-change': { text: 'Whether this launchpad\'s tokens lasted better or worse than last week\'s. "No clear change" means the gap is small enough to be chance.' },
   avg: { text: 'A bar that passes the tick did better than all launchpads together. A bar that stops short did worse.' },
   range: { text: 'The true number is inside this band 9 times in 10. Fewer tokens checked means a wider band.' },
-  'padtable-h': { text: 'Every launchpad side by side for the same week, so you can compare this one.' },
   weighted: { text: 'Every launchpad counted together. A launchpad that launches more tokens counts for more.' },
 
   // editions
