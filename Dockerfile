@@ -1,5 +1,5 @@
 # Half-Life: one image, the Go core with the recording sets and the reader app baked in.
-ARG GO_VERSION=1.25
+ARG GO_VERSION=1.26
 ARG NODE_VERSION=22
 
 # the reader app: a static build the core serves (HALFLIFE_WEB)
