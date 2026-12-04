@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { APP } from '#lib/copy/app';
   import '#lib/styles/hl.css';
   import '#lib/styles/app.css';
   import { page } from '$app/state';
@@ -54,8 +55,9 @@
 
 <header class="np" class:navopen={navOpen}>
   <div class="wrap">
-    <a class="mark" href="/launchpads" aria-label="Half-Life, Launchpads">
-      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--ink)" /><path d="M5 6.5H9.5V11H13V15H16.5V17.5H19" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linejoin="round" /><circle cx="19" cy="17.5" r="1.6" fill="var(--accent)" /></svg>Half-Life
+    <a class="mark" href="/launchpads" aria-label="{APP}, Launchpads">
+      <!-- the mark (HANDOFF redraw 13): a dotted upright rule, the day something was listed, launched or called, and a line crossing it into what happened next, ending in the ember dot -->
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--ink)" /><path d="M8.5 5V19" stroke="var(--bg)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0.1 3.4" /><path d="M4 12.5H8.5L11.5 9L14.5 14.5L16.5 12.5" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><circle cx="18" cy="12.5" r="1.9" fill="var(--accent)" /></svg>{APP}
     </a>
     <nav aria-label="Pages">
       {#each NAV as n (n.href)}
