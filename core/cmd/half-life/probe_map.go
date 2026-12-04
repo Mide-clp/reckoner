@@ -732,6 +732,22 @@ func runProbeLists(ctx context.Context, cfg Config) error {
 	_ = db.QueryRow(ctx, `select (select count(*) from list_members where fetched_at > now() - interval '1 day'),
 		(select count(*) from list_appearances where day = (now() at time zone 'utc')::date)`).Scan(&m, &a)
 	fmt.Printf("members in the last day: %d; first appearances today: %d\n", m, a)
+	var hs, it int
+	_ = db.QueryRow(ctx, `select (select count(*) from information_schema.schemata where schema_name = 'harness_import'),
+		(select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'imports')`).Scan(&hs, &it)
+	fmt.Printf("harness import schema present: %v; imports table present: %v\n", hs > 0, it > 0)
+	pr, err := db.Query(ctx, `select r.day::text, r.pages, r.done, (select count(*) from panel_pools p where p.day = r.day) from panel_runs r order by r.day desc limit 3`)
+	if err == nil {
+		for pr.Next() {
+			var day string
+			var pages, n int
+			var done bool
+			if pr.Scan(&day, &pages, &done, &n) == nil {
+				fmt.Printf("panel %s: %d pages, %d pools, done %v\n", day, pages, n, done)
+			}
+		}
+		pr.Close()
+	}
 	fr, err := db.Query(ctx, `select horizon, status, count(*) from followups group by 1, 2 order by 1, 2`)
 	if err != nil {
 		return err
@@ -752,4 +768,40 @@ func deref(p *int) any {
 		return "-"
 	}
 	return *p
+}
+
+// runProbeRange checks the trades range call with from and to (unix
+// seconds), on BONK's busiest pool: the last 10 minutes and 30 days ago.
+func runProbeRange(ctx context.Context, cfg Config) error {
+	clients.UserAgent = app.UserAgent
+	pc := clients.NewClients("")
+	pc.HTTP.UserAgent = app.UserAgent
+	c := cg.New(pc.HTTP, cfg.CGKey).For("probe")
+	now := time.Now().UTC()
+	r, err := c.Raw(ctx, "/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/pools", nil)
+	if err != nil {
+		return err
+	}
+	var v any
+	_ = json.Unmarshal(r.Body, &v)
+	pool := str(dig(v, "data", 0, "attributes", "address"))
+	for _, w := range []struct {
+		name     string
+		from, to time.Time
+	}{{"last 10 minutes", now.Add(-10 * time.Minute), now}, {"10 minutes, 30 days ago", now.AddDate(0, 0, -30), now.AddDate(0, 0, -30).Add(10 * time.Minute)},
+		{"10 minutes, 180 days ago", now.AddDate(0, 0, -180), now.AddDate(0, 0, -180).Add(10 * time.Minute)}} {
+		r, err := c.Raw(ctx, "/onchain/networks/solana/pools/"+pool+"/trades/range", url.Values{"from": {strconv.FormatInt(w.from.Unix(), 10)},
+			"to": {strconv.FormatInt(w.to.Unix(), 10)}, "per_page": {"300"}})
+		if err != nil {
+			fmt.Printf("trades range, %s: %s\n", w.name, mask(err.Error()))
+			continue
+		}
+		var t any
+		_ = json.Unmarshal(r.Body, &t)
+		fmt.Printf("trades range, %s: %d, items %s, next cursor %v\n", w.name, r.Status, items(t), dig(t, "meta", "next_cursor") != nil)
+		for _, s := range timeRanges(t) {
+			fmt.Printf("   times %s\n", s)
+		}
+	}
+	return nil
 }
