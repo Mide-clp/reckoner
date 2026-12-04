@@ -60,7 +60,11 @@ func TestSnapshotListsAndFollowUps(t *testing.T) {
 		t.Errorf("a failed list is saved as its status: %d", n)
 	}
 	// trending pools: 3 pages ranked 1-2, 21-22, 41-42
-	if n := count(t, d, `select count(*) from list_members where list = 'trending_pools' and rank in (1, 2, 21, 22, 41, 42)`); n != 6 {
+	if n := count(t, d, `select count(*) from list_members where list = 'trending_pools' and side = '' and rank in (1, 2, 21, 22, 41, 42)`); n != 6 {
+		t.Errorf("trending ranks: %d", n)
+	}
+	// the 5m, 1h and 6h views are stored as their side, and add no appearance
+	if n := count(t, d, `select count(*) from list_members where list = 'trending_pools' and side in ('5m', '1h', '6h') and rank in (1, 2)`); n != 6 {
 		t.Errorf("trending ranks: %d", n)
 	}
 	if n := count(t, d, `select count(*) from list_members where member = 'PoolA' and base_mint = 'MintA' and symbol = 'AAA' and reserve_usd = 12000.5`); n < 1 {

@@ -25,6 +25,11 @@ type List struct {
 	Kind   string // pool or coin
 	Hourly bool   // read on the first run of each hour only
 	Page   int    // rank offset: (Page-1) * 20
+	// View names one of trending pools' shorter time views (5m, 1h, 6h); its
+	// members are stored with the view as their side, and a first
+	// appearance on any view counts once for the list (PLAN-v3.1: views of
+	// the same list, not added)
+	View string
 }
 
 // Lists are read every 15 minutes (top gainers and losers hourly): what
@@ -34,6 +39,9 @@ var Lists = []List{
 	{Name: "trending_pools", Path: "/onchain/networks/solana/trending_pools", Query: url.Values{"include": {"base_token"}, "page": {"1"}}, Kind: "pool", Page: 1},
 	{Name: "trending_pools", Path: "/onchain/networks/solana/trending_pools", Query: url.Values{"include": {"base_token"}, "page": {"2"}}, Kind: "pool", Page: 2},
 	{Name: "trending_pools", Path: "/onchain/networks/solana/trending_pools", Query: url.Values{"include": {"base_token"}, "page": {"3"}}, Kind: "pool", Page: 3},
+	{Name: "trending_pools", Path: "/onchain/networks/solana/trending_pools", Query: url.Values{"include": {"base_token"}, "duration": {"5m"}}, Kind: "pool", Page: 1, View: "5m"},
+	{Name: "trending_pools", Path: "/onchain/networks/solana/trending_pools", Query: url.Values{"include": {"base_token"}, "duration": {"1h"}}, Kind: "pool", Page: 1, View: "1h"},
+	{Name: "trending_pools", Path: "/onchain/networks/solana/trending_pools", Query: url.Values{"include": {"base_token"}, "duration": {"6h"}}, Kind: "pool", Page: 1, View: "6h"},
 	{Name: "trending_search_pools", Path: "/onchain/pools/trending_search", Query: url.Values{"include": {"base_token"}}, Kind: "pool", Page: 1},
 	{Name: "new_pools", Path: "/onchain/networks/solana/new_pools", Query: url.Values{"include": {"base_token"}}, Kind: "pool", Page: 1},
 	{Name: "search_trending", Path: "/search/trending", Kind: "coin", Page: 1},
@@ -123,7 +131,7 @@ func (d *Deps) saveSnapshot(ctx context.Context, l List, at time.Time, status in
 	for _, m := range members {
 		if _, err := tx.Exec(ctx, `insert into list_members (snapshot_id, list, side, rank, fetched_at, kind, member, base_mint, name, symbol, price_usd, reserve_usd, volume_24h)
 			values ($1, $2, $3, $4, $5, $6, $7, nullif($8, ''), nullif($9, ''), nullif($10, ''), $11, $12, $13) on conflict do nothing`,
-			id, l.Name, m.Side, m.Rank, at, m.Kind, m.ID, m.BaseMint, m.Name, m.Symbol, m.PriceUSD, m.ReserveUSD, m.Volume24h); err != nil {
+			id, l.Name, m.Side+l.View, m.Rank, at, m.Kind, m.ID, m.BaseMint, m.Name, m.Symbol, m.PriceUSD, m.ReserveUSD, m.Volume24h); err != nil {
 			return err
 		}
 		var app int64
