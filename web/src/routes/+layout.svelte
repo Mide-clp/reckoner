@@ -26,9 +26,9 @@
   });
 
   const NAV = [
-    { href: '/', label: 'This week', match: (p: string) => p === '/' },
+    // PLAN-v3 navigation: Lists, Launchpads, Narratives, Editions, Method; only built pages are shown
     { href: '/launchpads', label: 'Launchpads', match: (p: string) => p.startsWith('/launchpad') },
-    { href: '/editions', label: 'Weekly editions', match: (p: string) => p.startsWith('/editions') },
+    { href: '/editions', label: 'Editions', match: (p: string) => p.startsWith('/editions') },
   ];
 
   function setTheme(t: 'paper' | 'night') {
@@ -54,7 +54,7 @@
 
 <header class="np" class:navopen={navOpen}>
   <div class="wrap">
-    <a class="mark" href="/" aria-label="Half-Life, This week">
+    <a class="mark" href="/launchpads" aria-label="Half-Life, Launchpads">
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--ink)" /><path d="M5 6.5H9.5V11H13V15H16.5V17.5H19" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linejoin="round" /><circle cx="19" cy="17.5" r="1.6" fill="var(--accent)" /></svg>Half-Life
     </a>
     <nav aria-label="Pages">

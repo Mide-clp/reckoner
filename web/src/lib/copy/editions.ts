@@ -27,7 +27,7 @@ export const editions = {
   cols: { no: 'No.', born: 'Tokens born', still: 'Still trading after 7 days', frozen: 'Frozen', sealed: 'Sealed on Solana' },
   none: 'none',
   empty: (when: string) => `No week is frozen yet. The first is frozen on ${when}, 00:30 UTC.`,
-  emptyMore: 'Until then, This week shows the figures so far.',
+  emptyMore: 'Until then, Launchpads shows the figures so far.',
   seeWeek: 'See this week so far',
   basedOn: (k: number) => `based on ${n(k)} tokens a week old`,
 };

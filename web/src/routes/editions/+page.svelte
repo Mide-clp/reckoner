@@ -48,7 +48,7 @@
     <h1 id="verdict">{W.empty(firstFreeze())}</h1>
     <p class="def">{@html W.def}</p>
     <p class="def">{W.emptyMore}</p>
-    <p class="acts"><a class="btn accent" href="/">{W.seeWeek}</a></p>
+    <p class="acts"><a class="btn accent" href="/launchpads">{W.seeWeek}</a></p>
   </section>
 {:else}
   {@const h = top.headline}

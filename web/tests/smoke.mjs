@@ -60,7 +60,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   if (w > 500 && theme === 'paper') {
     await p.goto(BASE + '/', { waitUntil: 'networkidle' });
     await p.evaluate(() => (window.__kept = 1));
-    for (const name of ['Launchpads', 'Weekly editions', 'This week']) { await p.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name }).click(); await p.waitForTimeout(400); }
+    for (const name of ['Editions', 'Launchpads']) { await p.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name }).click(); await p.waitForTimeout(400); }
     await p.locator('.pt tbody tr').first().click(); await p.waitForTimeout(400);
     const kept = await p.evaluate(() => window.__kept === 1);
     console.log(`\nno reload across nav and a row click: ${kept} (now ${new URL(p.url()).pathname})`);

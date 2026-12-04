@@ -1,9 +1,9 @@
-// Words for This week, Launchpads and one launchpad. From the prototype (front.js, launchpads.js, launchpad.js,
+// Words for Launchpads (the old front page, PLAN-v3 redraw 5) and one launchpad. From the prototype (front.js, launchpads.js, launchpad.js,
 // padtable.js) with product review 1's wording table applied (rows 4 to 6, 28 to 30, 41, 64, 81) and WORDS.md.
 import type { Row } from '#lib/api';
 import { AGE_LATER, AGE_OLD, AGE_WORD, FLOOR_N, n, oneIn, pct, points } from '#lib/format';
 
-export const promise = 'How long new Solana tokens survive, by launchpad, every week.';
+export const promise = "Launchpads: how long each one's new tokens last.";
 
 /** The first sentence: how many are gone within an hour. "About half" when 50% is inside the 1 hour likely range (row 81). */
 export function goneWithinHour(r1: Row | undefined, who = 'new Solana tokens'): string | null {
@@ -21,6 +21,19 @@ export function stillLater(r: Row, age: string): string {
   if (r.survival <= 0) return `None is still trading ${AGE_LATER[age]}.`;
   return o ? `About ${o} is still trading ${AGE_LATER[age]}.` : `${pct(r.survival)} are still trading ${AGE_LATER[age]}.`;
 }
+
+/** The verdict in the shared grammar (PLAN-v3): a dated event, then what happened afterwards.
+ *  "New tokens launched 23 to 29 November 2026." + "A week later, 1 in 40 still trades." */
+export const verdict = {
+  launched: (p: string) => `New tokens launched ${p}.`,
+  later: (r: Row, age: string): string => {
+    if (r.survival == null) return '';
+    const when = AGE_LATER[age].charAt(0).toUpperCase() + AGE_LATER[age].slice(1);
+    if (r.survival <= 0) return `${when}, none still trades.`;
+    const o = oneIn(r.survival);
+    return o ? `${when}, ${o} still trades.` : `${when}, ${pct(r.survival)} still trade.`;
+  },
+};
 
 export const front = {
   def: '<b>Still trading:</b> $5,000 or more is still there to trade against.',
@@ -50,7 +63,6 @@ export const launchpads = {
   def: (p: string) => `A <b>launchpad</b> is the site a token is made on. Each row is one launchpad's tokens born ${p}, on one scale. Sort the list, or open a row to see that launchpad.`,
   listH: (p: string) => `Every launchpad, tokens born ${p}`,
   listMeta: 'still trading means $5,000 or more to trade against',
-  back: 'Back to This week',
 };
 
 export const launchpad = {

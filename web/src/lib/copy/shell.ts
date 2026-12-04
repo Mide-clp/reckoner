@@ -14,7 +14,7 @@ export const shell = {
   asRead: (t: string) => `As read ${t}.`,
   latestEdition: (d: string) => `Latest edition, week of ${d}`,
   notFound: 'There is no page at this address.',
-  backHome: 'Go to This week',
+  backHome: 'Go to Launchpads',
   errorLine: 'The figures could not be loaded just now.',
   tryAgain: 'Try again',
   loading: 'Loading',
