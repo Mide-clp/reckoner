@@ -167,3 +167,17 @@ func TestTokenInfoTradesEvents(t *testing.T) {
 		t.Errorf("events: %+v %v", ev, err)
 	}
 }
+
+// A sweep asks for Solana pools on every venue above a money floor, newest
+// first unless told otherwise, and bounds the age only when asked.
+func TestSweepFilter(t *testing.T) {
+	q := Sweep{Floor: 25000, Page: 3}.Filter().Values()
+	if q.Get("reserve_in_usd_min") != "25000" || q.Get("networks") != "solana" || q.Get("dexes") != "" ||
+		q.Get("sort") != "pool_created_at_desc" || q.Get("page") != "3" || q.Has("pool_created_hour_max") {
+		t.Fatalf("sweep query: %v", q)
+	}
+	q = Sweep{Floor: 5000, Old: 6, Sort: "reserve_in_usd_desc"}.Filter().Values()
+	if q.Get("pool_created_hour_max") != "6" || q.Get("sort") != "reserve_in_usd_desc" || q.Get("page") != "1" {
+		t.Fatalf("sweep query with age: %v", q)
+	}
+}

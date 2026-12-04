@@ -125,6 +125,42 @@ func (k *Caller) Megafilter(ctx context.Context, w Window, now time.Time) ([]Poo
 	return fromList(l), len(l.Data), r, nil
 }
 
+// Sweep is a request for Solana pools on any venue whose reserve is at
+// least Floor dollars now, in Sort order (newest first when empty); Old,
+// when set, bounds a pool's age in hours.
+type Sweep struct {
+	Floor float64
+	Old   float64
+	Sort  string
+	Page  int
+}
+
+// Filter is the megafilter query for q.
+func (q Sweep) Filter() clients.CGMegafilter {
+	f := clients.CGMegafilter{Networks: []string{clients.CGNetworkSolana}, Include: []string{"base_token", "dex"},
+		Page: max(q.Page, 1), Sort: q.Sort, Min: map[string]float64{"reserve_in_usd": q.Floor}}
+	if f.Sort == "" {
+		f.Sort = "pool_created_at_desc"
+	}
+	if q.Old > 0 {
+		f.Max = map[string]float64{"pool_created_hour": math.Ceil(q.Old*1000) / 1000}
+	}
+	return f
+}
+
+// MegafilterSweep reads one page of q.
+func (k *Caller) MegafilterSweep(ctx context.Context, q Sweep) ([]Pool, int, *clients.Resp, error) {
+	var l *clients.CGPools
+	r, err := k.do(ctx, "megafilter", func(ctx context.Context) (r *clients.Resp, err error) {
+		l, r, err = k.c.g().OnchainMegafilter(ctx, q.Filter())
+		return r, err
+	})
+	if err != nil {
+		return nil, 0, r, err
+	}
+	return fromList(l), len(l.Data), r, nil
+}
+
 // PoolsMulti reads up to MultiMax pools in one call. A pool CoinGecko does
 // not return is absent from the map.
 func (k *Caller) PoolsMulti(ctx context.Context, addrs []string) (map[string]Pool, *clients.Resp, error) {

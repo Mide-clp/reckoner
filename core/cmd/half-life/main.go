@@ -49,6 +49,8 @@ func main() {
 	case "probe":
 		if len(args) > 0 && args[0] == "old" {
 			err = runProbeOld(ctx, cfg)
+		} else if len(args) > 0 && args[0] == "wide" {
+			err = runProbeWide(ctx, cfg)
 		} else {
 			err = runProbe(ctx, cfg)
 		}
