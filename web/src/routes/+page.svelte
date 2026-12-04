@@ -10,6 +10,7 @@
   import { APP } from '#lib/copy/app';
   import { lists as W } from '#lib/copy/lists';
     import Help from '#lib/components/Help.svelte';
+  import RecordLine from '#lib/components/RecordLine.svelte';
 
   let card = $state<ListsCard | null>(null);
   let failed = $state(false);
@@ -78,7 +79,7 @@
       <h1 id="verdict">{clear(T) ? (m < 0 ? W.headline.down(said(m)) : W.headline.up(said(m))) : W.headline.level}</h1>
       {#if T.range_24h}<p class="def">{W.under(T.at['24h'].n, v.span, sizeSay(T.range_24h.lo), sizeSay(T.range_24h.hi))}</p>{/if}
     {/if}
-    <p class="def">{W.record(v.from ? longDate(card.from!) : '')} {W.proof}</p>
+    <RecordLine text={`${W.record(v.from ? longDate(card.from!) : '')} ${W.proof}`} />
   </section>
 
   <section class="sec" aria-labelledby="rc-h">

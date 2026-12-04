@@ -65,6 +65,8 @@ export const lists = {
         : `If you bought a token when it hit ${where}, you were ${dir} ${size} a day later, on average.`,
     tooFew: (where: string, seen: number, need: number) => `Too few to say yet what happened after a token hit ${where}. ${APP} has seen ${n(seen)} so far, and needs ${n(need)}.`,
     firstDay: (where: string, firstLater: string) => `${APP} is saving ${where} every 15 minutes. The first day-later numbers arrive on ${firstLater}.`,
+    // HANDOFF 5 Dec 00:43: Newly launched has no random tokens row
+    noComparison: 'No comparison: Not needed',
     daysH: 'Day by day',
     dayCols: { day: 'Day', n: 'Tokens that appeared', written: 'Written to Solana' },
     writtenYes: 'Yes',
