@@ -1,4 +1,6 @@
 // The shell's words: top bar, badge, footer, not-found. PRODUCT-VOICE and product review 1, rows 59 to 63 and 78.
+import { APP } from './app';
+
 export const shell = {
   figuresFrom: (d: string) => `Figures from ${d}, not updating`,
   figuresFromHelp: (d: string) => `These figures were saved on ${d} and are not updating.`,
@@ -15,7 +17,7 @@ export const shell = {
   latestEdition: (d: string) => `Latest edition, week of ${d}`,
   notFound: 'There is no page at this address.',
   backHome: 'Go to Launchpads',
-  errorLine: 'The figures could not be loaded just now.',
+  errorLine: `${APP} could not load the numbers just now. Nothing is lost. Try again in a moment.`,
   tryAgain: 'Try again',
-  loading: 'Loading',
+  loading: 'Loading the latest numbers',
 };

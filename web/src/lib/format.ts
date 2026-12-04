@@ -79,9 +79,11 @@ export function period(from: string, to: string, long = false): string {
 
 // ---- ages ----
 export const AGE_WORD: Record<string, string> = { '1h': '1 hour', '6h': '6 hours', '24h': '1 day', '3d': '3 days', '7d': '7 days', '30d': '30 days' };
-export const AGE_TICK: Record<string, string> = { '1h': '1 h', '6h': '6 h', '24h': '1 d', '3d': '3 d', '7d': '7 d', '30d': '30 d' };
-/** "a week old", "a day old", "6 hours old" */
-export const AGE_OLD: Record<string, string> = { '1h': 'an hour old', '6h': '6 hours old', '24h': 'a day old', '3d': '3 days old', '7d': 'a week old', '30d': '30 days old' };
+export const AGE_TICK: Record<string, string> = { '1h': '1 hour', '6h': '6 hours', '24h': '1 day', '3d': '3 days', '7d': '7 days', '30d': '30 days' };
+/** "at least a week old": the tokens a number counts (copy deck 4 Dec) */
+export const AGE_OLD: Record<string, string> = { '1h': 'at least an hour old', '6h': 'at least 6 hours old', '24h': 'at least a day old', '3d': 'at least 3 days old', '7d': 'at least a week old', '30d': 'at least 30 days old' };
+/** "a day" in "still trading a day after launch" */
+export const AGE_AFTER: Record<string, string> = { '1h': 'an hour', '6h': '6 hours', '24h': 'a day', '3d': '3 days', '7d': 'a week', '30d': 'a month' };
 /** "a week later", "a day later" */
 export const AGE_LATER: Record<string, string> = { '1h': 'an hour later', '6h': '6 hours later', '24h': 'a day later', '3d': '3 days later', '7d': 'a week later', '30d': 'a month later' };
 
@@ -92,10 +94,10 @@ export const AGE_LATER: Record<string, string> = { '1h': 'an hour later', '6h': 
  */
 export function base(s: Share, age: string, weighted?: boolean): string {
   const w = weighted || (s.value != null && s.n > 0 && Math.abs(s.k / s.n - s.value) > 1e-9);
-  return w ? `based on ${n(s.n)} tokens ${AGE_OLD[age]}` : `${n(s.k)} of ${n(s.n)} tokens ${AGE_OLD[age]}`;
+  return w ? `counted from ${n(s.n)} tokens ${AGE_OLD[age]}` : `${n(s.k)} of ${n(s.n)} tokens ${AGE_OLD[age]}`;
 }
 
-/** The big number's caption, joining the forms once: "1 in 43 (2.3%, based on 767 tokens a week old)". */
+/** The big number's caption, joining the forms once: "1 in 43 (2.3%, counted from 767 tokens at least a week old)". */
 export function joined(s: Share, age: string, weighted?: boolean): string {
   const o = oneIn(s.value);
   return `${o ? o + ' (' + pct(s.value) + ', ' : pct(s.value) + ' ('}${base(s, age, weighted)})`;

@@ -51,7 +51,7 @@
           <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" /></svg>
         </span>
       </p>
-      {#if v.p.partial}<p class="example-tag"><Help key="partial" label={front.partialTag(v.label)}>{front.partialTag(v.label)}</Help></p>{/if}
+      {#if v.p.partial}<p class="example-tag"><Help key="partial" label={front.partialTag}>{front.partialTag}</Help></p>{/if}
       <h1 id="verdict">{v.t.name} tokens{v.how}: {v.half}, <span>and {v.end}.</span></h1>
       <p class="hero-def">{@html front.def}</p>
     </div>

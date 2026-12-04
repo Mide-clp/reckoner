@@ -4,6 +4,7 @@
 <script lang="ts">
   import { meta as readMeta, weekPair, type Meta, type Pair } from '#lib/api';
   import { joined, longDate, oneIn, pct, period, base } from '#lib/format';
+  import { APP } from '#lib/copy/app';
   import { front, goneWithinHour, promise, verdict } from '#lib/copy/front';
   import { shell } from '#lib/copy/shell';
   import { firstReadAges, latest, rowAt, sevenDayDue, shareOf } from '#lib/week';
@@ -31,11 +32,11 @@
     const s1 = goneWithinHour(r1);
     const s2 = last ? verdict.later(last.row, last.age) : '';
     const due = last?.age !== '7d' ? longDate(sevenDayDue(w.cohort.from, m)) : null;
-    return { m, p, w, all, ages, label, big, s1, s2, due, launched: verdict.launched(period(w.cohort.from, w.cohort.to, true)) };
+    return { m, p, w, all, ages, label, big, s1, s2, due, launched: verdict.launched(period(w.cohort.from, w.cohort.to, true), p.partial ? w.cohort.first : null) };
   });
 </script>
 
-<svelte:head><title>Launchpads · Half-Life</title></svelte:head>
+<svelte:head><title>Launchpads · {APP}</title></svelte:head>
 
 {#if failed}
   <section class="err"><h1>{shell.errorLine}</h1><p><button class="btn quiet" onclick={load}>{shell.tryAgain}</button></p></section>
@@ -48,13 +49,13 @@
   <section class="hero" aria-labelledby="verdict">
     <div>
       <p class="promise">{promise}</p>
-      {#if v.p.partial}<p class="example-tag"><Help key="partial" label={front.partialTag(v.label)}>{front.partialTag(v.label)}</Help></p>{/if}
+      {#if v.p.partial}<p class="example-tag"><Help key="partial" label={front.partialTag}>{front.partialTag}</Help></p>{/if}
       {#if v.s2}
-        <h1 id="verdict">{v.launched} <span>{v.s2}</span></h1>
+        <h1 id="verdict">{v.s2} <span>{v.launched}</span></h1>
       {:else}
-        <h1 id="verdict">{front.noneYet} <span>{v.m.first_figure?.['1h'] ? front.firstDue('1h', longDate(v.m.first_figure['1h'])) : ''}</span></h1>
+        <h1 id="verdict">{front.noneYet} <span>{v.m.first_figure?.['1h'] ? front.firstDue(longDate(v.m.first_figure['1h'])) : ''}</span></h1>
       {/if}
-      <p class="hero-def">{#if v.s1}{v.s1} {/if}{@html front.def}</p>
+      <p class="hero-def">{v.s1 ? v.s1 + ' ' : ''}{@html front.def}</p>
       {#if v.due}<p class="based">{front.sevenDue(v.due)}</p>{/if}
       <p class="hero-acts"><a class="btn accent" href="#pick">{front.pickAction}</a></p>
     </div>
@@ -65,13 +66,13 @@
           <span class="hc-what">{front.stillAfter(v.big.age)} ({pct(v.big.share.value)})<Help key={v.big.age === '7d' ? 'still-7d' : 'still-age'} label={front.stillAfter(v.big.age)} protect={bigEl} /></span>
         </figcaption>
         <HeroChart rows={v.all.rows} ages={v.ages} name="new Solana" half={v.all.half_life} />
-        <p class="hc-foot" title={joined(v.big.share, v.big.age, v.big.weighted)}>{front.foot(base(v.big.share, v.big.age, v.big.weighted), v.label, v.p.partial)}<Help key="cohort" label="born" side="bottom" /></p>
+        <p class="hc-foot" title={joined(v.big.share, v.big.age, v.big.weighted)}>{front.foot(base(v.big.share, v.big.age, v.big.weighted))}<Help key="cohort" label="launched" side="bottom" /></p>
       </figure>
     {/if}
   </section>
 
   <section class="pick" id="pick" aria-labelledby="pick-h">
-    <div class="pick-head"><h2 id="pick-h">{front.pickH}<Help key="pick" label={front.pickH} /></h2><p>{front.pickLine}</p></div>
+    <div class="pick-head"><h2 id="pick-h">{front.pickH}</h2><p>{front.pickLine}</p></div>
     <LaunchpadTable week={v.w} prev={v.p.prev} label={v.label} />
   </section>
 {/if}

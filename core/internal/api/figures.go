@@ -20,12 +20,18 @@ type cohortJSON struct {
 	To    string `json:"to"`
 	Label string `json:"label"`
 	N     int    `json:"n"`
+	// First: the day of the week's earliest launch, empty when none
+	First string `json:"first,omitempty"`
 	// Partial: the week is still in progress
 	Partial bool `json:"partial"`
 }
 
 func cohortOf(w publish.Week) cohortJSON {
-	return cohortJSON{From: w.Key(), To: w.To.Format("2006-01-02"), Label: w.Label(), N: w.N, Partial: w.Partial}
+	c := cohortJSON{From: w.Key(), To: w.To.Format("2006-01-02"), Label: w.Label(), N: w.N, Partial: w.Partial}
+	if !w.First.IsZero() {
+		c.First = w.First.Format("2006-01-02")
+	}
+	return c
 }
 
 type paused struct {

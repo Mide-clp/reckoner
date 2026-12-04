@@ -18,11 +18,11 @@ describe('the number rule', () => {
   });
   it('never prints a weighted share as k of n', () => {
     const s = { k: 22, n: 767, value: 0.02345, lo: 0.013, hi: 0.034 };
-    expect(base(s, '7d', true)).toBe('based on 767 tokens a week old');
+    expect(base(s, '7d', true)).toBe('counted from 767 tokens at least a week old');
     // frozen before the API said "weighted": k/n is not the value, so it is weighted all the same
-    expect(base(s, '7d')).toBe('based on 767 tokens a week old');
-    expect(base({ k: 9, n: 412, value: 9 / 412, lo: 0, hi: 0 }, '7d')).toBe('9 of 412 tokens a week old');
-    expect(joined(s, '7d', true)).toBe('1 in 43 (2.3%, based on 767 tokens a week old)');
+    expect(base(s, '7d')).toBe('counted from 767 tokens at least a week old');
+    expect(base({ k: 9, n: 412, value: 9 / 412, lo: 0, hi: 0 }, '7d')).toBe('9 of 412 tokens at least a week old');
+    expect(joined(s, '7d', true)).toBe('1 in 43 (2.3%, counted from 767 tokens at least a week old)');
   });
   it('spells out points and money', () => {
     expect(points(0.021)).toBe('2.1 points');

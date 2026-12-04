@@ -29,9 +29,23 @@ type Week struct {
 	From time.Time `json:"from"`
 	To   time.Time `json:"to"` // the Sunday, for print; the week ends at From+7d
 	N    int       `json:"n"`
+	// First is the earliest launch in the week (zero when none), so a week
+	// still running names the days it really has (copy deck bug 1).
+	First time.Time `json:"first,omitempty"`
 	// Partial marks the week still in progress: listed so a reader can see
 	// how its tokens are doing so far, never the cohort, never an edition.
 	Partial bool `json:"partial,omitempty"`
+}
+
+// firstBorn is the earliest launch among ls, or zero.
+func firstBorn(ls []lifetable.Launch) time.Time {
+	var t time.Time
+	for _, l := range ls {
+		if t.IsZero() || l.BornAt.Before(t) {
+			t = l.BornAt
+		}
+	}
+	return t.UTC()
 }
 
 // Key is the week's id, its Monday.
@@ -197,10 +211,11 @@ func ComputeFor(d *model.Data, kind string, cohort time.Time) *Result {
 		from, _ := time.Parse("2006-01-02", k)
 		// the week in progress is listed as partial; it is never the cohort
 		partial := from.After(Monday(asOf).AddDate(0, 0, -7))
-		r.Weeks = append(r.Weeks, Week{From: from, To: from.AddDate(0, 0, 6), N: len(byWeek[k]), Partial: partial})
+		r.Weeks = append(r.Weeks, Week{From: from, To: from.AddDate(0, 0, 6), N: len(byWeek[k]), First: firstBorn(byWeek[k]), Partial: partial})
 	}
 	sort.Slice(r.Weeks, func(i, j int) bool { return r.Weeks[i].From.Before(r.Weeks[j].From) })
-	r.Cohort = Week{From: cur, To: cur.AddDate(0, 0, 6), N: len(byWeek[cur.Format("2006-01-02")])}
+	ck := cur.Format("2006-01-02")
+	r.Cohort = Week{From: cur, To: cur.AddDate(0, 0, 6), N: len(byWeek[ck]), First: firstBorn(byWeek[ck])}
 
 	// Launchpads, largest in the cohort first.
 	for _, p := range d.Pads {

@@ -34,6 +34,8 @@
   const pa = $derived(compare ? path(compare) : null);
   const points = $derived(ages.map((a, i) => ({ a, i: i + 1, r: rows.find((x) => x.age === a) })).filter((x) => x.r && x.r.survival != null));
   const hi = $derived(half ? ages.indexOf(half) + 1 : -1);
+  // far more than half gone at the first check: the percent says it, a "half" label would undersell it (copy deck bug 3)
+  const farGone = $derived(hi === 1 && (rows.find((r) => r.age === ages[0])?.survival ?? 1) < 0.25);
   // under its step when there is room; above the low line, clear of the share labels, when the step is near the floor
   const halfY = $derived.by(() => { const s = rows.find((r) => r.age === half)?.survival ?? 0.5; return s < 0.3 ? Y(0.5) - 8 : Math.min(Y(s) + 20, Y(0) - 6); });
   const label = $derived(chart.aria(name, points.map((x) => `${pct(x.r!.survival)} at ${AGE_WORD[x.a]}`)));
@@ -73,7 +75,7 @@
     {#if pa && ends.ya != null}
       <text x={big ? X(pa.li) + 26 : L + pw} y={ends.ya + 4} text-anchor={big ? 'start' : 'end'} class="s">{chart.all(pct(pa.last))}</text>
     {/if}
-    {#if hi > 0 && p.li >= hi}
+    {#if hi > 0 && p.li >= hi && !farGone}
       <text x={X(hi) + 8} y={halfY} class="g halo">{chart.halfGone(AGE_TICK[half ?? '1h'])}</text>
     {/if}
   </svg>

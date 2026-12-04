@@ -1,17 +1,15 @@
 // Words for Launchpads (the old front page, PLAN-v3 redraw 5) and one launchpad. From the prototype (front.js, launchpads.js, launchpad.js,
 // padtable.js) with product review 1's wording table applied (rows 4 to 6, 28 to 30, 41, 64, 81) and WORDS.md.
 import type { Row } from '#lib/api';
-import { AGE_LATER, AGE_OLD, AGE_WORD, FLOOR_N, n, oneIn, pct, points } from '#lib/format';
+import { AGE_AFTER, AGE_LATER, AGE_OLD, AGE_WORD, FLOOR_N, longDate, n, oneIn, pct, points } from '#lib/format';
+import { APP } from './app';
 
-export const promise = "Launchpads: how long each one's new tokens last.";
+export const promise = 'How long do new tokens last on each launchpad?';
 
-/** The first sentence: how many are gone within an hour. "About half" when 50% is inside the 1 hour likely range (row 81). */
-export function goneWithinHour(r1: Row | undefined, who = 'new Solana tokens'): string | null {
+/** How many were gone within the first hour, as the percent the page already has (copy deck bug 3). */
+export function goneWithinHour(r1: Row | undefined): string | null {
   if (!r1 || r1.survival == null) return null;
-  const gone = 1 - r1.survival;
-  const near = r1.lo != null && r1.hi != null && r1.lo <= 0.5 && r1.hi >= 0.5;
-  const q = near ? 'About half of' : gone >= 0.6 ? 'Most' : gone >= 0.45 ? 'Half of' : gone >= 0.25 ? 'A third of' : 'Few';
-  return `${q} ${who} are gone within an hour.`;
+  return `${pct(1 - r1.survival)} were gone within the first hour.`;
 }
 
 /** The second sentence: 1 in N still trading at the oldest age with a figure. */
@@ -22,36 +20,37 @@ export function stillLater(r: Row, age: string): string {
   return o ? `About ${o} is still trading ${AGE_LATER[age]}.` : `${pct(r.survival)} are still trading ${AGE_LATER[age]}.`;
 }
 
-/** The verdict in the shared grammar (PLAN-v3): a dated event, then what happened afterwards.
- *  "New tokens launched 23 to 29 November 2026." + "A week later, 1 in 40 still trades." */
+/** The big sentence: the answer first, then the dates on a smaller line (copy deck 4 Dec, section 2).
+ *  "Only 1 in 47 new Solana tokens was still trading a day after launch." + "These tokens launched 23 to 29 November 2026." */
 export const verdict = {
-  launched: (p: string) => `New tokens launched ${p}.`,
+  /** A full week names its days; a week still running names its first launch "until today" (bug 1). */
+  launched: (p: string, first?: string | null) => (first ? `These tokens launched from ${longDate(first)} until today.` : `These tokens launched ${p}.`),
   later: (r: Row, age: string): string => {
     if (r.survival == null) return '';
-    const when = AGE_LATER[age].charAt(0).toUpperCase() + AGE_LATER[age].slice(1);
-    if (r.survival <= 0) return `${when}, none still trades.`;
+    if (r.survival <= 0) return `No new Solana token was still trading ${AGE_AFTER[age]} after launch.`;
     const o = oneIn(r.survival);
-    return o ? `${when}, ${o} still trades.` : `${when}, ${pct(r.survival)} still trade.`;
+    return o ? `Only ${o} new Solana tokens was still trading ${AGE_AFTER[age]} after launch.` : `${pct(r.survival)} of new Solana tokens were still trading ${AGE_AFTER[age]} after launch.`;
   },
 };
 
 export const front = {
-  def: '<b>Still trading:</b> $5,000 or more is still there to trade against.',
+  def: "<b>Still trading</b> means the token's pool holds $5,000 or more, enough to buy or sell. <b>Gone</b> means it holds less.",
   pickAction: 'Compare launchpads',
-  noneYet: 'No token followed yet is an hour old.',
-  firstDue: (age: string, when: string) => `The first ${AGE_WORD[age]} figure is due ${when}.`,
-  partialTag: (p: string) => `This week so far: tokens born ${p}. The week is still running.`,
-  stillAfter: (age: string) => `still trading after ${AGE_WORD[age]}`,
-  foot: (base: string, p: string, partial: boolean) => `${base} · born ${p}${partial ? ', week still running' : ''}`,
-  pickH: 'Pick a launchpad',
-  pickLine: 'A launchpad is the site a token is made on. Click a heading to sort; click a row to open it.',
-  sevenDue: (when: string) => `The first 7 day figure for this week is due ${when}.`,
+  noneYet: `${APP} has only just started checking new tokens.`,
+  firstDue: (when: string) => `The first numbers arrive on ${when}.`,
+  partialTag: 'This week is not over, so these numbers will change.',
+  stillAfter: (age: string) => `new tokens still trading ${AGE_WORD[age]} after launch`,
+  /** "Counted from 3,543 tokens at least a day old." or "36 of 1,830 tokens at least a day old." */
+  foot: (base: string) => `${base.charAt(0).toUpperCase()}${base.slice(1)}.`,
+  pickH: 'Compare launchpads',
+  pickLine: 'A launchpad is the site where a token is created, such as pump.fun. Choose one to see how its tokens did.',
+  sevenDue: (when: string) => `No token from this week is a week old yet. The first one-week number arrives on ${when}.`,
   weighted: 'All launchpads together',
 };
 
 export const chart = {
-  born: 'born',
-  halfGone: (tick: string) => `half gone by the ${tick} check`,
+  born: 'launch',
+  halfGone: (tick: string) => `half were gone within ${tick}`,
   all: (v: string) => `All ${v}`,
   aria: (name: string, parts: string[]) => `Line chart: ${name} tokens still trading by age. ${parts.join(', ')}.`,
 };

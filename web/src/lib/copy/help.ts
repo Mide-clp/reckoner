@@ -2,6 +2,7 @@
 // table applied (rows 30, 36, 59 and 60; "verify" for editions, "check" for tokens only; "sealed", not "stamped";
 // "points"). One plain sentence each. No glossary links yet: the Guide (Words) is not part of this build.
 import type { HelpEntry } from '$platform/context/help.svelte';
+import { APP } from './app';
 
 export const help: Record<string, HelpEntry> = {
   // shell badges
@@ -12,16 +13,15 @@ export const help: Record<string, HelpEntry> = {
   'this-page': { text: 'This is the launchpad whose page you are on.' },
 
   // first read
-  'still-7d': { text: 'Of the tokens a week old, the share whose pool still held $5,000 or more to trade against 7 days after birth.' },
-  'still-age': { text: 'Of the tokens that reached this age, the share whose pool still held $5,000 or more to trade against.' },
-  cohort: { text: 'The week the tokens were born. Each is followed from its first hour.' },
-  partial: { text: 'This week is still running, so its figures grow as its tokens age. Its tables are frozen once all its tokens are a week old.' },
+  'still-7d': { text: 'This counts only tokens at least a week old. One is still trading if its pool held $5,000 or more 7 days after launch.' },
+  'still-age': { text: 'This counts only tokens old enough to have been checked at this age. One is still trading if its pool held $5,000 or more.' },
+  cohort: { text: `Tokens are grouped by the week they launched. ${APP} checks each one from its first hour.` },
+  partial: { text: 'Newer tokens have not had a full week yet. The numbers settle once the last token from this week is a week old.' },
   'axis-share': { text: 'The share of the tokens still trading, starting from all of them at birth.' },
   'axis-age': { text: 'Each token is checked at 1 hour, 6 hours, 1 day, 3 days and 7 days after birth.' },
   'half-gone': { text: 'The first check by which half of the tokens were gone.' },
 
   // the launchpad table
-  pick: { text: 'Each row is one launchpad. Open one to see how its tokens age.' },
   launchpad: { text: 'The site a token was made on, such as pump.fun.' },
   'tokens-followed': { text: "How many of this launchpad's new tokens Half-Life followed that week. The fewer, the less certain its figure." },
   'col-still': { text: 'The share still trading a week after birth, on one scale for every row, with a tick at the all launchpads share.' },
