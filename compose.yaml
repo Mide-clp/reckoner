@@ -7,7 +7,7 @@
 #
 # Everything that matters is in DATA_DIR (default ./data, gitignored):
 # Postgres data, the keys folder (KEYS_DIR, default DATA_DIR/keys), edition
-# files, weekly recordings and database dumps. It survives
+# files, weekly recordings, the daily record files and database dumps. It survives
 # `docker compose down -v` and rebuilds; two clones never share data.
 # Postgres is never published to the host.
 name: ${COMPOSE_PROJECT_NAME:-half-life}
@@ -18,7 +18,7 @@ services:
     image: alpine:3.21
     volumes:
       - ${DATA_DIR:-./data}:/data
-    command: ["sh", "-c", "mkdir -p /data/postgres /data/keys /data/editions /data/recordings /data/backups && chown 10001 /data/keys /data/editions /data/recordings && chmod 700 /data/keys /data/backups"]
+    command: ["sh", "-c", "mkdir -p /data/postgres /data/keys /data/editions /data/recordings /data/records /data/backups && chown 10001 /data/keys /data/editions /data/recordings /data/records && chmod 700 /data/keys /data/backups"]
     restart: "no"
 
   db:
