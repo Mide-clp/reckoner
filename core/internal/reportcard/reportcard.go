@@ -1,0 +1,235 @@
+// Package reportcard builds a list's report card (PLAN-v3.1 A4): from each
+// token's first appearance on a list and its readings 1, 6 and 24 hours
+// later, it gives the average price change at each horizon, a bootstrap
+// 95% range for the 24-hour average, and the share of tokens gone within
+// 24 hours. The same card is built for the comparison draws so the two can
+// be read side by side. No database, no network.
+package reportcard
+
+import (
+	"math/rand/v2"
+	"sort"
+)
+
+// MinTokens is the fewest tokens at a horizon before an average may be shown.
+const MinTokens = 30
+
+// Resamples is the number of bootstrap draws behind the 24-hour range.
+const Resamples = 2000
+
+// Horizons are the three follow-up readings, in order.
+var Horizons = []string{"1h", "6h", "24h"}
+
+// Reading statuses. Only ok and late readings are used.
+const (
+	StatusOK      = "ok"
+	StatusLate    = "late"
+	StatusMissing = "missing"
+)
+
+// GoneUnderUSD is the pool money below which a token counts as gone.
+const GoneUnderUSD = 1000.0
+
+// Reading is one follow-up reading of a token.
+type Reading struct {
+	Horizon string // "1h", "6h" or "24h"
+	Status  string // "ok", "late" or "missing"
+	Price   *float64
+	Reserve *float64 // pool money in USD; nil when there is no pool
+}
+
+// Token is one first appearance on a list, with its follow-up readings.
+type Token struct {
+	ID       string
+	Price0   *float64 // price at first appearance
+	Reserve0 *float64 // pool money at first appearance; nil for CoinGecko coins
+	Readings []Reading
+}
+
+// Horizon is the average price change at one horizon.
+type Horizon struct {
+	N      int     // tokens with a usable start and reading
+	Mean   float64 // plain mean of price_h/price_0 - 1
+	TooFew bool    // N < MinTokens: do not present Mean
+}
+
+// Card is one list's report card.
+type Card struct {
+	Tokens    int                // appearances included
+	At        map[string]Horizon // keyed by "1h", "6h", "24h"
+	Lo24      float64            // bootstrap 2.5th percentile of the 24h mean
+	Hi24      float64            // bootstrap 97.5th percentile of the 24h mean
+	HasRange  bool               // false when fewer than 2 tokens at 24h
+	Gone      int                // tokens gone within 24 hours
+	GoneOf    int                // tokens the gone share is taken over
+	GoneShare float64            // Gone / GoneOf, 0 when GoneOf is 0
+}
+
+// Comparison sets a list's card beside its comparison group's.
+type Comparison struct {
+	List    Card
+	Control Card
+	Diff24  float64 // list 24h mean minus comparison 24h mean
+	HasDiff bool    // both sides have at least one token at 24h
+}
+
+// usable reports whether a reading may be used (ok or late).
+func usable(r Reading) bool {
+	return r.Status == StatusOK || r.Status == StatusLate
+}
+
+// reading returns the token's first usable reading at horizon h.
+func (t Token) reading(h string) (Reading, bool) {
+	for _, r := range t.Readings {
+		if r.Horizon == h && usable(r) {
+			return r, true
+		}
+	}
+	return Reading{}, false
+}
+
+// Compute builds the card for one list. The seed fixes the bootstrap, so
+// the same tokens and seed always give the same range.
+func Compute(ts []Token, seed uint64) Card {
+	c := Card{Tokens: len(ts), At: make(map[string]Horizon, len(Horizons))}
+	var changes24 []float64
+	for _, h := range Horizons {
+		ch := changes(ts, h)
+		c.At[h] = Horizon{N: len(ch), Mean: mean(ch), TooFew: len(ch) < MinTokens}
+		if h == "24h" {
+			changes24 = ch
+		}
+	}
+	if len(changes24) >= 2 {
+		c.Lo24, c.Hi24 = Bootstrap(changes24, Resamples, seed)
+		c.HasRange = true
+	}
+	c.Gone, c.GoneOf = gone(ts)
+	if c.GoneOf > 0 {
+		c.GoneShare = float64(c.Gone) / float64(c.GoneOf)
+	}
+	return c
+}
+
+// Compare builds both cards and the difference of their 24-hour averages.
+func Compare(list, control []Token, seed uint64) Comparison {
+	out := Comparison{List: Compute(list, seed), Control: Compute(control, seed)}
+	if out.List.At["24h"].N > 0 && out.Control.At["24h"].N > 0 {
+		out.Diff24 = out.List.At["24h"].Mean - out.Control.At["24h"].Mean
+		out.HasDiff = true
+	}
+	return out
+}
+
+// changes returns price_h/price_0 - 1 for each token with a starting price
+// above 0 and an ok or late reading at h with a price above 0.
+func changes(ts []Token, h string) []float64 {
+	var out []float64
+	for _, t := range ts {
+		if t.Price0 == nil || *t.Price0 <= 0 {
+			continue
+		}
+		r, ok := t.reading(h)
+		if !ok || r.Price == nil || *r.Price <= 0 {
+			continue
+		}
+		out = append(out, *r.Price / *t.Price0 - 1)
+	}
+	return out
+}
+
+// gone counts tokens gone within 24 hours and the tokens it is taken over.
+//
+// A token is gone when any ok or late reading at 1h, 6h or 24h shows pool
+// money under $1,000, or at or below 10% of its pool money at first
+// appearance (it lost 90% or more). A token counts in the denominator when
+// it has a starting pool money and either a usable 24h reading with pool
+// money or was already gone at an earlier reading. Tokens with no pool
+// money (CoinGecko coins, Reserve0 nil) are left out. Missing readings are
+// never counted as gone: a token whose only later readings are missing is
+// left out, not counted as dead.
+func gone(ts []Token) (n, of int) {
+	for _, t := range ts {
+		if t.Reserve0 == nil {
+			continue
+		}
+		r0 := *t.Reserve0
+		isGone, has24 := false, false
+		for _, h := range Horizons {
+			r, ok := t.reading(h)
+			if !ok || r.Reserve == nil {
+				continue
+			}
+			if h == "24h" {
+				has24 = true
+			}
+			// x*10 <= r0 keeps 5,000 of 50,000 exact in floating point.
+			if *r.Reserve < GoneUnderUSD || *r.Reserve*10 <= r0 {
+				isGone = true
+			}
+		}
+		if isGone {
+			n++
+			of++
+		} else if has24 {
+			of++
+		}
+	}
+	return n, of
+}
+
+func mean(xs []float64) float64 {
+	if len(xs) == 0 {
+		return 0
+	}
+	s := 0.0
+	for _, x := range xs {
+		s += x
+	}
+	return s / float64(len(xs))
+}
+
+// Bootstrap returns the percentile bootstrap 95% range of the mean of xs:
+// b resamples of len(xs) drawn with replacement, then the 2.5th and 97.5th
+// percentiles of their means. It uses math/rand/v2 PCG seeded (seed, seed).
+func Bootstrap(xs []float64, b int, seed uint64) (lo, hi float64) {
+	if len(xs) == 0 || b <= 0 {
+		return 0, 0
+	}
+	rng := rand.New(rand.NewPCG(seed, seed))
+	means := make([]float64, b)
+	n := len(xs)
+	for i := range means {
+		s := 0.0
+		for range n {
+			s += xs[rng.IntN(n)]
+		}
+		means[i] = s / float64(n)
+	}
+	sort.Float64s(means)
+	return Percentile(means, 0.025), Percentile(means, 0.975)
+}
+
+// Percentile returns the p-th quantile (0..1) of sorted xs by linear
+// interpolation between closest ranks: position h = (n-1)*p, then
+// xs[floor(h)] + (h-floor(h)) * (xs[floor(h)+1] - xs[floor(h)]).
+// This is Hyndman and Fan type 7 (numpy's default, Excel PERCENTILE.INC).
+// xs must be sorted ascending; an empty slice gives 0.
+func Percentile(xs []float64, p float64) float64 {
+	n := len(xs)
+	if n == 0 {
+		return 0
+	}
+	if p <= 0 {
+		return xs[0]
+	}
+	if p >= 1 {
+		return xs[n-1]
+	}
+	h := float64(n-1) * p
+	i := int(h)
+	if i+1 >= n {
+		return xs[n-1]
+	}
+	return xs[i] + (h-float64(i))*(xs[i+1]-xs[i])
+}

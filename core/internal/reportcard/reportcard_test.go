@@ -1,0 +1,211 @@
+package reportcard
+
+import (
+	"fmt"
+	"math"
+	"testing"
+)
+
+func f(x float64) *float64 { return &x }
+
+func rd(h, status string, price, reserve *float64) Reading {
+	return Reading{Horizon: h, Status: status, Price: price, Reserve: reserve}
+}
+
+func near(t *testing.T, name string, got, want float64) {
+	t.Helper()
+	if math.Abs(got-want) > 1e-12 {
+		t.Errorf("%s = %.15g, want %.15g", name, got, want)
+	}
+}
+
+// Prices 1 -> 1.1, 2 -> 1.0, 4 -> 4 at 24h: +10%, -50%, 0.
+// Mean = (0.1 - 0.5 + 0) / 3 = -0.4/3 = -0.13333...
+func TestMeanThreeTokens(t *testing.T) {
+	ts := []Token{
+		{ID: "a", Price0: f(1), Readings: []Reading{rd("24h", "ok", f(1.1), nil)}},
+		{ID: "b", Price0: f(2), Readings: []Reading{rd("24h", "ok", f(1.0), nil)}},
+		{ID: "c", Price0: f(4), Readings: []Reading{rd("24h", "ok", f(4), nil)}},
+	}
+	c := Compute(ts, 1)
+	if c.Tokens != 3 || c.At["24h"].N != 3 {
+		t.Fatalf("tokens %d n24 %d, want 3 and 3", c.Tokens, c.At["24h"].N)
+	}
+	near(t, "mean24", c.At["24h"].Mean, -0.4/3)
+}
+
+// Five tokens:
+//
+//	A: 1 -> 1h 1.2 (+0.2), 24h 1.1 (+0.1)
+//	B: 2 -> 1h 1.0 (-0.5), 24h 1.0 (-0.5)
+//	C: 4 -> 24h 4 (0)
+//	D: 10 -> 24h missing with price 20: left out
+//	E: 2 -> 24h late 3 (+0.5): late is used
+//
+// 24h: 0.1 - 0.5 + 0 + 0.5 = 0.1 over 4 = 0.025, N = 4.
+// 1h: 0.2 - 0.5 = -0.3 over 2 = -0.15, N = 2. 6h: N = 0.
+func TestMissingLeftOutLateUsed(t *testing.T) {
+	ts := []Token{
+		{ID: "A", Price0: f(1), Readings: []Reading{rd("1h", "ok", f(1.2), nil), rd("24h", "ok", f(1.1), nil)}},
+		{ID: "B", Price0: f(2), Readings: []Reading{rd("1h", "ok", f(1.0), nil), rd("24h", "ok", f(1.0), nil)}},
+		{ID: "C", Price0: f(4), Readings: []Reading{rd("24h", "ok", f(4), nil)}},
+		{ID: "D", Price0: f(10), Readings: []Reading{rd("24h", "missing", f(20), nil)}},
+		{ID: "E", Price0: f(2), Readings: []Reading{rd("24h", "late", f(3), nil)}},
+	}
+	c := Compute(ts, 1)
+	if c.Tokens != 5 {
+		t.Errorf("tokens = %d, want 5", c.Tokens)
+	}
+	if c.At["24h"].N != 4 || c.At["1h"].N != 2 || c.At["6h"].N != 0 {
+		t.Errorf("n = %d/%d/%d, want 2/0/4", c.At["1h"].N, c.At["6h"].N, c.At["24h"].N)
+	}
+	near(t, "mean24", c.At["24h"].Mean, 0.025)
+	near(t, "mean1", c.At["1h"].Mean, -0.15)
+}
+
+// Starting reserve 50,000 unless noted.
+//
+//	G1: 6h ok 900 (under $1,000), 24h missing -> gone, counted
+//	G2: 24h ok 5,000 (exactly 10% of 50,000) -> gone, counted
+//	G3: 24h ok 5,001 (just over 10%) -> not gone, counted
+//	G4: coin, no reserve at all -> left out
+//	G5: 1h ok 40,000, 24h missing -> not gone, no 24h -> left out
+//	G6: start 20,000, 1h late 1,500 (7.5%, over $1,000) -> gone, counted
+//	G7: 6h missing showing 10 (ignored), 24h ok 30,000 -> not gone, counted
+//
+// Gone = G1, G2, G6 = 3. Of = 3 + G3 + G7 = 5. Share = 0.6.
+func TestGone(t *testing.T) {
+	ts := []Token{
+		{ID: "G1", Price0: f(1), Reserve0: f(50000), Readings: []Reading{rd("6h", "ok", f(1), f(900)), rd("24h", "missing", nil, nil)}},
+		{ID: "G2", Price0: f(1), Reserve0: f(50000), Readings: []Reading{rd("24h", "ok", f(1), f(5000))}},
+		{ID: "G3", Price0: f(1), Reserve0: f(50000), Readings: []Reading{rd("24h", "ok", f(1), f(5001))}},
+		{ID: "G4", Price0: f(1), Readings: []Reading{rd("24h", "ok", f(1), nil)}},
+		{ID: "G5", Price0: f(1), Reserve0: f(50000), Readings: []Reading{rd("1h", "ok", f(1), f(40000)), rd("24h", "missing", nil, nil)}},
+		{ID: "G6", Price0: f(1), Reserve0: f(20000), Readings: []Reading{rd("1h", "late", f(1), f(1500))}},
+		{ID: "G7", Price0: f(1), Reserve0: f(50000), Readings: []Reading{rd("6h", "missing", nil, f(10)), rd("24h", "ok", f(1), f(30000))}},
+	}
+	c := Compute(ts, 1)
+	if c.Gone != 3 || c.GoneOf != 5 {
+		t.Errorf("gone %d of %d, want 3 of 5", c.Gone, c.GoneOf)
+	}
+	near(t, "share", c.GoneShare, 0.6)
+}
+
+// Only coins (no reserve): nothing to judge, share stays 0 with GoneOf 0.
+func TestGoneCoinsOnly(t *testing.T) {
+	ts := []Token{
+		{ID: "c1", Price0: f(1), Readings: []Reading{rd("24h", "ok", f(0.5), nil)}},
+		{ID: "c2", Price0: f(1), Readings: []Reading{rd("24h", "ok", f(2), nil)}},
+	}
+	c := Compute(ts, 1)
+	if c.Gone != 0 || c.GoneOf != 0 || c.GoneShare != 0 {
+		t.Errorf("gone %d of %d share %v, want 0 of 0 share 0", c.Gone, c.GoneOf, c.GoneShare)
+	}
+}
+
+func flat(n int) []Token {
+	ts := make([]Token, n)
+	for i := range ts {
+		ts[i] = Token{ID: fmt.Sprint(i), Price0: f(4), Readings: []Reading{
+			rd("1h", "ok", f(5), nil), rd("24h", "ok", f(5), nil),
+		}}
+	}
+	return ts
+}
+
+// 29 tokens is too few; 30 is enough. The mean (+25%) is still computed.
+func TestTooFew(t *testing.T) {
+	c29 := Compute(flat(29), 1)
+	if !c29.At["24h"].TooFew || !c29.At["1h"].TooFew || c29.At["24h"].N != 29 {
+		t.Errorf("29 tokens: %+v, want TooFew with N 29", c29.At["24h"])
+	}
+	near(t, "mean29", c29.At["24h"].Mean, 0.25)
+	c30 := Compute(flat(30), 1)
+	if c30.At["24h"].TooFew || c30.At["1h"].TooFew || c30.At["24h"].N != 30 {
+		t.Errorf("30 tokens: %+v, want not TooFew with N 30", c30.At["24h"])
+	}
+	if !c30.At["6h"].TooFew {
+		t.Errorf("6h with no readings should be TooFew")
+	}
+}
+
+func TestBootstrap(t *testing.T) {
+	// Changes +0.1, -0.5, 0, +0.5, -0.2, +0.3: mean 0.2/6 = 0.0333...
+	prices := [][2]float64{{1, 1.1}, {2, 1}, {4, 4}, {2, 3}, {5, 4}, {10, 13}}
+	var ts []Token
+	for i, p := range prices {
+		ts = append(ts, Token{ID: fmt.Sprint(i), Price0: f(p[0]), Readings: []Reading{rd("24h", "ok", f(p[1]), nil)}})
+	}
+	a, b := Compute(ts, 42), Compute(ts, 42)
+	if !a.HasRange || a.Lo24 != b.Lo24 || a.Hi24 != b.Hi24 {
+		t.Errorf("same seed gave %v..%v and %v..%v", a.Lo24, a.Hi24, b.Lo24, b.Hi24)
+	}
+	m := a.At["24h"].Mean
+	near(t, "mean", m, 0.2/6)
+	if !(a.Lo24 < m && m < a.Hi24) {
+		t.Errorf("range %v..%v does not contain mean %v", a.Lo24, a.Hi24, m)
+	}
+	// Bounded by the smallest and largest change.
+	if a.Lo24 < -0.5 || a.Hi24 > 0.5 {
+		t.Errorf("range %v..%v outside -0.5..0.5", a.Lo24, a.Hi24)
+	}
+
+	// Five identical changes of +25%: every resample mean is 0.25.
+	same := Compute(flat(5), 7)
+	if !same.HasRange || same.Lo24 != 0.25 || same.Hi24 != 0.25 {
+		t.Errorf("identical changes: range %v..%v, want 0.25..0.25", same.Lo24, same.Hi24)
+	}
+
+	// One token at 24h: no range.
+	if one := Compute(flat(1), 7); one.HasRange {
+		t.Errorf("one token should have no range")
+	}
+}
+
+// List: +0.1, -0.5, 0 -> mean -0.4/3.
+// Comparison: 2 -> 2.5 (+0.25), 4 -> 3 (-0.25), 1 -> 1.3 (+0.3) -> mean 0.1.
+// Difference = -0.4/3 - 0.1 = -0.2333...
+func TestCompare(t *testing.T) {
+	mk := func(ps [][2]float64) []Token {
+		var ts []Token
+		for i, p := range ps {
+			ts = append(ts, Token{ID: fmt.Sprint(i), Price0: f(p[0]), Readings: []Reading{rd("24h", "ok", f(p[1]), nil)}})
+		}
+		return ts
+	}
+	list := mk([][2]float64{{1, 1.1}, {2, 1}, {4, 4}})
+	ctrl := mk([][2]float64{{2, 2.5}, {4, 3}, {1, 1.3}})
+	c := Compare(list, ctrl, 3)
+	near(t, "list mean", c.List.At["24h"].Mean, -0.4/3)
+	near(t, "control mean", c.Control.At["24h"].Mean, 0.1)
+	if !c.HasDiff {
+		t.Fatalf("HasDiff false")
+	}
+	near(t, "diff", c.Diff24, -0.4/3-0.1)
+
+	if e := Compare(list, nil, 3); e.HasDiff {
+		t.Errorf("empty comparison should have no difference")
+	}
+}
+
+// [1 2 3 4 5]: h = 4p.
+//
+//	p 0     -> 1
+//	p 0.1   -> h 0.4 -> 1 + 0.4*1 = 1.4
+//	p 0.25  -> h 1   -> 2
+//	p 0.5   -> h 2   -> 3
+//	p 0.975 -> h 3.9 -> 4 + 0.9*1 = 4.9
+//	p 1     -> 5
+//
+// [10 20], p 0.025 -> h 0.025 -> 10 + 0.025*10 = 10.25.
+func TestPercentile(t *testing.T) {
+	xs := []float64{1, 2, 3, 4, 5}
+	for _, c := range []struct{ p, want float64 }{
+		{0, 1}, {0.1, 1.4}, {0.25, 2}, {0.5, 3}, {0.975, 4.9}, {1, 5},
+	} {
+		near(t, fmt.Sprintf("p%v", c.p), Percentile(xs, c.p), c.want)
+	}
+	near(t, "two", Percentile([]float64{10, 20}, 0.025), 10.25)
+	near(t, "one", Percentile([]float64{7}, 0.5), 7)
+	near(t, "empty", Percentile(nil, 0.5), 0)
+}
