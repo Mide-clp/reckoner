@@ -122,6 +122,9 @@ func (c *core) startLive(ctx context.Context) error {
 		}
 		return nil
 	})
+	// every day at 00:05: the record of the day before (A5), its memo sent
+	// when auto anchor is on and the publisher's balance pays for it
+	c.daily(ctx, "lists.record", 0, 5, c.anchorDays)
 	// a memo left in flight by a crash or restart is settled from Solana
 	go c.settleMemos(ctx)
 	log.Printf("live: %d loops started", len(c.running))

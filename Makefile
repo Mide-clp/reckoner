@@ -60,7 +60,7 @@ solana-down:
 drill: ## the memo path on a local validator with a key made in memory, then editions anchored end to end
 	$(MAKE) solana-up
 	$(MAKE) test-db
-	cd core && go run ./cmd/$(BINARY) memodrill && HALFLIFE_TEST_SOLANA_RPC=http://127.0.0.1:$(SOLANA_PORT) HALFLIFE_TEST_DATABASE_URL=postgres://postgres:test-only@127.0.0.1:$(TEST_PG_PORT)/postgres?sslmode=disable go test -run TestAnchorOnLocalValidator -count=1 ./internal/editions/ ; s=$$?; cd .. && $(MAKE) solana-down test-db-stop; exit $$s
+	cd core && go run ./cmd/$(BINARY) memodrill && HALFLIFE_TEST_SOLANA_RPC=http://127.0.0.1:$(SOLANA_PORT) HALFLIFE_TEST_DATABASE_URL=postgres://postgres:test-only@127.0.0.1:$(TEST_PG_PORT)/postgres?sslmode=disable go test -run TestAnchorOnLocalValidator -count=1 ./internal/editions/ ./internal/daybook/ ; s=$$?; cd .. && $(MAKE) solana-down test-db-stop; exit $$s
 
 scan: ## no keys, tokens or private files in what git would publish
 	python3 scripts/check-no-secrets.py

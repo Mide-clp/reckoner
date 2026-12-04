@@ -22,8 +22,9 @@ type Config struct {
 	WebDir           string
 	EditionsDir      string
 	RecordingsDir    string // weekly recordings written by the container
+	RecordsDir       string // the daily record files whose hashes go to Solana (A5)
 	BrowserRPC       string // the public RPC the browser's Verify reads
-	AutoAnchor       bool   // send each new edition's memo after the Monday freeze (default on; HALFLIFE_AUTO_ANCHOR=false turns it off)
+	AutoAnchor       bool   // send each new edition's memo after the Monday freeze and each day's record at 00:05, when the balance pays (default on; HALFLIFE_AUTO_ANCHOR=false turns it off)
 	TrustProxy       bool   // behind our own TLS proxy: read X-Forwarded-For
 	Domain           string // the public host, named in the sign-in message
 	PublisherKeyFile string // made on first start in live mode when missing
@@ -67,6 +68,7 @@ func loadConfig() Config {
 		WebDir:           env("HALFLIFE_WEB", "../web/build"),
 		EditionsDir:      env("HALFLIFE_EDITIONS", datadir.Path("editions")),
 		RecordingsDir:    env("HALFLIFE_RECORDINGS", datadir.Path("recordings")),
+		RecordsDir:       env("HALFLIFE_RECORDS", datadir.Path("records")),
 		BrowserRPC:       env("HALFLIFE_BROWSER_RPC", ""),
 		AutoAnchor:       env("HALFLIFE_AUTO_ANCHOR", "true") == "true",
 		TrustProxy:       env("HALFLIFE_TRUST_PROXY", "") == "true",

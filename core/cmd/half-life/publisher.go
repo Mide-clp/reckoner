@@ -16,6 +16,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
+	"github.com/mide-clp/half-life/core/internal/daybook"
 	"github.com/mide-clp/half-life/core/internal/editions"
 	"github.com/mide-clp/half-life/core/internal/keys"
 	"github.com/mide-clp/half-life/core/internal/proof"
@@ -147,7 +148,19 @@ func (c *core) anchorPending(ctx context.Context) {
 		log.Printf("anchor: %v", err)
 		return
 	}
-	for _, id := range ids {
+	if len(ids) == 0 {
+		return
+	}
+	n, bal, err := pub.affordable(ctx)
+	if err != nil {
+		log.Printf("anchor: %v; editions wait unanchored", err)
+		return
+	}
+	for i, id := range ids {
+		if i >= n {
+			log.Printf("anchor: the publisher holds %d lamports, enough for %d memos; %d editions wait unanchored", bal, n, len(ids)-i)
+			return
+		}
 		err := editions.Anchor(ctx, c.db, pub.pub, id)
 		switch {
 		case err == nil, errors.Is(err, editions.ErrAnchored):
@@ -163,13 +176,14 @@ func (c *core) anchorPending(ctx context.Context) {
 // Solana: confirmed when its memo landed, unsigned when it never did. It
 // sends nothing.
 func (c *core) settleMemos(ctx context.Context) {
+	days, _ := daybook.Unsettled(ctx, c.db)
 	ids, err := editions.Unsettled(ctx, c.db)
-	if err != nil || len(ids) == 0 {
+	if err != nil || len(ids)+len(days) == 0 {
 		return
 	}
 	pub, err := c.publisher(ctx)
 	if err != nil || pub == nil {
-		log.Printf("memos: %d editions left in flight; no publisher RPC to settle them (%v)", len(ids), err)
+		log.Printf("memos: %d left in flight; no publisher RPC to settle them (%v)", len(ids)+len(days), err)
 		return
 	}
 	for _, id := range ids {
@@ -180,4 +194,93 @@ func (c *core) settleMemos(ctx context.Context) {
 		}
 		log.Printf("memo of edition %d: %s", id, st)
 	}
+	for _, d := range days {
+		st, err := daybook.Settle(ctx, c.db, pub.rpc, d.Day)
+		if err != nil {
+			log.Printf("memo of the record of %s: %v", d.Day.Format("2006-01-02"), err)
+			continue
+		}
+		log.Printf("memo of the record of %s: %s", d.Day.Format("2006-01-02"), st)
+	}
+}
+
+// Memo costs and the floor the publisher keeps: a system account must
+// stay rent-exempt, and a memo with its fee is about 5,000 lamports; 20,000
+// is allowed for each.
+const (
+	keepLamports = 1_000_000
+	memoLamports = 20_000
+)
+
+// affordable reads the publisher's balance once and says how many memos it
+// can pay for above the floor. A failed read pays for none: nothing is
+// sent without a balance seen, and the read is not retried this pass.
+func (p *publisher) affordable(ctx context.Context) (int, uint64, error) {
+	bal, err := p.rpc.GetBalance(ctx, p.pub.Signer.PublicKey())
+	if err != nil {
+		return 0, 0, fmt.Errorf("balance: %s", clients.RedactText(err.Error()))
+	}
+	if bal <= keepLamports {
+		return 0, bal, nil
+	}
+	return int((bal - keepLamports) / memoLamports), bal, nil
+}
+
+// anchorDays makes the record of every finished day and, when auto anchor
+// is on and the balance pays for it, sends each unanchored day's memo,
+// oldest first, once. The first failure ends the pass: the rest wait for
+// the next day's pass, so nothing is retried in a loop.
+func (c *core) anchorDays(ctx context.Context, now time.Time) error {
+	made, err := daybook.Make(ctx, c.db, c.cfg.RecordsDir, now)
+	for _, d := range made {
+		log.Printf("daily record: lists of %s written", d.Format("2006-01-02"))
+	}
+	if err != nil || !c.cfg.AutoAnchor {
+		return err
+	}
+	pub, err := c.publisher(ctx)
+	if err != nil {
+		return err
+	}
+	if pub == nil {
+		log.Printf("daily record: no publisher key yet; days wait unanchored")
+		return nil
+	}
+	days, err := daybook.Unanchored(ctx, c.db)
+	if err != nil || len(days) == 0 {
+		return err
+	}
+	n, bal, err := pub.affordable(ctx)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		log.Printf("daily record: the publisher holds %d lamports, too little for a memo; %d days wait unanchored", bal, len(days))
+		return nil
+	}
+	for i, d := range days {
+		if i >= n {
+			log.Printf("daily record: the balance pays for %d memos; %d days wait for the next pass", n, len(days)-n)
+			break
+		}
+		sig, err := daybook.Anchor(ctx, c.db, pub.pub, d.Day)
+		if errors.Is(err, daybook.ErrInFlight) {
+			log.Printf("daily record %s: memo still in flight; checked again next pass", d.Day.Format("2006-01-02"))
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("daily record %s: %w", d.Day.Format("2006-01-02"), err)
+		}
+		log.Printf("daily record %s on Solana: %s", d.Day.Format("2006-01-02"), explorerTx(sig, pub.cluster))
+	}
+	return nil
+}
+
+// explorerTx is a transaction's address on Solana Explorer.
+func explorerTx(sig, cluster string) string {
+	u := "https://explorer.solana.com/tx/" + sig
+	if cluster != proof.Mainnet {
+		u += "?cluster=" + cluster
+	}
+	return u
 }
