@@ -358,7 +358,7 @@ func (d *Deps) History(ctx context.Context) error {
 }
 
 type dayPoint struct {
-	day                  time.Time
+	day                 time.Time
 	price, mcap, volume *float64
 }
 
