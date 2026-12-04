@@ -10,7 +10,7 @@ An entry for the CoinGecko and Superteam "Long Tail" hackathon, track: Analytics
 
 ## Status
 
-Collection, life tables, weekly editions with a fingerprint on Solana, downloads and the HTTP API under `/api/` all run. The reader's pages so far: This week (`/`), Launchpads (`/launchpads` and `/launchpad/<id>`) and Weekly editions (`/editions` and `/editions/<id>`, where your browser can verify a sealed edition against Solana). The other pages are on their way; their addresses open This week until then.
+Collection, life tables, weekly editions with a fingerprint on Solana, downloads and the HTTP API under `/api/` all run. The reader's pages so far: Launchpads (`/launchpads` and `/launchpad/<id>`) and Weekly editions (`/editions` and `/editions/<id>`, where your browser can verify a sealed edition against Solana). `/` opens Launchpads until the Lists page is built; other addresses that are not built yet open Launchpads too.
 
 ## Run it
 
@@ -21,9 +21,9 @@ cp .env.example .env
 docker compose up
 ```
 
-The API answers on `http://localhost:8802` (set `HALFLIFE_PORT` to change it). Only this machine can reach it, and Postgres is never published.
+Open `http://localhost:8802` in a browser for the reader's pages; the HTTP API answers on the same address under `/api/` (set `HALFLIFE_PORT` to change the port). Only this machine can reach it, and Postgres is never published.
 
-With no key, Half-Life serves the recording in `fixtures/`, and every answer is labelled as recorded or synthetic data. Nothing calls CoinGecko.
+With no key, Half-Life serves made-up sample data from `fixtures/`, and every page says "Sample data". Nothing calls CoinGecko. (No recording of real data is shipped yet.)
 
 To collect live, put a CoinGecko Pro key (Analyst plan or above) in the keys folder:
 

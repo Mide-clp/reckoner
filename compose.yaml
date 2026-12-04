@@ -33,7 +33,7 @@ services:
     volumes:
       - ${DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U halflife -d halflife"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U halflife -d halflife"]
       interval: 3s
       timeout: 3s
       retries: 30
