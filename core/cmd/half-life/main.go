@@ -60,6 +60,12 @@ func main() {
 		} else {
 			err = runProbe(ctx, cfg)
 		}
+	case "import-harness":
+		dir := "/data/import/harness-2026-12-04"
+		if len(args) > 0 {
+			dir = args[0]
+		}
+		err = runImportHarness(ctx, cfg, dir)
 	case "tables":
 		err = runTables(ctx, cfg)
 	case "synth":
