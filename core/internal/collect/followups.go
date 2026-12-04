@@ -24,16 +24,24 @@ const CoinsPerCall = 250
 // missing, so a long outage never piles up calls.
 func (d *Deps) FollowUps(ctx context.Context) error {
 	now := d.now()
-	if _, err := d.DB.Exec(ctx, `update followups set status = 'missing', observed_at = $1
-		where status = 'due' and due_at < $1::timestamptz - interval '1 day'`, now); err != nil {
-		return err
+	for _, t := range []string{"followups", "control_followups"} {
+		if _, err := d.DB.Exec(ctx, `update `+t+` set status = 'missing', observed_at = $1
+			where status = 'due' and due_at < $1::timestamptz - interval '1 day'`, now); err != nil {
+			return err
+		}
 	}
-	rows, err := d.DB.Query(ctx, `select f.appearance_id, f.horizon, f.due_at, a.kind, a.member from followups f
-		join list_appearances a on a.id = f.appearance_id where f.status = 'due' and f.due_at <= $1 order by f.due_at limit 5000`, now)
+	// listed tokens' readings, and their comparison pools' (A3)
+	rows, err := d.DB.Query(ctx, `select * from (
+		select 'followups' t, f.appearance_id, f.horizon, f.due_at, a.kind, a.member from followups f
+			join list_appearances a on a.id = f.appearance_id where f.status = 'due' and f.due_at <= $1
+		union all
+		select 'control_followups', f.appearance_id, f.horizon, f.due_at, 'pool', c.pool from control_followups f
+			join controls c on c.appearance_id = f.appearance_id where f.status = 'due' and f.due_at <= $1) x order by due_at limit 5000`, now)
 	if err != nil {
 		return err
 	}
 	type due struct {
+		table   string
 		app     int64
 		horizon string
 		at      time.Time
@@ -43,7 +51,7 @@ func (d *Deps) FollowUps(ctx context.Context) error {
 	for rows.Next() {
 		var x due
 		var kind, member string
-		if err := rows.Scan(&x.app, &x.horizon, &x.at, &kind, &member); err != nil {
+		if err := rows.Scan(&x.table, &x.app, &x.horizon, &x.at, &kind, &member); err != nil {
 			rows.Close()
 			return err
 		}
@@ -70,7 +78,7 @@ func (d *Deps) FollowUps(ctx context.Context) error {
 			if ok {
 				st = followStatus(x.horizon, x.at, at)
 			}
-			if _, err := d.DB.Exec(ctx, `update followups set status = $3, observed_at = $4, price_usd = $5, reserve_usd = $6, volume_24h = $7,
+			if _, err := d.DB.Exec(ctx, `update `+x.table+` set status = $3, observed_at = $4, price_usd = $5, reserve_usd = $6, volume_24h = $7,
 					market_cap = $8, swaps_24h = $9, resp_hash = $10 where appearance_id = $1 and horizon = $2 and status = 'due'`,
 				x.app, x.horizon, st, at, price, reserve, vol, mcap, swaps, hash); err != nil {
 				return err

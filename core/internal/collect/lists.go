@@ -66,6 +66,7 @@ type Member struct {
 	PriceUSD   *float64
 	ReserveUSD *float64
 	Volume24h  *float64
+	CreatedAt  *time.Time // pools: when the pool was made
 }
 
 // SnapshotLists reads every list due this run and saves each answer whole,
@@ -136,9 +137,9 @@ func (d *Deps) saveSnapshot(ctx context.Context, l List, at time.Time, status in
 		}
 		var app int64
 		followed := Followed(l.Name, m.ID)
-		err := tx.QueryRow(ctx, `insert into list_appearances (list, side, day, kind, member, base_mint, first_seen_at, first_rank, price_usd, reserve_usd, followed)
-			values ($1, $2, $3, $4, $5, nullif($6, ''), $7, $8, $9, $10, $11) on conflict (list, side, day, member) do nothing returning id`,
-			l.Name, m.Side, day, m.Kind, m.ID, m.BaseMint, at, m.Rank, m.PriceUSD, m.ReserveUSD, followed).Scan(&app)
+		err := tx.QueryRow(ctx, `insert into list_appearances (list, side, day, kind, member, base_mint, first_seen_at, first_rank, price_usd, reserve_usd, followed, pool_created_at)
+			values ($1, $2, $3, $4, $5, nullif($6, ''), $7, $8, $9, $10, $11, $12) on conflict (list, side, day, member) do nothing returning id`,
+			l.Name, m.Side, day, m.Kind, m.ID, m.BaseMint, at, m.Rank, m.PriceUSD, m.ReserveUSD, followed, m.CreatedAt).Scan(&app)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue // seen on this list earlier today
 		}
@@ -189,6 +190,7 @@ func ParseMembers(l List, body []byte) []Member {
 					Price   json.RawMessage            `json:"base_token_price_usd"`
 					Reserve json.RawMessage            `json:"reserve_in_usd"`
 					Volume  map[string]json.RawMessage `json:"volume_usd"`
+					Created *time.Time                 `json:"pool_created_at"`
 				} `json:"attributes"`
 				Relationships struct {
 					Base struct {
@@ -220,7 +222,7 @@ func ParseMembers(l List, body []byte) []Member {
 			}
 			bid := p.Relationships.Base.Data.ID
 			m := Member{Rank: off + i + 1, Kind: "pool", ID: a.Address, BaseMint: strings.TrimPrefix(bid, "solana_"), Name: a.Name,
-				PriceUSD: numOf(a.Price), ReserveUSD: numOf(a.Reserve), Volume24h: numOf(a.Volume["h24"])}
+				PriceUSD: numOf(a.Price), ReserveUSD: numOf(a.Reserve), Volume24h: numOf(a.Volume["h24"]), CreatedAt: a.Created}
 			if t, ok := tok[bid]; ok {
 				m.Symbol = t[1]
 			}
