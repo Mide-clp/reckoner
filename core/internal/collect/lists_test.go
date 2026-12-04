@@ -2,6 +2,7 @@ package collect
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -72,7 +73,7 @@ func TestSnapshotListsAndFollowUps(t *testing.T) {
 	if n := count(t, d, `select count(*) from list_appearances where list = 'trending_pools'`); n != 2 {
 		t.Errorf("trending appearances: %d, want 2", n)
 	}
-	if n := count(t, d, `select count(*) from followups`); n != 3*count(t, d, `select count(*) from list_appearances`) {
+	if n := count(t, d, `select count(*) from followups`); n != 3*count(t, d, `select count(*) from list_appearances where followed`) {
 		t.Errorf("each appearance gets three readings: %d", n)
 	}
 
@@ -117,5 +118,29 @@ func TestSnapshotListsAndFollowUps(t *testing.T) {
 	}
 	if multi != 0 || count(t, d, `select count(*) from followups where status = 'due'`) != 0 {
 		t.Errorf("overdue readings: %d calls, %d still due", multi, count(t, d, `select count(*) from followups where status = 'due'`))
+	}
+}
+
+// The new pools rule in Go and in the migration's SQL agree, and it keeps
+// about 71 in 256.
+func TestNewPoolsRule(t *testing.T) {
+	db := testdb.Open(t)
+	ctx := context.Background()
+	kept := 0
+	for i := 0; i < 2000; i++ {
+		m := fmt.Sprintf("Pool%dxYz", i)
+		var sql bool
+		if err := db.QueryRow(ctx, `select get_byte(sha256(convert_to($1::text, 'UTF8')), 0) < 71`, m).Scan(&sql); err != nil {
+			t.Fatal(err)
+		}
+		if sql != Followed("new_pools", m) {
+			t.Fatalf("%s: SQL %v, Go %v", m, sql, !sql)
+		}
+		if sql {
+			kept++
+		}
+	}
+	if kept < 480 || kept > 640 || !Followed("trending_pools", "anything") {
+		t.Errorf("kept %d of 2000", kept)
 	}
 }

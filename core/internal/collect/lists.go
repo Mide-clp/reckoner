@@ -2,6 +2,7 @@ package collect
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -126,14 +127,18 @@ func (d *Deps) saveSnapshot(ctx context.Context, l List, at time.Time, status in
 			return err
 		}
 		var app int64
-		err := tx.QueryRow(ctx, `insert into list_appearances (list, side, day, kind, member, base_mint, first_seen_at, first_rank, price_usd, reserve_usd)
-			values ($1, $2, $3, $4, $5, nullif($6, ''), $7, $8, $9, $10) on conflict (list, side, day, member) do nothing returning id`,
-			l.Name, m.Side, day, m.Kind, m.ID, m.BaseMint, at, m.Rank, m.PriceUSD, m.ReserveUSD).Scan(&app)
+		followed := Followed(l.Name, m.ID)
+		err := tx.QueryRow(ctx, `insert into list_appearances (list, side, day, kind, member, base_mint, first_seen_at, first_rank, price_usd, reserve_usd, followed)
+			values ($1, $2, $3, $4, $5, nullif($6, ''), $7, $8, $9, $10, $11) on conflict (list, side, day, member) do nothing returning id`,
+			l.Name, m.Side, day, m.Kind, m.ID, m.BaseMint, at, m.Rank, m.PriceUSD, m.ReserveUSD, followed).Scan(&app)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue // seen on this list earlier today
 		}
 		if err != nil {
 			return err
+		}
+		if !followed {
+			continue
 		}
 		for _, h := range Horizons {
 			if _, err := tx.Exec(ctx, `insert into followups (appearance_id, horizon, due_at) values ($1, $2, $3) on conflict do nothing`,
@@ -143,6 +148,22 @@ func (d *Deps) saveSnapshot(ctx context.Context, l List, at time.Time, status in
 		}
 	}
 	return tx.Commit(ctx)
+}
+
+// NewPoolsCut is the new pools rule (A2): a new pool is followed when the
+// first byte of the SHA-256 of its address is under 71, about 500 of the
+// roughly 1,800 seen a day (measured 4 Dec). The rule knows nothing of the
+// pool, its time or its outcome, and anyone can recompute it.
+const NewPoolsCut = 71
+
+// Followed is whether a token's first appearance on list is followed:
+// always, except on new pools, where the rule above decides.
+func Followed(list, member string) bool {
+	if list != "new_pools" {
+		return true
+	}
+	h := sha256.Sum256([]byte(member))
+	return h[0] < NewPoolsCut
 }
 
 // ParseMembers reads a list's members in the order shown. Pool lists rank
