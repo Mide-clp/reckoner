@@ -8,9 +8,9 @@ import { AGE_AFTER } from '#lib/format';
 export const help: Record<string, HelpEntry> = {
   // shell badges
   'figures-from': { text: '' }, // filled in from meta.recorded_on by the layout
-  example: { text: 'These figures are made up to show how the pages work. They are not readings from CoinGecko.' },
-  live: { text: 'These figures come from live checks of new tokens and keep updating.' },
-  paused: { text: 'Collecting is paused for now, so the figures stop where they were last read.' },
+  example: { text: 'These numbers are made up to show how the pages work. They are not real tokens.' },
+  live: { text: `These numbers are current. ${APP} checks new tokens around the clock and updates this page.` },
+  paused: { text: `${APP} is not checking tokens right now. The numbers stay as they were when it stopped.` },
 
   // first read
   'still-7d': { text: 'This counts only tokens at least a week old. One is still trading if its pool held $5,000 or more 7 days after launch.' },
@@ -18,9 +18,9 @@ export const help: Record<string, HelpEntry> = {
   cohort: { text: `Tokens are grouped by the week they launched. ${APP} checks each one from its first hour.` },
   'cohort-edition': { text: `The week these tokens launched. ${APP} checked each one from its first hour.` },
   partial: { text: 'Newer tokens have not had a full week yet. The numbers settle once the last token from this week is a week old.' },
-  'axis-share': { text: 'The share of the tokens still trading, starting from all of them at birth.' },
-  'axis-age': { text: 'Each token is checked at 1 hour, 6 hours, 1 day, 3 days and 7 days after birth.' },
-  'half-gone': { text: 'The first check by which half of the tokens were gone.' },
+  'axis-share': { text: 'How many of the tokens were still trading. It starts at 100% at launch.' },
+  'axis-age': { text: `${APP} checks each token 1 hour, 6 hours, 1 day, 3 days and 7 days after launch.` },
+  'half-gone': { text: 'How long it took for half of the tokens to fall under $5,000.' },
 
   // the launchpad table
   'tokens-followed': { text: `${APP} checks part of each launchpad's new tokens, not all. The fewer it checked, the less sure this row's number is.` },
