@@ -67,6 +67,7 @@ type Member struct {
 	ReserveUSD *float64
 	Volume24h  *float64
 	CreatedAt  *time.Time // pools: when the pool was made
+	Network    string     // pools: the network CoinGecko names, when it does
 }
 
 // SnapshotLists reads every list due this run and saves each answer whole,
@@ -135,6 +136,9 @@ func (d *Deps) saveSnapshot(ctx context.Context, l List, at time.Time, status in
 			id, l.Name, m.Side+l.View, m.Rank, at, m.Kind, m.ID, m.BaseMint, m.Name, m.Symbol, m.PriceUSD, m.ReserveUSD, m.Volume24h); err != nil {
 			return err
 		}
+		if m.Network != "" && m.Network != "solana" {
+			continue // kept in the record; only Solana pools are followed (trending search covers every network)
+		}
 		var app int64
 		followed := Followed(l.Name, m.ID)
 		err := tx.QueryRow(ctx, `insert into list_appearances (list, side, day, kind, member, base_mint, first_seen_at, first_rank, price_usd, reserve_usd, followed, pool_created_at)
@@ -193,6 +197,11 @@ func ParseMembers(l List, body []byte) []Member {
 					Created *time.Time                 `json:"pool_created_at"`
 				} `json:"attributes"`
 				Relationships struct {
+					Network struct {
+						Data struct {
+							ID string `json:"id"`
+						} `json:"data"`
+					} `json:"network"`
 					Base struct {
 						Data struct {
 							ID string `json:"id"`
@@ -222,7 +231,8 @@ func ParseMembers(l List, body []byte) []Member {
 			}
 			bid := p.Relationships.Base.Data.ID
 			m := Member{Rank: off + i + 1, Kind: "pool", ID: a.Address, BaseMint: strings.TrimPrefix(bid, "solana_"), Name: a.Name,
-				PriceUSD: numOf(a.Price), ReserveUSD: numOf(a.Reserve), Volume24h: numOf(a.Volume["h24"]), CreatedAt: a.Created}
+				PriceUSD: numOf(a.Price), ReserveUSD: numOf(a.Reserve), Volume24h: numOf(a.Volume["h24"]), CreatedAt: a.Created,
+				Network: p.Relationships.Network.Data.ID}
 			if t, ok := tok[bid]; ok {
 				m.Symbol = t[1]
 			}

@@ -174,3 +174,13 @@ func TestCoinPlatforms(t *testing.T) {
 		t.Errorf("calls %d", calls)
 	}
 }
+
+// A pool's network is read, so pools of other networks are kept in the
+// record but not followed.
+func TestParseNetwork(t *testing.T) {
+	ms := ParseMembers(List{Kind: "pool", Page: 1}, []byte(`{"data":[{"attributes":{"address":"0xabc"},"relationships":{"network":{"data":{"id":"eth"}},"base_token":{"data":{"id":"eth_0x1"}}}},
+		{"attributes":{"address":"PoolS"},"relationships":{"network":{"data":{"id":"solana"}},"base_token":{"data":{"id":"solana_M"}}}}]}`))
+	if len(ms) != 2 || ms[0].Network != "eth" || ms[1].Network != "solana" || ms[1].BaseMint != "M" {
+		t.Errorf("%+v", ms)
+	}
+}
