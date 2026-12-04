@@ -59,6 +59,13 @@ export const lists = {
     written: 'Written to Solana',
     cols: { token: 'Token', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later', moneyThen: 'Pool money then', moneyDay: 'Pool money a day later' },
   },
+  // from the designer's Lists screen (HANDOFF 5 Dec 00:14, lists.js)
+  tooFewHead: (seen: number, need: number) => `Too few to say yet what happened after a token hit Solana's trending list. ${APP} has seen ${n(seen)} so far, and needs ${n(need)}.`,
+  fillsH: 'The table fills in tomorrow.',
+  fills: `Each list needs a full day before ${APP} can say what happened to its tokens a day later.`,
+  ownRandom: `Picked at random by ${APP}, so it has no comparison`,
+  defs: (gone: string) => `Each price is the average change from the moment a token first appeared on the list that day. Gone means ${gone}. Random tokens are compared with every list except Newly launched, which is already a random pick.`,
+  worstFirst: 'worst first',
   firstDay: (started: string, firstDayLater: string) => `${APP} started saving trending lists on ${started}. The first day-later numbers arrive on ${firstDayLater}.`,
   loading: 'Loading the latest numbers.',
   error: `${APP} could not load the numbers just now. Nothing is lost. Try again in a moment.`,

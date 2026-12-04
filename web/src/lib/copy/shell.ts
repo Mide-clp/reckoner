@@ -16,7 +16,7 @@ export const shell = {
   asRead: (t: string) => `Last updated ${t}.`,
   latestEdition: (d: string) => `Latest edition, week of ${d}`,
   notFound: 'There is no page at this address.',
-  backHome: 'Go to Launchpads',
+  backHome: 'Go to Lists', // the deck's 'Go to Launchpads', with the home page now Lists
   errorLine: `${APP} could not load the numbers just now. Nothing is lost. Try again in a moment.`,
   tryAgain: 'Try again',
   loading: 'Loading the latest numbers',

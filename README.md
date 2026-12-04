@@ -10,7 +10,7 @@ An entry for the CoinGecko and Superteam "Long Tail" hackathon, track: Analytics
 
 ## Status
 
-Collection, life tables, weekly editions with a fingerprint on Solana, downloads and the HTTP API under `/api/` all run. The reader's pages so far: Launchpads (`/launchpads` and `/launchpad/<id>`) and Weekly editions (`/editions` and `/editions/<id>`, where your browser can verify a sealed edition against Solana). `/` opens Launchpads until the Lists page is built; other addresses that are not built yet open Launchpads too.
+Collection, life tables, weekly editions with a fingerprint on Solana, downloads and the HTTP API under `/api/` all run. The reader's pages so far: Lists (`/`, what happened after a token appeared on CoinGecko's trending and new lists, against random tokens), Launchpads (`/launchpads` and `/launchpad/<id>`) and Weekly editions (`/editions` and `/editions/<id>`, where your browser can verify a sealed edition against Solana). Addresses of pages not built yet open Lists.
 
 ## Run it
 

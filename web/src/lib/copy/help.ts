@@ -3,9 +3,16 @@
 // "points"). One plain sentence each. No glossary links yet: the Guide (Words) is not part of this build.
 import type { HelpEntry } from '$platform/context/help.svelte';
 import { APP } from './app';
+import { lists } from './lists';
 import { AGE_AFTER } from '#lib/format';
 
 export const help: Record<string, HelpEntry> = {
+  // Lists (words from the copy deck, section 1)
+  'list-n': { text: lists.help.n },
+  'list-change': { text: lists.help.change },
+  'list-range': { text: lists.help.range },
+  'list-gone': { text: lists.help.gone },
+  'list-random': { text: lists.help.random },
   // shell badges
   'figures-from': { text: '' }, // filled in from meta.recorded_on by the layout
   example: { text: 'These numbers are made up to show how the pages work. They are not real tokens.' },

@@ -109,3 +109,17 @@ export const halfSpan = (s: string | null | undefined) => (!s ? '' : /30 days/.t
 
 /** The fewest tokens a share needs (the API's own floor). */
 export const FLOOR_N = 30;
+
+// ---- changes (Lists): tables take a sign, sentences say "down 15%" (PRODUCT-VOICE section 3) ----
+const MINUS = '−';
+const abs1 = (a: number) => (a < 0.0001 ? 'under 0.01%' : a < 0.01 ? (a * 100).toFixed(2) + '%' : (a * 100).toFixed(1) + '%');
+/** "+4.2%", "−15.0%" */
+export const chg = (v: number | null | undefined) => (v == null ? '' : Math.abs(v) < 0.00005 ? '0.0%' : (v > 0 ? '+' : MINUS) + abs1(Math.abs(v)));
+/** the size of a change in words: "15%", "4.2%" */
+export const said = (v: number) => { const a = Math.abs(v) * 100; return a >= 10 ? Math.round(a) + '%' : a >= 1 ? a.toFixed(1) + '%' : a.toFixed(2) + '%'; };
+/** "down 15%", "up 4.2%" */
+export const chgSay = (v: number) => (v >= 0 ? `up ${said(v)}` : `down ${said(v)}`);
+/** "18% down", "4.2% up" */
+export const sizeSay = (v: number) => `${said(v)} ${v < 0 ? 'down' : 'up'}`;
+/** "between 18% down and 12% down" */
+export const rangeSay = (lo: number, hi: number) => `between ${said(lo)} ${lo < 0 ? 'down' : 'up'} and ${said(hi)} ${hi < 0 ? 'down' : 'up'}`;

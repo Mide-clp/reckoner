@@ -1,0 +1,117 @@
+<!-- Lists, the home page (PLAN-v3 2b; HANDOFF redraw 1, 5 Dec 00:14; copy deck section 1). The first plain page of
+     the report card (Sun 6): the headline about the trending list, the record line, and one table of every list
+     against the random comparison. The strips, the wallet box and the chart band come later in the build order. -->
+<script lang="ts">
+  import { listsCard, type CardPart, type ListsCard } from '#lib/api';
+  import { chg, n, pct, period, said, sizeSay, longDate } from '#lib/format';
+  import { APP } from '#lib/copy/app';
+  import { lists as W } from '#lib/copy/lists';
+    import Help from '#lib/components/Help.svelte';
+
+  let card = $state<ListsCard | null>(null);
+  let failed = $state(false);
+  function load() { failed = false; listsCard().then((c) => (card = c)).catch(() => (failed = true)); }
+  load();
+
+  const NAME: Record<string, string> = W.rows;
+  // tokens counted for a day-later price: those first seen at least a day ago
+  const through = (c: ListsCard) => new Date(new Date(c.to).getTime() - 864e5).toISOString().slice(0, 10);
+  const few = (p: CardPart) => p.at['24h'].n < (card?.min_tokens ?? 30);
+  const clear = (p: CardPart) => !!p.range_24h && (p.range_24h.lo > 0 || p.range_24h.hi < 0);
+  const v = $derived.by(() => {
+    if (!card) return null;
+    const rows = card.rows;
+    const T = rows.find((r) => r.id === 'trending_pools') ?? null;
+    const any24 = rows.some((r) => r.at['24h'].n > 0);
+    const from = card.from ? card.from.slice(0, 10) : null;
+    const span = from ? period(from, through(card), true) : '';
+    // worst first by the day-later average; too few at the end
+    const ok = rows.filter((r) => !few(r)).sort((a, b) => a.at['24h'].mean - b.at['24h'].mean);
+    const sorted = [...ok, ...rows.filter(few)];
+    // the first day-later numbers: a day after the recorder started
+    const firstLater = card.from ? longDate(new Date(new Date(card.from).getTime() + 864e5).toISOString()) : '';
+    const started = card.from ? `${longDate(card.from)} at ${card.from.slice(11, 16)} UTC` : '';
+    return { T, any24, from, span, sorted, firstLater, started };
+  });
+</script>
+
+<svelte:head><title>{APP}: what happened to trending tokens on Solana</title></svelte:head>
+
+{#snippet cells(p: CardPart)}
+  {#if few(p)}
+    <td class="few" data-label={W.cols.d1} colspan="3">{W.tooFew(p.at['24h'].n, card?.min_tokens ?? 30)}</td>
+  {:else}
+    <td class="r" data-label={W.cols.h1}>{chg(p.at['1h'].mean)}</td>
+    <td class="r" data-label={W.cols.h6}>{chg(p.at['6h'].mean)}</td>
+    <td class="r" data-label={W.cols.d1}><b>{chg(p.at['24h'].mean)}</b>{#if p.range_24h}<small>({chg(p.range_24h.lo)} to {chg(p.range_24h.hi)})</small>{/if}</td>
+  {/if}
+  <td class="r" data-label={W.cols.gone}>{few(p) || !p.gone.of ? '' : pct(p.gone.share)}</td>
+{/snippet}
+
+{#if failed}
+  <section class="err"><p class="promise">{W.tagline}</p><h1>{W.error}</h1><p><button class="btn quiet" onclick={load}>{W.tryAgain}</button></p></section>
+{:else if !v || !card}
+  <section class="hb solo" aria-busy="true"><p class="promise">{W.tagline}</p><p role="status">{W.loading}</p><div class="sk sk-h"></div><div class="sk sk-h short"></div></section>
+{:else}
+  {@const T = v.T}
+  <section class="hb solo" aria-labelledby="verdict">
+    <p class="promise">{W.tagline}</p>
+    {#if !v.any24 || !T}
+      <h1 id="verdict">{W.firstDay(v.started, v.firstLater)}</h1>
+    {:else if few(T)}
+      <h1 id="verdict">{W.tooFewHead(T.at['24h'].n, card.min_tokens)}</h1>
+    {:else}
+      {@const m = T.at['24h'].mean}
+      <h1 id="verdict">{clear(T) ? (m < 0 ? W.headline.down(said(m)) : W.headline.up(said(m))) : W.headline.level}</h1>
+      {#if T.range_24h}<p class="def">{W.under(T.at['24h'].n, v.span, sizeSay(T.range_24h.lo), sizeSay(T.range_24h.hi))}</p>{/if}
+    {/if}
+    <p class="def">{W.record(v.from ? longDate(card.from!) : '')} {W.proof}</p>
+  </section>
+
+  <section class="sec" aria-labelledby="rc-h">
+    {#if !v.any24}
+      <div class="empty1"><b>{W.fillsH}</b><p>{W.fills}</p></div>
+    {:else}
+      <div class="bh"><h2 id="rc-h">{W.tableH}</h2><span class="meta">{v.span} · {W.worstFirst}</span></div>
+      <div class="scrollx">
+        <table class="t rc">
+          <thead><tr>
+            <th scope="col">{W.cols.list}</th>
+            <th scope="col" class="r">{W.cols.n}<Help key="list-n" label={W.cols.n} tabbable={false} /></th>
+            <th scope="col" class="r">{W.cols.h1}<Help key="list-change" label={W.cols.h1} tabbable={false} /></th>
+            <th scope="col" class="r">{W.cols.h6}<Help key="list-change" label={W.cols.h6} tabbable={false} /></th>
+            <th scope="col" class="r">{W.cols.d1}<Help key="list-range" label={W.cols.d1} tabbable={false} /></th>
+            <th scope="col" class="r">{W.cols.gone}<Help key="list-gone" label={W.cols.gone} tabbable={false} /></th>
+          </tr></thead>
+          <tbody>
+            {#each v.sorted as r (r.id)}
+              <tr>
+                <td>{NAME[r.id] ?? r.id}{#if r.id === 'new_pools'}<small>{W.ownRandom}</small>{/if}</td>
+                <td class="r" data-label={W.cols.n}>{n(r.tokens)}</td>
+                {@render cells(r)}
+              </tr>
+            {/each}
+            {#if T}
+              <!-- the random comparison drawn for Trending on Solana, the headline's list -->
+              <tr class="cmp">
+                <td><b>{W.rows.random}</b><Help key="list-random" label={W.rows.random} tabbable={false} /></td>
+                <td class="r" data-label={W.cols.n}>{n(T.comparison.tokens)}</td>
+                {@render cells(T.comparison)}
+              </tr>
+            {/if}
+          </tbody>
+        </table>
+      </div>
+      <p class="defs">{W.defs(card.gone_rule)}</p>
+    {/if}
+  </section>
+{/if}
+
+<style>
+  .few { color: var(--soft); font: 400 13px/18px var(--sans); }
+  .cmp td { background: var(--surface-2); }
+  .defs { font: 400 14px/20px var(--sans); color: var(--soft); max-width: 46em; margin: 12px 0 0; }
+  .empty1 { padding: 16px 18px; font: 400 15px/22px var(--sans); max-width: 40em; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); }
+  .empty1 b { font-weight: 600; }
+  .empty1 p { margin: 4px 0 0; color: var(--soft); }
+</style>
