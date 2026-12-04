@@ -1,0 +1,87 @@
+package api
+
+import (
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/mide-clp/half-life/core/internal/reportcard"
+)
+
+// listsCard caches the report card for a few minutes: it is read from the
+// database, and readings land every 5 minutes.
+var listsCard struct {
+	sync.Mutex
+	at  time.Time
+	out map[string]any
+}
+
+const listsCardTTL = 5 * time.Minute
+
+type horizonJSON struct {
+	N      int     `json:"n"`
+	Mean   float64 `json:"mean"`
+	TooFew bool    `json:"too_few"`
+}
+
+// listsCardHandler is the report card (A4): for each list since the
+// recorder started, the tokens followed, the mean price change at 1, 6 and
+// 24 hours with the number behind each, the likely range at 24 hours, the
+// share gone, and the comparison group with its draws. Every mean carries
+// its n; under reportcard.MinTokens it is marked too few to judge.
+func (s *Server) listsCardHandler(w http.ResponseWriter, r *http.Request) {
+	listsCard.Lock()
+	defer listsCard.Unlock()
+	if listsCard.out != nil && time.Since(listsCard.at) < listsCardTTL {
+		s.writeJSON(w, 200, listsCard.out)
+		return
+	}
+	ctx := r.Context()
+	var from *time.Time
+	if err := s.DB.QueryRow(ctx, `select min(fetched_at) from list_snapshots`).Scan(&from); err != nil {
+		writeErr(w, 500, "The lists could not be read.")
+		return
+	}
+	now := time.Now().UTC()
+	out := map[string]any{"from": nil, "to": now, "min_tokens": reportcard.MinTokens, "resamples": reportcard.Resamples,
+		"gone_rule": "pool money under $1,000, or down 90% from first appearance, at any reading within 24 hours",
+		"rows": []any{}}
+	if from != nil {
+		in, err := reportcard.Load(ctx, s.DB, *from, now)
+		if err != nil {
+			writeErr(w, 500, "The lists could not be read.")
+			return
+		}
+		hz := func(c reportcard.Card) map[string]horizonJSON {
+			m := map[string]horizonJSON{}
+			for _, h := range reportcard.Horizons {
+				x := c.At[h]
+				m[h] = horizonJSON{N: x.N, Mean: x.Mean, TooFew: x.TooFew}
+			}
+			return m
+		}
+		card := func(c reportcard.Card) map[string]any {
+			o := map[string]any{"tokens": c.Tokens, "at": hz(c), "gone": map[string]any{"n": c.Gone, "of": c.GoneOf, "share": c.GoneShare}}
+			if c.HasRange {
+				o["range_24h"] = map[string]float64{"lo": c.Lo24, "hi": c.Hi24}
+			}
+			return o
+		}
+		var rows []any
+		for _, id := range reportcard.Rows {
+			x := in[id]
+			cmp := reportcard.Compare(x.Tokens, x.Controls, 1)
+			row := card(cmp.List)
+			row["id"] = id
+			row["comparison"] = card(cmp.Control)
+			row["draws"] = x.Draws
+			if cmp.HasDiff {
+				row["diff_24h"] = cmp.Diff24
+			}
+			rows = append(rows, row)
+		}
+		out["from"], out["rows"] = from.UTC(), rows
+	}
+	listsCard.at, listsCard.out = time.Now(), out
+	s.writeJSON(w, 200, out)
+}
