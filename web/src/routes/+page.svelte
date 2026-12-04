@@ -2,7 +2,10 @@
      the report card (Sun 6): the headline about the trending list, the record line, and one table of every list
      against the random comparison. The strips, the wallet box and the chart band come later in the build order. -->
 <script lang="ts">
-  import { listsCard, type CardPart, type ListsCard } from '#lib/api';
+  import { listsCard, meta as readMeta, weekPair, type CardPart, type ListsCard } from '#lib/api';
+  import { firstReadAges, latest } from '#lib/week';
+  import { verdict } from '#lib/copy/front';
+  import { FLOOR_N } from '#lib/format';
   import { chg, n, pct, period, said, sizeSay, longDate } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { lists as W } from '#lib/copy/lists';
@@ -12,6 +15,16 @@
   let failed = $state(false);
   function load() { failed = false; listsCard().then((c) => (card = c)).catch(() => (failed = true)); }
   load();
+
+  // the Launchpads strip: the Launchpads page's own sentence, then its best and worst launchpad at the same age
+  let strip = $state<{ line: string; best: string } | null>(null);
+  Promise.all([readMeta(), weekPair()]).then(([m, p]) => {
+    const last = latest(p.week.all, firstReadAges(m));
+    if (!last) return;
+    const at = p.week.tables.map((t) => ({ name: t.name, r: t.rows.find((r) => r.age === last.age) }))
+      .filter((x) => x.r && x.r.survival != null && x.r.at_risk >= FLOOR_N).sort((a, b) => b.r!.survival! - a.r!.survival!);
+    strip = { line: verdict.later(last.row, last.age), best: at.length > 1 ? W.launchpadsBest(at[0].name, pct(at[0].r!.survival), at[at.length - 1].name, pct(at[at.length - 1].r!.survival)) : '' };
+  }).catch(() => {});
 
   const NAME: Record<string, string> = W.rows;
   // tokens counted for a day-later price: those first seen at least a day ago
@@ -105,9 +118,20 @@
       <p class="defs">{W.defs(card.gone_rule)} <a href="/list/trending_pools">{W.rowLink}</a></p>
     {/if}
   </section>
+
+  {#if strip && v.any24}
+    <section class="strip" aria-labelledby="lp-h">
+      <h2 id="lp-h">{W.launchpadsH}</h2>
+      <p>{strip.line} {strip.best}</p>
+      <a class="btn quiet" href="/launchpads">{W.launchpadsLink}</a>
+    </section>
+  {/if}
 {/if}
 
 <style>
+  .strip { margin: 32px 0 0; padding: 16px 18px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); max-width: 46em; }
+  .strip h2 { font: 600 18px/24px var(--serif); margin: 0 0 4px; }
+  .strip p { margin: 0 0 12px; font: 400 15px/22px var(--sans); }
   .few { color: var(--soft); font: 400 13px/18px var(--sans); }
   .cmp td { background: var(--surface-2); }
   .defs { font: 400 14px/20px var(--sans); color: var(--soft); max-width: 46em; margin: 12px 0 0; }

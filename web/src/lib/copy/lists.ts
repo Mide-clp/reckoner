@@ -37,6 +37,8 @@ export const lists = {
   // HANDOFF 5 Dec 00:14: the strip says "1 in N", as the Launchpads page does, not the deck's "6 in 100"
   launchpads: (oneIn: number, best: string, bestPct: string, worst: string, worstPct: string) =>
     `Only 1 in ${n(oneIn)} tokens launched a week ago is still trading. Best: ${best}, ${bestPct}. Worst: ${worst}, ${worstPct}.`,
+  /** the strip's second sentence; the first is the Launchpads page's own (front.verdict.later), as HANDOFF 00:14 asks */
+  launchpadsBest: (best: string, bestPct: string, worst: string, worstPct: string) => `Best: ${best}, ${bestPct}. Worst: ${worst}, ${worstPct}.`,
   launchpadsH: 'Launchpads.',
   launchpadsLink: 'Compare launchpads',
   narratives: (named: number, since: string, beating: number, warned: number) =>
