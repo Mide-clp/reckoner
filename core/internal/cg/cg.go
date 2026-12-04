@@ -9,6 +9,7 @@ package cg
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -159,4 +160,11 @@ func Symbol(name string) string {
 		return strings.TrimSpace(name[:i])
 	}
 	return strings.TrimSpace(name)
+}
+
+// Raw is a GET for any endpoint, for probes: gated, metered and recorded like
+// every other call, with a key-free error.
+func (k *Caller) Raw(ctx context.Context, path string, q url.Values) (*clients.Resp, error) {
+	var out json.RawMessage
+	return k.raw(ctx, path, q, &out)
 }
