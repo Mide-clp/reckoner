@@ -2,34 +2,39 @@
 // wording table applied: one verb for proof, verify (rows 31 to 36); frozen and sealed defined where they first meet
 // (finding 8); the base under the headline (row 7); one form per table cell (rows 9 and 10).
 import { n } from '#lib/format';
+import { APP } from './app';
 
 const WORD = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 const word = (k: number) => WORD[k] ?? String(k);
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 export const editions = {
   promise: 'Weekly editions',
-  verdict: (week: string, o: string) => `${week}: ${o} new tokens was still trading after a week.`,
-  verdictFew: (week: string) => `${week}: too few tokens were a week old to say how many were still trading.`,
-  def: '<b>Frozen</b>: each week is fixed once all its tokens are a week old, on the second Monday after it starts, and its figures never change. <b>Sealed</b>: its fingerprint is written to Solana, so anyone can verify that.',
+  /** "In the week of 30 Nov 2026, only 1 in 40 new tokens was still trading a week after launch." week: "Week of …" */
+  verdict: (week: string, o: string | null, pct: string) =>
+    o ? `In the ${lower(week)}, only ${o} new tokens was still trading a week after launch.` : `In the ${lower(week)}, ${pct} of new tokens were still trading a week after launch.`,
+  verdictFew: (week: string) => `In the ${lower(week)}, too few tokens reached a week old to give a number.`,
+  def: `An edition is one week's final numbers. ${APP} fixes them once every token from that week is a week old. After that they never change. Each edition is also <b>sealed</b>: recorded on Solana, so you can prove nobody edited it later.`,
   sealedCount: (sealed: number, all: number) => (sealed === all ? (all === 1 ? 'It is sealed.' : `All ${word(all).toLowerCase()} are sealed.`) : sealed === 0 ? (all === 1 ? 'It is not sealed yet.' : `None of the ${word(all).toLowerCase()} is sealed yet.`) : `${word(sealed)} of the ${word(all).toLowerCase()} are sealed.`),
   open: 'Open the latest edition',
   latest: 'the latest edition',
   sealed: 'Sealed',
   notSealed: 'Not sealed',
-  born: 'Tokens born',
-  frozen: 'Frozen',
-  still: 'Still trading after 7 days',
-  cfootSealed: (d: string) => `The squares are drawn from the edition's fingerprint. The same fingerprint was written to Solana on ${d}.`,
-  cfootNot: "The squares are drawn from the edition's fingerprint. It was not written to Solana.",
+  born: 'Tokens launched',
+  frozen: 'Numbers fixed on',
+  still: 'Still trading a week after launch',
+  cfootSealed: (d: string) => `This pattern is unique to this edition's file. Its code was recorded on Solana on ${d}.`,
+  cfootNot: "This pattern is unique to this edition's file. The edition was not recorded on Solana.",
   verifyIt: 'Verify it yourself',
   seeIt: 'See its files',
   listH: 'Every weekly edition',
-  cols: { no: 'No.', born: 'Tokens born', still: 'Still trading after 7 days', frozen: 'Frozen', sealed: 'Sealed on Solana' },
+  cols: { no: 'No.', born: 'Tokens launched', still: 'Still trading a week after launch', frozen: 'Numbers fixed on', sealed: 'Sealed on Solana' },
   none: 'none',
-  empty: (when: string) => `No week is frozen yet. The first is frozen on ${when}, 00:30 UTC.`,
-  emptyMore: 'Until then, Launchpads shows the figures so far.',
+  empty: (when: string) => `There is no weekly edition yet. The first one comes out on ${when}, at 00:30 UTC.`,
+  emptyMore: "Until then, Launchpads has this week's numbers so far.",
   seeWeek: 'See this week so far',
-  basedOn: (k: number) => `based on ${n(k)} tokens a week old`,
+  basedOn: (k: number) => `from ${n(k)} tokens at least a week old`,
+  tooFew: 'Too few to say',
 };
 
 export const edition = {

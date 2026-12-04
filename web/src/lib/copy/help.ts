@@ -16,6 +16,7 @@ export const help: Record<string, HelpEntry> = {
   'still-7d': { text: 'This counts only tokens at least a week old. One is still trading if its pool held $5,000 or more 7 days after launch.' },
   'still-age': { text: 'This counts only tokens old enough to have been checked at this age. One is still trading if its pool held $5,000 or more.' },
   cohort: { text: `Tokens are grouped by the week they launched. ${APP} checks each one from its first hour.` },
+  'cohort-edition': { text: `The week these tokens launched. ${APP} checked each one from its first hour.` },
   partial: { text: 'Newer tokens have not had a full week yet. The numbers settle once the last token from this week is a week old.' },
   'axis-share': { text: 'The share of the tokens still trading, starting from all of them at birth.' },
   'axis-age': { text: 'Each token is checked at 1 hour, 6 hours, 1 day, 3 days and 7 days after birth.' },
@@ -33,10 +34,8 @@ export const help: Record<string, HelpEntry> = {
   weighted: { text: 'Every launchpad counted together. A launchpad that launches more tokens counts for more.' },
 
   // editions
-  'editions-list': { text: "Each week's tables, frozen once and never changed afterwards." },
-  headline: { text: "The share of that week's tokens still trading 7 days after birth." },
-  frozen: { text: 'The figures were fixed on this date and never change.' },
-  sealed: { text: "Whether the edition's fingerprint was written to Solana, so anyone can verify it." },
+  'editions-list': { text: 'One edition per week. Its numbers are final.' },
+  sealed: { text: "Sealed means a code made from this edition's file was recorded on Solana. If anyone changed the file, the code would stop matching." },
   fingerprint: { text: 'A short code made from a file. If one character of the file changed, this code would change too.' },
   brief: { text: "The week's main figures, exactly as frozen." },
   proof: { text: 'Verify here that this edition is the same one Half-Life sealed on Solana.' },

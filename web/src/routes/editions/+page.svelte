@@ -2,7 +2,8 @@
      one action. Then every edition in one table. Prototype editions.html and editions.js; STAGES 7. -->
 <script lang="ts">
   import { editions as readEditions, meta as readMeta, type Edition } from '#lib/api';
-  import { date, dayDate, joined, oneIn, pct, period, time, AGE_OLD } from '#lib/format';
+  import { date, dayDate, joined, oneIn, pct, period, time } from '#lib/format';
+  import { APP } from '#lib/copy/app';
   import { editions as W } from '#lib/copy/editions';
   import { shell } from '#lib/copy/shell';
   import Seal from '#lib/components/Seal.svelte';
@@ -31,7 +32,7 @@
   const nSealed = $derived(list?.filter(sealed).length ?? 0);
 </script>
 
-<svelte:head><title>Weekly editions · Half-Life</title></svelte:head>
+<svelte:head><title>Weekly editions · {APP}</title></svelte:head>
 
 {#snippet glyph(ok: boolean)}
   {#if ok}<span class="gl"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13.2 4v4c0 3-2.2 5.3-5.2 6.2C5 13.3 2.8 11 2.8 8V4z" /><path d="m5.6 8.1 1.7 1.7 3.2-3.4" /></svg><span>{W.sealed}</span></span>
@@ -56,7 +57,7 @@
   <section class="hb" aria-labelledby="verdict">
     <div>
       <p class="promise">{W.promise}</p>
-      <h1 id="verdict">{h?.share.value != null ? W.verdict(short(top), o ?? pct(h.share.value)) : W.verdictFew(short(top))}</h1>
+      <h1 id="verdict">{h?.share.value != null ? W.verdict(short(top), o, pct(h.share.value)) : W.verdictFew(short(top))}</h1>
       <p class="def">{@html W.def} {W.sealedCount(nSealed, list.length)}</p>
       <p class="acts"><a class="btn accent" href={`/editions/${top.id}`}>{W.open}</a></p>
     </div>
@@ -80,9 +81,9 @@
       <table class="t eds">
         <thead><tr>
           <th scope="col">{W.cols.no}</th>
-          <th scope="col">{W.cols.born}<Help key="cohort" label={W.cols.born} tabbable={false} /></th>
-          <th scope="col" class="r">{W.cols.still}<Help key="headline" label={W.cols.still} tabbable={false} /></th>
-          <th scope="col">{W.cols.frozen}<Help key="frozen" label={W.cols.frozen} tabbable={false} /></th>
+          <th scope="col">{W.cols.born}<Help key="cohort-edition" label={W.cols.born} tabbable={false} /></th>
+          <th scope="col" class="r">{W.cols.still}</th>
+          <th scope="col">{W.cols.frozen}</th>
           <th scope="col">{W.cols.sealed}<Help key="sealed" label={W.cols.sealed} tabbable={false} /></th>
         </tr></thead>
         <tbody>
@@ -90,7 +91,7 @@
             <tr>
               <td><a href={`/editions/${e.id}`}>No. {e.id}</a></td>
               <td data-label={W.cols.born}>{born(e)}</td>
-              <td class="r" data-label={W.cols.still}><span>{#if e.headline?.share.value != null}<b>{pct(e.headline.share.value)}</b><br /><small>{W.basedOn(e.headline.share.n)}</small>{:else}<small>too few tokens {AGE_OLD['7d']}</small>{/if}</span></td>
+              <td class="r" data-label={W.cols.still}><span>{#if e.headline?.share.value != null}<b>{pct(e.headline.share.value)}</b><br /><small>{W.basedOn(e.headline.share.n)}</small>{:else}<small>{W.tooFew}</small>{/if}</span></td>
               <td data-label={W.cols.frozen}>{time(e.frozen_at)}</td>
               <td data-label={W.cols.sealed}>{@render glyph(sealed(e))}</td>
             </tr>
