@@ -54,8 +54,24 @@ export const lists = {
     bad: 'That does not look like a Solana address. An address is 32 to 44 letters and numbers. Check it was copied whole.',
     failed: `${APP} could not read this wallet just now. Try again in a minute.`,
   },
-  /** One list (HANDOFF 5 Dec 00:14): the day table and the token table */
+  /** One list (HANDOFF 5 Dec 00:14): the day table and the token table. The headline keeps the home page's shape
+   *  with the list's own name (for the writer: "hit" is kept for every list). */
   one: {
+    hit: { trending_pools: "Solana's trending list", trending_search_pools: 'the most searched list', search_trending: "CoinGecko's trending list", gainers: 'the biggest gainers list', losers: 'the biggest losers list', new_pools: 'the newly launched list' } as Record<string, string>,
+    headline: (where: string, dir: 'down' | 'up' | 'level', size: string) =>
+      dir === 'level' ? `If you bought a token when it hit ${where}, you were about level a day later. Some days up, some days down.`
+        : `If you bought a token when it hit ${where}, you were ${dir} ${size} a day later, on average.`,
+    tooFew: (where: string, seen: number, need: number) => `Too few to say yet what happened after a token hit ${where}. ${APP} has seen ${n(seen)} so far, and needs ${n(need)}.`,
+    firstDay: (where: string, firstLater: string) => `${APP} is saving ${where} every 15 minutes. The first day-later numbers arrive on ${firstLater}.`,
+    daysH: 'Day by day',
+    dayCols: { day: 'Day', n: 'Tokens that appeared', written: 'Written to Solana' },
+    writtenYes: 'Yes',
+    writtenWait: 'Waiting to be sent',
+    writtenToday: 'Tonight, once the day is over',
+    tokensH: (day: string) => `Every token on this list on ${day}`,
+    tokensNone: 'No token first appeared on this list that day.',
+    back: 'All lists',
+    notFound: 'There is no list at this address.',
     written: 'Written to Solana',
     cols: { token: 'Token', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later', moneyThen: 'Pool money then', moneyDay: 'Pool money a day later' },
   },

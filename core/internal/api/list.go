@@ -1,0 +1,127 @@
+package api
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/mide-clp/half-life/core/internal/reportcard"
+)
+
+// listFilter is the SQL that picks a report card row's appearances.
+var listFilter = map[string]string{
+	"trending_pools":        `a.list = 'trending_pools'`,
+	"trending_search_pools": `a.list = 'trending_search_pools'`,
+	"new_pools":             `a.list = 'new_pools'`,
+	"search_trending":       `a.list = 'search_trending'`,
+	"gainers":               `a.list = 'top_gainers_losers' and a.side = 'gainers'`,
+	"losers":                `a.list = 'top_gainers_losers' and a.side = 'losers'`,
+}
+
+type listToken struct {
+	Member    string             `json:"member"`
+	Kind      string             `json:"kind"`
+	Name      *string            `json:"name"`
+	Symbol    *string            `json:"symbol"`
+	BaseMint  *string            `json:"base_mint"`
+	FirstSeen time.Time          `json:"first_seen_at"`
+	Rank      int                `json:"first_rank"`
+	Price0    *float64           `json:"price_then"`
+	Reserve0  *float64           `json:"money_then"`
+	At        map[string]reading `json:"at"`
+}
+
+type reading struct {
+	Status  string   `json:"status"`
+	Change  *float64 `json:"change"`
+	Reserve *float64 `json:"money"`
+}
+
+// list is one list (Mon 7): its days, each with how many tokens first
+// appeared and that day's record on Solana, and for one day (?day=, the
+// latest by default) every token with its price and pool money then and its
+// readings at 1, 6 and 24 hours. Tokens followed only: Solana coins, new
+// pools by the rule.
+func (s *Server) list(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	where, ok := listFilter[id]
+	if !ok {
+		writeErr(w, 404, "There is no list at this address.")
+		return
+	}
+	ctx := r.Context()
+	cond := where + ` and a.followed and (a.kind = 'pool' or exists (select 1 from coin_platforms p where p.coin_id = a.member))`
+	rows, err := s.DB.Query(ctx, `select a.day::text, count(*), d.sha256, d.memo_status, d.memo_signature from list_appearances a
+		left join day_records d on d.kind = 'lists' and d.day = a.day where `+cond+` group by a.day, d.sha256, d.memo_status, d.memo_signature order by a.day desc`)
+	if err != nil {
+		writeErr(w, 500, "The list could not be read.")
+		return
+	}
+	type dayJSON struct {
+		Day       string  `json:"day"`
+		Tokens    int     `json:"tokens"`
+		SHA256    *string `json:"sha256"`
+		Memo      *string `json:"memo_status"`
+		Signature *string `json:"signature"`
+	}
+	days := []dayJSON{}
+	for rows.Next() {
+		var d dayJSON
+		if err := rows.Scan(&d.Day, &d.Tokens, &d.SHA256, &d.Memo, &d.Signature); err != nil {
+			rows.Close()
+			writeErr(w, 500, "The list could not be read.")
+			return
+		}
+		days = append(days, d)
+	}
+	rows.Close()
+	day := r.URL.Query().Get("day")
+	if day == "" && len(days) > 0 {
+		day = days[0].Day
+	}
+	toks := []listToken{}
+	if day != "" {
+		if _, err := time.Parse("2006-01-02", day); err != nil {
+			writeErr(w, 400, "The day must look like 2026-12-05.")
+			return
+		}
+		trs, err := s.DB.Query(ctx, `select a.id, a.member, a.kind, m.name, m.symbol, a.base_mint, a.first_seen_at, a.first_rank, a.price_usd::float8, a.reserve_usd::float8,
+			f.horizon, f.status, f.price_usd::float8, f.reserve_usd::float8 from list_appearances a
+			left join lateral (select name, symbol from list_members x where x.member = a.member and x.list = a.list and x.fetched_at = a.first_seen_at limit 1) m on true
+			left join followups f on f.appearance_id = a.id
+			where `+cond+` and a.day = $1::date
+			order by a.first_seen_at, a.first_rank, a.id, f.horizon`, day)
+		if err != nil {
+			writeErr(w, 500, "The list could not be read.")
+			return
+		}
+		at := map[int64]int{}
+		for trs.Next() {
+			var aid int64
+			var t listToken
+			var h, st *string
+			var p, res *float64
+			if err := trs.Scan(&aid, &t.Member, &t.Kind, &t.Name, &t.Symbol, &t.BaseMint, &t.FirstSeen, &t.Rank, &t.Price0, &t.Reserve0, &h, &st, &p, &res); err != nil {
+				trs.Close()
+				writeErr(w, 500, "The list could not be read.")
+				return
+			}
+			i, seen := at[aid]
+			if !seen {
+				t.At = map[string]reading{}
+				toks = append(toks, t)
+				i = len(toks) - 1
+				at[aid] = i
+			}
+			if h != nil {
+				rd := reading{Status: *st}
+				if (*st == reportcard.StatusOK || *st == reportcard.StatusLate) && p != nil && toks[i].Price0 != nil && *toks[i].Price0 > 0 {
+					c := *p / *toks[i].Price0 - 1
+					rd.Change, rd.Reserve = &c, res
+				}
+				toks[i].At[*h] = rd
+			}
+		}
+		trs.Close()
+	}
+	s.writeJSON(w, 200, map[string]any{"id": id, "days": days, "day": day, "tokens": toks})
+}

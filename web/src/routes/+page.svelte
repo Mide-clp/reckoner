@@ -86,7 +86,7 @@
           <tbody>
             {#each v.sorted as r (r.id)}
               <tr>
-                <td>{NAME[r.id] ?? r.id}{#if r.id === 'new_pools'}<small>{W.ownRandom}</small>{/if}</td>
+                <td><a href={`/list/${r.id}`}>{NAME[r.id] ?? r.id}</a>{#if r.id === 'new_pools'}<small>{W.ownRandom}</small>{/if}</td>
                 <td class="r" data-label={W.cols.n}>{n(r.tokens)}</td>
                 {@render cells(r)}
               </tr>
@@ -102,7 +102,7 @@
           </tbody>
         </table>
       </div>
-      <p class="defs">{W.defs(card.gone_rule)}</p>
+      <p class="defs">{W.defs(card.gone_rule)} <a href="/list/trending_pools">{W.rowLink}</a></p>
     {/if}
   </section>
 {/if}

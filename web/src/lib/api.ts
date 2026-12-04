@@ -81,3 +81,10 @@ export type CardPart = { tokens: number; at: Record<'1h' | '6h' | '24h', CardHor
 export type CardRow = CardPart & { id: string; comparison: CardPart; draws: Record<string, number>; diff_24h?: number };
 export type ListsCard = { from: string | null; to: string; min_tokens: number; gone_rule: string; rows: CardRow[] };
 export const listsCard = () => get<ListsCard>('/api/lists/card');
+
+// One list (Mon 7): GET /api/lists/{id}?day=
+export type ListReading = { status: string; change: number | null; money: number | null };
+export type ListToken = { member: string; kind: string; name: string | null; symbol: string | null; base_mint: string | null; first_seen_at: string; first_rank: number; price_then: number | null; money_then: number | null; at: Partial<Record<'1h' | '6h' | '24h', ListReading>> };
+export type ListDay = { day: string; tokens: number; sha256: string | null; memo_status: string | null; signature: string | null };
+export type OneList = { id: string; days: ListDay[]; day: string; tokens: ListToken[] };
+export const oneList = (id: string, day?: string) => get<OneList>(`/api/lists/${encodeURIComponent(id)}` + (day ? `?day=${encodeURIComponent(day)}` : ''));

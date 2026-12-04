@@ -13,6 +13,8 @@ export const help: Record<string, HelpEntry> = {
   'list-range': { text: lists.help.range },
   'list-gone': { text: lists.help.gone },
   'list-random': { text: lists.help.random },
+  'list-written': { text: `Each day's list is written to Solana as a fingerprint the night after, so nobody can change it later.` },
+  'list-money': { text: 'The money in the token\'s pool when it first appeared on the list. Coins listed by CoinGecko have no pool here.' },
   // shell badges
   'figures-from': { text: '' }, // filled in from meta.recorded_on by the layout
   example: { text: 'These numbers are made up to show how the pages work. They are not real tokens.' },
