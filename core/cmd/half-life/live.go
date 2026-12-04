@@ -71,6 +71,7 @@ func (c *core) startLive(ctx context.Context) error {
 
 	c.daily(ctx, "launchpads.map", 0, 5, func(ctx context.Context, _ time.Time) error { return d.MapLaunchpads(ctx) })
 	c.daily(ctx, "sol.price", 0, 15, func(ctx context.Context, _ time.Time) error { return d.SOLPrice(ctx) })
+	c.daily(ctx, "categories", 0, 10, func(ctx context.Context, _ time.Time) error { return d.Categories(ctx) })
 	c.daily(ctx, "narratives", 0, 20, func(ctx context.Context, _ time.Time) error { return d.Narratives(ctx) })
 	c.daily(ctx, "mood", 0, 25, func(ctx context.Context, _ time.Time) error { return d.Mood(ctx) })
 	c.every(ctx, "sampler", 5*time.Minute, d.Sample)
