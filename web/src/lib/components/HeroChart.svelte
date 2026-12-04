@@ -59,7 +59,8 @@
     <path d={p.d} class="ln" fill="none" stroke-width="2.5" />
     <text x={X(0)} y={H - 10}>{chart.born}</text>
     {#each ages as a, i (a)}
-      <text x={X(i + 1)} y={H - 10} text-anchor={!big && i === ages.length - 1 ? 'end' : 'middle'}>{AGE_TICK[a]}</text>
+      <!-- on a phone the 6 hours and 3 days ticks go unlabelled (HANDOFF 5 Dec 00:11) -->
+      {#if big || (a !== '6h' && a !== '3d')}<text x={X(i + 1)} y={H - 10} text-anchor={!big && i === ages.length - 1 ? 'end' : 'middle'}>{AGE_TICK[a]}</text>{/if}
     {/each}
     {#each points as q (q.a)}
       {#if q.i === p.li}

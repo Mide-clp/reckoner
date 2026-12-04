@@ -23,7 +23,7 @@ export const lists = {
   cols: { list: 'List', n: 'Tokens that appeared', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later (likely between)', gone: 'Gone within a day' },
   /** "−7% (−11% to −3%)" */
   dayCell: (v: string, lo: string, hi: string) => `${v} (${lo} to ${hi})`,
-  rows: { trending_pools: 'Trending on Solana', trending_search_pools: 'Most searched', new_pools: 'Newly launched', gainers: 'Biggest gainers', random: 'Random tokens, for comparison' },
+  rows: { trending_pools: 'Trending on Solana', trending_search_pools: 'Most searched', search_trending: 'Trending on CoinGecko', gainers: 'Biggest gainers', losers: 'Biggest losers', new_pools: 'Newly launched', random: 'Random tokens, for comparison' },
   tooFew: (k: number, need: number) => `Too few to say. Only ${n(k)} tokens so far, and ${APP} needs ${n(need)}.`,
   help: {
     n: 'A token counts once per list per day, the first time it shows up.',
@@ -34,8 +34,9 @@ export const lists = {
     random: `For each listed token, ${APP} picked a similar token that was not on the list, in the same hour. This row shows what happened to those.`,
   },
   rowLink: 'See every token on this list, day by day',
-  launchpads: (inHundred: number, best: string, bestPct: string, worst: string, worstPct: string) =>
-    `Only ${inHundred} in 100 tokens launched a week ago are still trading. Best: ${best}, ${bestPct}. Worst: ${worst}, ${worstPct}.`,
+  // HANDOFF 5 Dec 00:14: the strip says "1 in N", as the Launchpads page does, not the deck's "6 in 100"
+  launchpads: (oneIn: number, best: string, bestPct: string, worst: string, worstPct: string) =>
+    `Only 1 in ${n(oneIn)} tokens launched a week ago is still trading. Best: ${best}, ${bestPct}. Worst: ${worst}, ${worstPct}.`,
   launchpadsH: 'Launchpads.',
   launchpadsLink: 'Compare launchpads',
   narratives: (named: number, since: string, beating: number, warned: number) =>
@@ -52,6 +53,11 @@ export const lists = {
     none: (since: string) => `None of this wallet's last 100 trades was a token on a list that day. ${APP}'s lists start on ${since}.`,
     bad: 'That does not look like a Solana address. An address is 32 to 44 letters and numbers. Check it was copied whole.',
     failed: `${APP} could not read this wallet just now. Try again in a minute.`,
+  },
+  /** One list (HANDOFF 5 Dec 00:14): the day table and the token table */
+  one: {
+    written: 'Written to Solana',
+    cols: { token: 'Token', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later', moneyThen: 'Pool money then', moneyDay: 'Pool money a day later' },
   },
   firstDay: (started: string, firstDayLater: string) => `${APP} started saving trending lists on ${started}. The first day-later numbers arrive on ${firstDayLater}.`,
   loading: 'Loading the latest numbers.',
