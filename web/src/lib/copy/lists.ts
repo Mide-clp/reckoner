@@ -1,0 +1,61 @@
+// Words for Lists, the planned first screen (PLAN-v3 2b), from the writer's copy deck of 4 December 2026, section 1.
+// Not on screen yet: the page is built from Sun 6 (report card) to Tue 8 (home table). Do not rewrite the wording; a
+// line that cannot fit goes back to the writer.
+import { APP } from './app';
+import { n } from '#lib/format';
+
+export const lists = {
+  tagline: 'What happened next, on Solana.',
+  title: `${APP}: what happened to trending tokens on Solana`,
+  /** The headline, chosen by the numbers: down, up, or about level when the range crosses zero. pct: "7%" */
+  headline: {
+    down: (pct: string) => `If you bought a token when it hit Solana's trending list, you were down ${pct} a day later, on average.`,
+    up: (pct: string) => `If you bought a token when it hit Solana's trending list, you were up ${pct} a day later, on average.`,
+    level: "If you bought a token when it hit Solana's trending list, you were about level a day later. Some days up, some days down.",
+  },
+  /** "That is the average of 412 tokens that made the list from 4 to 13 December 2026. The true average is probably between 11% down and 3% down." */
+  under: (k: number, period: string, lo: string, hi: string) =>
+    `That is the average of ${n(k)} tokens that made the list from ${period}. The true average is probably between ${lo} and ${hi}.`,
+  record: (since: string) => `${APP} has saved these lists every 15 minutes since ${since}.`,
+  proof: "Each day's lists are written to Solana that night, so nobody can change them later.",
+  proofLink: "See yesterday's record",
+  tableH: 'What happened to the tokens on each list',
+  cols: { list: 'List', n: 'Tokens that appeared', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later (likely between)', gone: 'Gone within a day' },
+  /** "−7% (−11% to −3%)" */
+  dayCell: (v: string, lo: string, hi: string) => `${v} (${lo} to ${hi})`,
+  rows: { trending_pools: 'Trending on Solana', trending_search_pools: 'Most searched', new_pools: 'Newly launched', gainers: 'Biggest gainers', random: 'Random tokens, for comparison' },
+  tooFew: (k: number, need: number) => `Too few to say. Only ${n(k)} tokens so far, and ${APP} needs ${n(need)}.`,
+  help: {
+    n: 'A token counts once per list per day, the first time it shows up.',
+    change: 'The average price change from the moment a token first appeared on the list. Minus means buyers at that moment were losing.',
+    range: `The true average is probably inside these two numbers. A wide gap means ${APP} has not seen enough tokens yet.`,
+    // the meaning of "gone" waits for the coordinator (copy deck bug 6)
+    gone: "Gone means the token's pool fell under $1,000, or lost 90% of its money, within 24 hours. You could no longer sell for much.",
+    random: `For each listed token, ${APP} picked a similar token that was not on the list, in the same hour. This row shows what happened to those.`,
+  },
+  rowLink: 'See every token on this list, day by day',
+  launchpads: (inHundred: number, best: string, bestPct: string, worst: string, worstPct: string) =>
+    `Only ${inHundred} in 100 tokens launched a week ago are still trading. Best: ${best}, ${bestPct}. Worst: ${worst}, ${worstPct}.`,
+  launchpadsH: 'Launchpads.',
+  launchpadsLink: 'Compare launchpads',
+  narratives: (named: number, since: string, beating: number, warned: number) =>
+    `${APP} has named ${n(named)} since ${since}. ${n(beating)} are beating Bitcoin. ${n(warned)} have hit a warning sign set on day one.`,
+  narrativesH: 'Narratives.',
+  narrativesLink: 'See every narrative',
+  wallet: {
+    h: 'Did you buy tokens while they were trending?',
+    placeholder: 'Paste your Solana wallet address',
+    button: 'Check this wallet',
+    note: `${APP} reads public trades only. You sign nothing.`,
+    loading: "Reading this wallet's last 100 trades. This takes a few seconds.",
+    some: (k: number, pct: string, dir: 'down' | 'up') => `You bought ${n(k)} tokens while they were on a trending list. A day later you were ${dir} ${pct} on them, on average.`,
+    none: (since: string) => `None of this wallet's last 100 trades was a token on a list that day. ${APP}'s lists start on ${since}.`,
+    bad: 'That does not look like a Solana address. An address is 32 to 44 letters and numbers. Check it was copied whole.',
+    failed: `${APP} could not read this wallet just now. Try again in a minute.`,
+  },
+  firstDay: (started: string, firstDayLater: string) => `${APP} started saving trending lists on ${started}. The first day-later numbers arrive on ${firstDayLater}.`,
+  loading: 'Loading the latest numbers.',
+  error: `${APP} could not load the numbers just now. Nothing is lost. Try again in a moment.`,
+  tryAgain: 'Try again',
+  nav: ['Lists', 'Launchpads', 'Narratives', 'Editions', 'How it works'],
+};
