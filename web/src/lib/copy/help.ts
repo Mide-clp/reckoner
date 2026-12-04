@@ -37,10 +37,7 @@ export const help: Record<string, HelpEntry> = {
   'editions-list': { text: 'One edition per week. Its numbers are final.' },
   sealed: { text: "Sealed means a code made from this edition's file was recorded on Solana. If anyone changed the file, the code would stop matching." },
   fingerprint: { text: 'A short code made from a file. If one character of the file changed, this code would change too.' },
-  brief: { text: "The week's main figures, exactly as frozen." },
-  proof: { text: 'Verify here that this edition is the same one Half-Life sealed on Solana.' },
-  files: { text: 'The frozen tables as files you can download and verify yourself.' },
-  cite: { text: 'How to quote this edition, and how to verify it with your own tools.' },
-  rows: { text: 'How many lines of figures the file holds.' },
-  bytes: { text: "The file's exact size." },
+  proof: { text: `Verifying proves these numbers were not edited after they came out. You do not have to take ${APP}'s word for it.` },
+  files: { text: `The same numbers as files. Download them to check ${APP}'s work or use them yourself.` },
+  rows: { text: 'How many lines of numbers the file holds.' },
 };

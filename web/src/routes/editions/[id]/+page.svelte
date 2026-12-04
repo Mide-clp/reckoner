@@ -5,7 +5,8 @@
   import { page } from '$app/state';
   import { edition as readEdition, NotFound, type EditionDetail } from '#lib/api';
   import { date, longDate, n, oneIn, pct, time } from '#lib/format';
-  import { edition as W } from '#lib/copy/editions';
+  import { edition as W, editions as E } from '#lib/copy/editions';
+  import { APP } from '#lib/copy/app';
   import { shell } from '#lib/copy/shell';
   import { sha256Hex, verifyEdition, type Outcome } from '#lib/verify';
   import Help from '#lib/components/Help.svelte';
@@ -17,8 +18,10 @@
   let copied = $state(false);
 
   const id = $derived(page.params.id ?? '');
+  let tries = $state(0); // Try again reads the edition once more, without reloading the page
   $effect(() => {
     const want = id;
+    void tries;
     d = null; failed = null; phase = 'idle'; out = null;
     readEdition(want).then((x) => { if (want === id) d = x; }).catch((e) => (failed = e instanceof NotFound ? 'gone' : 'error'));
   });
@@ -58,7 +61,7 @@
   const shortHash = (h: string) => `${h.slice(0, 12)}…${h.slice(-8)}`;
 </script>
 
-<svelte:head><title>{v ? W.title(v.e.id) : 'Weekly edition · Half-Life'}</title></svelte:head>
+<svelte:head><title>{v ? W.title(v.e.id) : `Weekly edition · ${APP}`}</title></svelte:head>
 
 {#snippet glyph(k: string)}
   {#if k === 'ok'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.6v5.8c0 4.5-3.2 8-7.5 9.6-4.3-1.6-7.5-5.1-7.5-9.6V5.6z" /><path d="m8.6 12.2 2.5 2.5 4.7-5" /></svg>
@@ -69,9 +72,9 @@
 {/snippet}
 
 {#if failed === 'gone'}
-  <section class="err"><h1>{shell.notFound}</h1><p><a href="/editions">{W.all}</a></p></section>
+  <section class="err"><h1>{W.missing}</h1><p><a href="/editions">{W.allLink}</a></p></section>
 {:else if failed}
-  <section class="err"><h1>{shell.errorLine}</h1><p><a href="/editions">{W.all}</a></p></section>
+  <section class="err"><h1>{W.loadError}</h1><p><button class="btn quiet" onclick={() => tries++}>{shell.tryAgain}</button> <a href="/editions">{W.allLink}</a></p></section>
 {:else if !v || !d}
   <section class="hb" aria-busy="true"><div><div class="sk sk-h"></div><div class="sk sk-h short"></div></div><div class="hcard"><div class="sk sk-card"></div></div></section>
 {:else}
@@ -80,7 +83,7 @@
   <section class="hb" aria-labelledby="verdict">
     <div>
       <p class="promise">{W.promise(v.e.id)}</p>
-      <h1 id="verdict">{v.short}: {#if h?.share.value != null}{oneIn(h.share.value) ?? pct(h.share.value)} new tokens was still trading after a week.{:else}too few tokens were a week old to say how many were still trading.{/if}</h1>
+      <h1 id="verdict">{h?.share.value != null ? E.verdict(v.short, oneIn(h.share.value), pct(h.share.value)) : E.verdictFew(v.short)}</h1>
       {#if h && h.share.n < v.launches}<p class="based">{W.based(h.share.n, v.launches)}</p>{/if}
       <p class="def">{@html v.sealed ? W.defSealed(v.frozenOn) : W.defNot(v.frozenOn)}</p>
     </div>
@@ -101,12 +104,12 @@
 
   <div class="two">
     <section class="brief" aria-labelledby="brief-h">
-      <h2 id="brief-h">{W.briefH}<Help key="brief" label={W.briefH} /></h2>
+      <h2 id="brief-h">{W.briefH}</h2>
       <ul>{#each v.e.note.slice(0, 6) as t, i (i)}<li>{t}</li>{/each}</ul>
       <p class="bfoot">{W.briefFoot(time(v.e.frozen_at))}</p>
     </section>
     <section aria-labelledby="cite-h">
-      <div class="sec-head"><h2 id="cite-h" class="small">{W.citeH}<Help key="cite" label={W.citeH} /></h2></div>
+      <div class="sec-head"><h2 id="cite-h" class="small">{W.citeH}</h2></div>
       <div class="prose">
         <p class="cite">{v.cite}</p>
         <p class="ui acts-row"><button type="button" class="btn quiet" onclick={copy}>{copied ? W.copied : W.copy}</button><button type="button" class="btn quiet" onclick={() => fileInput?.click()}>{W.hold}</button><input type="file" hidden bind:this={fileInput} onchange={hold} /></p>
@@ -125,7 +128,7 @@
         <thead><tr>
           <th scope="col">{W.cols.file}</th>
           <th scope="col" class="r">{W.cols.rows}<Help key="rows" label={W.cols.rows} tabbable={false} /></th>
-          <th scope="col" class="r">{W.cols.bytes}<Help key="bytes" label={W.cols.bytes} tabbable={false} /></th>
+          <th scope="col" class="r">{W.cols.bytes}</th>
           <th scope="col">{W.cols.fp}<Help key="fingerprint" label={W.cols.fp} tabbable={false} /></th>
           <th scope="col"><span class="vh">{W.download}</span></th>
         </tr></thead>
