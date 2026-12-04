@@ -725,7 +725,26 @@ func runProbeLists(ctx context.Context, cfg Config) error {
 		}
 		fmt.Printf("%-22s %-32s status %d: %d snapshots, items %v to %v, last %s, %d KB\n", l, p, st, n, deref(lo), deref(hi), last.UTC().Format("15:04"), size/1024)
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	var m, a int
+	_ = db.QueryRow(ctx, `select (select count(*) from list_members where fetched_at > now() - interval '1 day'),
+		(select count(*) from list_appearances where day = (now() at time zone 'utc')::date)`).Scan(&m, &a)
+	fmt.Printf("members in the last day: %d; first appearances today: %d\n", m, a)
+	fr, err := db.Query(ctx, `select horizon, status, count(*) from followups group by 1, 2 order by 1, 2`)
+	if err != nil {
+		return err
+	}
+	defer fr.Close()
+	for fr.Next() {
+		var h, st string
+		var n int
+		if fr.Scan(&h, &st, &n) == nil {
+			fmt.Printf("follow-ups %-4s %-8s %d\n", h, st, n)
+		}
+	}
+	return fr.Err()
 }
 
 func deref(p *int) any {
