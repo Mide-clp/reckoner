@@ -30,6 +30,7 @@ var Loops = []Loop{
 	{"buyers", "Early buys", "Parked (PLAN-v3)", 0, "F27 Who buys the survivors (parked)"},
 	{"deaths", "Liquidity events", "Every 30 minutes", 1000, "F18 Cause of death"},
 	{"lists", "CoinGecko's trending and new lists", "Every 15 minutes; top gainers and losers hourly", 1000, "A1 List recorder (6 calls a run, 7 on the hour)"},
+	{"panel", "Every Solana pool with $25,000 or more", "Once a day from 00:45 UTC, read over a few runs every 30 minutes", 600, "Daily panel (about 405 pages)"},
 	{"followups", "What happened after a token was listed", "Every 5 minutes: 1, 6 and 24 hours after its first appearance that day", 400, "A2 Follow-up readings"},
 	{"sol.price", "SOL price", "Daily, 00:15 UTC", 2, "F6 Life tables"},
 	{"tables", "Life tables", "Every 30 minutes", 0, "F6 Life tables"},
