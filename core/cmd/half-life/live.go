@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/app"
 	"github.com/mide-clp/half-life/core/internal/cg"
 	"github.com/mide-clp/half-life/core/internal/collect"
+	"github.com/mide-clp/half-life/core/internal/detector"
 	"github.com/mide-clp/half-life/core/internal/editions"
 )
 
@@ -88,6 +90,13 @@ func (c *core) startLive(ctx context.Context) error {
 	c.daily(ctx, "lists.coins", 0, 3, func(ctx context.Context, _ time.Time) error { return d.CoinPlatforms(ctx) })
 	c.every(ctx, "narratives.members", 30*time.Minute, d.Members)
 	c.every(ctx, "narratives.history", 5*time.Minute, d.History)
+	c.every(ctx, "narratives.detect", 30*time.Minute, func(ctx context.Context) error {
+		err := detector.Run(ctx, c.db, time.Now(), detector.Defaults)
+		if errors.Is(err, detector.ErrNotReady) {
+			return nil
+		}
+		return err
+	})
 	c.every(ctx, "panel", 30*time.Minute, d.Panel)
 	// early buys are parked (PLAN-v3): d.Buys is not run
 	c.every(ctx, "deaths", 30*time.Minute, d.Events)

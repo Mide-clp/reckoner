@@ -49,7 +49,7 @@ func TestMake(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(made) != 1 || !made[0].Equal(d1) {
+	if len(made) != 1 || !made[0].Day.Equal(d1) {
 		t.Fatalf("made %v, want only 4 December", made)
 	}
 	body, err := os.ReadFile(filepath.Join(dir, "lists-2026-12-04.tsv"))
@@ -95,7 +95,7 @@ func TestSettleWithoutSignature(t *testing.T) {
 			on conflict (kind, day) do update set memo_status = $2`, d1, st); err != nil {
 			t.Fatal(err)
 		}
-		got, err := daybook.Settle(ctx, db, nil, d1)
+		got, err := daybook.Settle(ctx, db, nil, daybook.Lists, d1)
 		if err != nil || got != "unsigned" {
 			t.Errorf("%s settled to %s %v", st, got, err)
 		}
@@ -143,7 +143,7 @@ func TestAnchorOnLocalValidator(t *testing.T) {
 		t.Fatal(err)
 	}
 	pub := &proof.Publisher{RPC: rpc, Signer: key, Poll: 500 * time.Millisecond}
-	s1, err := daybook.Anchor(ctx, db, pub, d1)
+	s1, err := daybook.Anchor(ctx, db, pub, daybook.Lists, d1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestAnchorOnLocalValidator(t *testing.T) {
 	if err != nil || !strings.HasPrefix(r.Memo, "half-life:v1:lists:2026-12-04:") || r.Signer != key.PublicKey().String() {
 		t.Fatalf("memo read back: %+v %v", r, err)
 	}
-	s2, err := daybook.Anchor(ctx, db, pub, d1)
+	s2, err := daybook.Anchor(ctx, db, pub, daybook.Lists, d1)
 	if err != nil || s2 != s1 {
 		t.Errorf("sent twice: %s %s %v", s1, s2, err)
 	}

@@ -29,6 +29,7 @@ var ErrInFlight = errors.New("a memo sent earlier may still land; it is checked 
 
 // Day is one day's record.
 type Day struct {
+	Kind   string
 	Day    time.Time
 	SHA256 string
 	Items  int
@@ -69,13 +70,23 @@ func Lines(ctx context.Context, db *pgxpool.Pool, day time.Time) ([]byte, int, e
 	return b.Bytes(), n, rows.Err()
 }
 
-// Make writes the record of every finished UTC day that has list members
-// and no record yet, oldest first. A day is finished once now is past its
-// end. The file is written before the row, so a row always has its file.
-func Make(ctx context.Context, db *pgxpool.Pool, dir string, now time.Time) ([]time.Time, error) {
-	today := now.UTC().Truncate(24 * time.Hour)
-	rows, err := db.Query(ctx, `select distinct (fetched_at at time zone 'UTC')::date from list_members
+// Kind is one feature's daily record: the finished days it has with no
+// record yet, and the record of one day. Each feature reads its own tables.
+type Kind struct {
+	Name  string
+	Days  func(ctx context.Context, db *pgxpool.Pool, today time.Time) ([]time.Time, error)
+	Lines func(ctx context.Context, db *pgxpool.Pool, day time.Time) ([]byte, int, error)
+}
+
+// ListsKind is the record of CoinGecko's lists as recorded.
+var ListsKind = Kind{Name: Lists, Lines: Lines, Days: func(ctx context.Context, db *pgxpool.Pool, today time.Time) ([]time.Time, error) {
+	return DaysOf(ctx, db, `select distinct (fetched_at at time zone 'UTC')::date from list_members
 		where fetched_at < $1 and (fetched_at at time zone 'UTC')::date not in (select day from day_records where kind = $2) order by 1`, today, Lists)
+}}
+
+// DaysOf runs a query of dates and returns them as UTC midnights.
+func DaysOf(ctx context.Context, db *pgxpool.Pool, sql string, args ...any) ([]time.Time, error) {
+	rows, err := db.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +100,31 @@ func Make(ctx context.Context, db *pgxpool.Pool, dir string, now time.Time) ([]t
 		days = append(days, time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC))
 	}
 	rows.Close()
-	if err := rows.Err(); err != nil {
+	return days, rows.Err()
+}
+
+// Make writes the record of every finished UTC day that has no record yet,
+// for each kind, oldest first. A day is finished once now is past its end.
+// The file is written before the row, so a row always has its file. With no
+// kinds it makes the lists record.
+func Make(ctx context.Context, db *pgxpool.Pool, dir string, now time.Time, kinds ...Kind) ([]Day, error) {
+	if len(kinds) == 0 {
+		kinds = []Kind{ListsKind}
+	}
+	var made []Day
+	for _, k := range kinds {
+		m, err := makeKind(ctx, db, dir, now, k)
+		made = append(made, m...)
+		if err != nil {
+			return made, err
+		}
+	}
+	return made, nil
+}
+
+func makeKind(ctx context.Context, db *pgxpool.Pool, dir string, now time.Time, k Kind) ([]Day, error) {
+	days, err := k.Days(ctx, db, now.UTC().Truncate(24*time.Hour))
+	if err != nil {
 		return nil, err
 	}
 	if len(days) > 0 {
@@ -97,27 +132,28 @@ func Make(ctx context.Context, db *pgxpool.Pool, dir string, now time.Time) ([]t
 			return nil, err
 		}
 	}
-	var made []time.Time
+	var made []Day
 	for _, d := range days {
-		body, n, err := Lines(ctx, db, d)
+		body, n, err := k.Lines(ctx, db, d)
 		if err != nil {
 			return made, err
 		}
 		sum := sha256.Sum256(body)
-		name := fmt.Sprintf("%s-%s.tsv", Lists, d.Format("2006-01-02"))
+		name := fmt.Sprintf("%s-%s.tsv", k.Name, d.Format("2006-01-02"))
 		if err := os.WriteFile(filepath.Join(dir, name), body, 0o644); err != nil {
 			return made, err
 		}
 		if _, err := db.Exec(ctx, `insert into day_records (kind, day, sha256, items, file, made_at) values ($1, $2, $3, $4, $5, $6)
-			on conflict do nothing`, Lists, d, hex.EncodeToString(sum[:]), n, name, now); err != nil {
+			on conflict do nothing`, k.Name, d, hex.EncodeToString(sum[:]), n, name, now); err != nil {
 			return made, err
 		}
-		made = append(made, d)
+		made = append(made, Day{Kind: k.Name, Day: d, SHA256: hex.EncodeToString(sum[:]), Items: n, Status: "unsigned"})
 	}
 	return made, nil
 }
 
-// Unanchored lists the records whose memo is not confirmed, oldest first.
+// Unanchored lists the records whose memo is not confirmed, oldest first,
+// every kind.
 func Unanchored(ctx context.Context, db *pgxpool.Pool) ([]Day, error) {
 	return list(ctx, db, `memo_status <> 'confirmed'`)
 }
@@ -128,7 +164,7 @@ func Unsettled(ctx context.Context, db *pgxpool.Pool) ([]Day, error) {
 }
 
 func list(ctx context.Context, db *pgxpool.Pool, where string) ([]Day, error) {
-	rows, err := db.Query(ctx, `select day, sha256, items, memo_status from day_records where kind = $1 and `+where+` order by day`, Lists)
+	rows, err := db.Query(ctx, `select kind, day, sha256, items, memo_status from day_records where `+where+` order by day, kind`)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +172,7 @@ func list(ctx context.Context, db *pgxpool.Pool, where string) ([]Day, error) {
 	var out []Day
 	for rows.Next() {
 		var d Day
-		if err := rows.Scan(&d.Day, &d.SHA256, &d.Items, &d.Status); err != nil {
+		if err := rows.Scan(&d.Kind, &d.Day, &d.SHA256, &d.Items, &d.Status); err != nil {
 			return nil, err
 		}
 		d.Day = time.Date(d.Day.Year(), d.Day.Month(), d.Day.Day(), 0, 0, 0, 0, time.UTC)
@@ -149,26 +185,26 @@ func list(ctx context.Context, db *pgxpool.Pool, where string) ([]Day, error) {
 // memos do: claimed (sending) before anything goes out, sent with its
 // signature, confirmed with its slot. A record left in flight is settled
 // first and never sent twice. It returns the signature once confirmed.
-func Anchor(ctx context.Context, db *pgxpool.Pool, pub *proof.Publisher, day time.Time) (string, error) {
-	status, err := Settle(ctx, db, pub.RPC, day)
+func Anchor(ctx context.Context, db *pgxpool.Pool, pub *proof.Publisher, kind string, day time.Time) (string, error) {
+	status, err := Settle(ctx, db, pub.RPC, kind, day)
 	if err != nil {
 		return "", err
 	}
 	switch status {
 	case "confirmed":
 		var sig string
-		err := db.QueryRow(ctx, `select memo_signature from day_records where kind = $1 and day = $2`, Lists, day).Scan(&sig)
+		err := db.QueryRow(ctx, `select memo_signature from day_records where kind = $1 and day = $2`, kind, day).Scan(&sig)
 		return sig, err
 	case "unsigned":
 	default:
 		return "", ErrInFlight
 	}
 	var sha string
-	if err := db.QueryRow(ctx, `select sha256 from day_records where kind = $1 and day = $2`, Lists, day).Scan(&sha); err != nil {
+	if err := db.QueryRow(ctx, `select sha256 from day_records where kind = $1 and day = $2`, kind, day).Scan(&sha); err != nil {
 		return "", err
 	}
 	tag, err := db.Exec(ctx, `update day_records set memo_status = 'sending', publisher = $3, memo_signature = null, memo_last_valid = null
-		where kind = $1 and day = $2 and memo_status = 'unsigned'`, Lists, day, pub.Signer.PublicKey().String())
+		where kind = $1 and day = $2 and memo_status = 'unsigned'`, kind, day, pub.Signer.PublicKey().String())
 	if err != nil {
 		return "", err
 	}
@@ -176,19 +212,19 @@ func Anchor(ctx context.Context, db *pgxpool.Pool, pub *proof.Publisher, day tim
 		return "", ErrInFlight
 	}
 	signed := false
-	landed, err := pub.Send(ctx, Memo(Lists, day, sha), func(sig string, lastValid uint64) {
+	landed, err := pub.Send(ctx, Memo(kind, day, sha), func(sig string, lastValid uint64) {
 		signed = true
 		_, _ = db.Exec(ctx, `update day_records set memo_status = 'sent', memo_signature = $3, memo_last_valid = $4 where kind = $1 and day = $2`,
-			Lists, day, sig, int64(lastValid))
+			kind, day, sig, int64(lastValid))
 	})
 	if err != nil {
 		if !signed {
-			_, _ = db.Exec(context.WithoutCancel(ctx), `update day_records set memo_status = 'failed' where kind = $1 and day = $2`, Lists, day)
+			_, _ = db.Exec(context.WithoutCancel(ctx), `update day_records set memo_status = 'failed' where kind = $1 and day = $2`, kind, day)
 		}
 		return "", err
 	}
 	_, err = db.Exec(ctx, `update day_records set memo_status = 'confirmed', memo_signature = $3, memo_slot = $4, memo_block_time = $5
-		where kind = $1 and day = $2`, Lists, day, landed.Signature, int64(landed.Slot), landed.BlockTime)
+		where kind = $1 and day = $2`, kind, day, landed.Signature, int64(landed.Slot), landed.BlockTime)
 	return landed.Signature, err
 }
 
@@ -196,20 +232,20 @@ func Anchor(ctx context.Context, db *pgxpool.Pool, pub *proof.Publisher, day tim
 // failed, and sending with no signature, become unsigned; sent becomes
 // confirmed when it landed, unsigned when its blockhash expired without
 // it, and stays sent while it may still land.
-func Settle(ctx context.Context, db *pgxpool.Pool, rpc proof.RPC, day time.Time) (string, error) {
+func Settle(ctx context.Context, db *pgxpool.Pool, rpc proof.RPC, kind string, day time.Time) (string, error) {
 	var status string
 	var sig *string
 	var lastValid *int64
 	if err := db.QueryRow(ctx, `select memo_status, memo_signature, memo_last_valid from day_records where kind = $1 and day = $2`,
-		Lists, day).Scan(&status, &sig, &lastValid); err != nil {
-		return "", fmt.Errorf("record of %s: %w", day.Format("2006-01-02"), err)
+		kind, day).Scan(&status, &sig, &lastValid); err != nil {
+		return "", fmt.Errorf("%s record of %s: %w", kind, day.Format("2006-01-02"), err)
 	}
 	if status == "unsigned" || status == "confirmed" {
 		return status, nil
 	}
 	reset := func() (string, error) {
 		_, err := db.Exec(ctx, `update day_records set memo_status = 'unsigned', memo_signature = null, memo_last_valid = null
-			where kind = $1 and day = $2 and memo_status = $3`, Lists, day, status)
+			where kind = $1 and day = $2 and memo_status = $3`, kind, day, status)
 		return "unsigned", err
 	}
 	if sig == nil || *sig == "" {
@@ -226,7 +262,7 @@ func Settle(ctx context.Context, db *pgxpool.Pool, rpc proof.RPC, day time.Time)
 	switch out {
 	case proof.OnChain:
 		_, err := db.Exec(ctx, `update day_records set memo_status = 'confirmed', memo_slot = $3, memo_block_time = $4 where kind = $1 and day = $2`,
-			Lists, day, int64(l.Slot), l.BlockTime)
+			kind, day, int64(l.Slot), l.BlockTime)
 		return "confirmed", err
 	case proof.Dropped, proof.FailedOnChain:
 		return reset()

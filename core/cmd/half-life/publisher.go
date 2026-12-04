@@ -17,6 +17,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
 	"github.com/mide-clp/half-life/core/internal/daybook"
+	"github.com/mide-clp/half-life/core/internal/detector"
 	"github.com/mide-clp/half-life/core/internal/editions"
 	"github.com/mide-clp/half-life/core/internal/keys"
 	"github.com/mide-clp/half-life/core/internal/proof"
@@ -195,12 +196,12 @@ func (c *core) settleMemos(ctx context.Context) {
 		log.Printf("memo of edition %d: %s", id, st)
 	}
 	for _, d := range days {
-		st, err := daybook.Settle(ctx, c.db, pub.rpc, d.Day)
+		st, err := daybook.Settle(ctx, c.db, pub.rpc, d.Kind, d.Day)
 		if err != nil {
-			log.Printf("memo of the record of %s: %v", d.Day.Format("2006-01-02"), err)
+			log.Printf("memo of the %s record of %s: %v", d.Kind, d.Day.Format("2006-01-02"), err)
 			continue
 		}
-		log.Printf("memo of the record of %s: %s", d.Day.Format("2006-01-02"), st)
+		log.Printf("memo of the %s record of %s: %s", d.Kind, d.Day.Format("2006-01-02"), st)
 	}
 }
 
@@ -231,9 +232,9 @@ func (p *publisher) affordable(ctx context.Context) (int, uint64, error) {
 // oldest first, once. The first failure ends the pass: the rest wait for
 // the next day's pass, so nothing is retried in a loop.
 func (c *core) anchorDays(ctx context.Context, now time.Time) error {
-	made, err := daybook.Make(ctx, c.db, c.cfg.RecordsDir, now)
+	made, err := daybook.Make(ctx, c.db, c.cfg.RecordsDir, now, daybook.ListsKind, detector.RecordKind)
 	for _, d := range made {
-		log.Printf("daily record: lists of %s written", d.Format("2006-01-02"))
+		log.Printf("daily record: %s of %s written, SHA-256 %s", d.Kind, d.Day.Format("2006-01-02"), d.SHA256)
 	}
 	if err != nil || !c.cfg.AutoAnchor {
 		return err
@@ -263,15 +264,15 @@ func (c *core) anchorDays(ctx context.Context, now time.Time) error {
 			log.Printf("daily record: the balance pays for %d memos; %d days wait for the next pass", n, len(days)-n)
 			break
 		}
-		sig, err := daybook.Anchor(ctx, c.db, pub.pub, d.Day)
+		sig, err := daybook.Anchor(ctx, c.db, pub.pub, d.Kind, d.Day)
 		if errors.Is(err, daybook.ErrInFlight) {
-			log.Printf("daily record %s: memo still in flight; checked again next pass", d.Day.Format("2006-01-02"))
+			log.Printf("daily record %s %s: memo still in flight; checked again next pass", d.Kind, d.Day.Format("2006-01-02"))
 			continue
 		}
 		if err != nil {
-			return fmt.Errorf("daily record %s: %w", d.Day.Format("2006-01-02"), err)
+			return fmt.Errorf("daily record %s %s: %w", d.Kind, d.Day.Format("2006-01-02"), err)
 		}
-		log.Printf("daily record %s on Solana: %s", d.Day.Format("2006-01-02"), explorerTx(sig, pub.cluster))
+		log.Printf("daily record %s %s on Solana: %s", d.Kind, d.Day.Format("2006-01-02"), explorerTx(sig, pub.cluster))
 	}
 	return nil
 }
