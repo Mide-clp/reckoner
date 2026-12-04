@@ -6,39 +6,71 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
-// listsLoop snapshots CoinGecko's own lists.
+// listsLoop records CoinGecko's own lists (PLAN-v3, A1).
 const listsLoop = "lists"
 
 // List is one of CoinGecko's lists, as one request.
 type List struct {
-	Name  string
-	Path  string
-	Query url.Values
+	Name   string
+	Path   string
+	Query  url.Values
+	Kind   string // pool or coin
+	Hourly bool   // read on the first run of each hour only
+	Page   int    // rank offset: (Page-1) * 20
 }
 
-// Lists are the lists saved on every run: what CoinGecko showed as trending
-// or new at that moment. None can be read for a past time.
+// Lists are read every 15 minutes (top gainers and losers hourly): what
+// CoinGecko showed as trending or new at that moment. None can be read for
+// a past time, so each answer is kept whole as well as by member.
 var Lists = []List{
-	{"trending_pools", "/onchain/networks/solana/trending_pools", url.Values{"include": {"base_token"}, "duration": {"5m"}}},
-	{"trending_pools", "/onchain/networks/solana/trending_pools", url.Values{"include": {"base_token"}, "duration": {"1h"}}},
-	{"trending_pools", "/onchain/networks/solana/trending_pools", url.Values{"include": {"base_token"}, "duration": {"6h"}}},
-	{"trending_pools", "/onchain/networks/solana/trending_pools", url.Values{"include": {"base_token"}, "duration": {"24h"}}},
-	{"new_pools", "/onchain/networks/solana/new_pools", url.Values{"include": {"base_token"}}},
-	{"trending_search_pools", "/onchain/pools/trending_search", url.Values{"include": {"base_token"}}},
-	{"search_trending", "/search/trending", nil},
-	{"top_gainers_losers", "/coins/top_gainers_losers", url.Values{"vs_currency": {"usd"}}},
+	{Name: "trending_pools", Path: "/onchain/networks/solana/trending_pools", Query: url.Values{"include": {"base_token"}, "page": {"1"}}, Kind: "pool", Page: 1},
+	{Name: "trending_pools", Path: "/onchain/networks/solana/trending_pools", Query: url.Values{"include": {"base_token"}, "page": {"2"}}, Kind: "pool", Page: 2},
+	{Name: "trending_pools", Path: "/onchain/networks/solana/trending_pools", Query: url.Values{"include": {"base_token"}, "page": {"3"}}, Kind: "pool", Page: 3},
+	{Name: "trending_search_pools", Path: "/onchain/pools/trending_search", Query: url.Values{"include": {"base_token"}}, Kind: "pool", Page: 1},
+	{Name: "new_pools", Path: "/onchain/networks/solana/new_pools", Query: url.Values{"include": {"base_token"}}, Kind: "pool", Page: 1},
+	{Name: "search_trending", Path: "/search/trending", Kind: "coin", Page: 1},
+	{Name: "top_gainers_losers", Path: "/coins/top_gainers_losers", Query: url.Values{"vs_currency": {"usd"}}, Kind: "coin", Hourly: true, Page: 1},
 }
 
-// SnapshotLists reads every list once and saves each answer whole, with
-// when it was read. A list that fails is saved as its status, so a gap is
-// on the record; the run goes on to the next list.
+// Horizons are the follow-up readings after a first appearance (A2).
+var Horizons = []struct {
+	Key string
+	Dur time.Duration
+}{{"1h", time.Hour}, {"6h", 6 * time.Hour}, {"24h", 24 * time.Hour}}
+
+// Member is one entry of a list as read.
+type Member struct {
+	Side       string
+	Rank       int
+	Kind       string
+	ID         string // pool address or coin id
+	BaseMint   string
+	Name       string
+	Symbol     string
+	PriceUSD   *float64
+	ReserveUSD *float64
+	Volume24h  *float64
+}
+
+// SnapshotLists reads every list due this run and saves each answer whole,
+// its members with rank, and each member's first appearance of the UTC day
+// with its follow-up readings. A list that fails is saved as its status, so
+// a gap is on the record; the run goes on to the next list.
 func (d *Deps) SnapshotLists(ctx context.Context) error {
 	c := d.CG.For(listsLoop)
 	var errs []string
+	first := d.now().Minute() < 15
 	for _, l := range Lists {
+		if l.Hourly && !first {
+			continue
+		}
 		r, err := c.Raw(ctx, l.Path, l.Query)
 		if err != nil && stopping(err) {
 			return err
@@ -53,17 +85,19 @@ func (d *Deps) SnapshotLists(ctx context.Context) error {
 			}
 		}
 		if err != nil {
-			errs = append(errs, fmt.Sprintf("%s %s: %v", l.Name, l.Query.Get("duration"), err))
+			errs = append(errs, fmt.Sprintf("%s %s: %v", l.Name, l.Query.Encode(), err))
 			body = nil
+		}
+		var members []Member
+		if body != nil {
+			members = ParseMembers(l, body)
 		}
 		var items *int
 		if body != nil {
-			if n, ok := countItems(body); ok {
-				items = &n
-			}
+			n := len(members)
+			items = &n
 		}
-		if _, err := d.DB.Exec(ctx, `insert into list_snapshots (list, params, fetched_at, status, items, body, resp_hash)
-			values ($1, $2, $3, $4, $5, $6, $7)`, l.Name, l.Query.Encode(), at, status, items, nullJSON(body), hashOf(r)); err != nil {
+		if err := d.saveSnapshot(ctx, l, at, status, items, body, hashOf(r), members); err != nil {
 			return err
 		}
 	}
@@ -73,29 +107,155 @@ func (d *Deps) SnapshotLists(ctx context.Context) error {
 	return nil
 }
 
-// countItems is the length of the answer's main list: data, coins (search
-// trending) or top_gainers plus top_losers.
-func countItems(b []byte) (int, bool) {
-	var v struct {
-		Data       json.RawMessage   `json:"data"`
-		Coins      []json.RawMessage `json:"coins"`
-		TopGainers []json.RawMessage `json:"top_gainers"`
-		TopLosers  []json.RawMessage `json:"top_losers"`
+func (d *Deps) saveSnapshot(ctx context.Context, l List, at time.Time, status int, items *int, body []byte, hash *string, members []Member) error {
+	tx, err := d.DB.Begin(ctx)
+	if err != nil {
+		return err
 	}
-	if json.Unmarshal(b, &v) != nil {
-		return 0, false
+	defer tx.Rollback(ctx)
+	var id int64
+	if err := tx.QueryRow(ctx, `insert into list_snapshots (list, params, fetched_at, status, items, body, resp_hash)
+		values ($1, $2, $3, $4, $5, $6, $7) returning id`, l.Name, l.Query.Encode(), at, status, items, nullJSON(body), hash).Scan(&id); err != nil {
+		return err
 	}
-	var data []json.RawMessage
-	if len(v.Data) > 0 && json.Unmarshal(v.Data, &data) == nil {
-		return len(data), true
+	day := at.UTC().Truncate(24 * time.Hour)
+	for _, m := range members {
+		if _, err := tx.Exec(ctx, `insert into list_members (snapshot_id, list, side, rank, fetched_at, kind, member, base_mint, name, symbol, price_usd, reserve_usd, volume_24h)
+			values ($1, $2, $3, $4, $5, $6, $7, nullif($8, ''), nullif($9, ''), nullif($10, ''), $11, $12, $13) on conflict do nothing`,
+			id, l.Name, m.Side, m.Rank, at, m.Kind, m.ID, m.BaseMint, m.Name, m.Symbol, m.PriceUSD, m.ReserveUSD, m.Volume24h); err != nil {
+			return err
+		}
+		var app int64
+		err := tx.QueryRow(ctx, `insert into list_appearances (list, side, day, kind, member, base_mint, first_seen_at, first_rank, price_usd, reserve_usd)
+			values ($1, $2, $3, $4, $5, nullif($6, ''), $7, $8, $9, $10) on conflict (list, side, day, member) do nothing returning id`,
+			l.Name, m.Side, day, m.Kind, m.ID, m.BaseMint, at, m.Rank, m.PriceUSD, m.ReserveUSD).Scan(&app)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue // seen on this list earlier today
+		}
+		if err != nil {
+			return err
+		}
+		for _, h := range Horizons {
+			if _, err := tx.Exec(ctx, `insert into followups (appearance_id, horizon, due_at) values ($1, $2, $3) on conflict do nothing`,
+				app, h.Key, at.Add(h.Dur)); err != nil {
+				return err
+			}
+		}
 	}
-	if v.Coins != nil {
-		return len(v.Coins), true
+	return tx.Commit(ctx)
+}
+
+// ParseMembers reads a list's members in the order shown. Pool lists rank
+// from (Page-1)*20+1; top gainers and losers rank each side from 1.
+func ParseMembers(l List, body []byte) []Member {
+	var out []Member
+	off := (max(l.Page, 1) - 1) * 20
+	switch l.Kind {
+	case "pool":
+		var v struct {
+			Data []struct {
+				Attributes struct {
+					Address string                     `json:"address"`
+					Name    string                     `json:"name"`
+					Price   json.RawMessage            `json:"base_token_price_usd"`
+					Reserve json.RawMessage            `json:"reserve_in_usd"`
+					Volume  map[string]json.RawMessage `json:"volume_usd"`
+				} `json:"attributes"`
+				Relationships struct {
+					Base struct {
+						Data struct {
+							ID string `json:"id"`
+						} `json:"data"`
+					} `json:"base_token"`
+				} `json:"relationships"`
+			} `json:"data"`
+			Included []struct {
+				ID         string `json:"id"`
+				Attributes struct {
+					Name   string `json:"name"`
+					Symbol string `json:"symbol"`
+				} `json:"attributes"`
+			} `json:"included"`
+		}
+		if json.Unmarshal(body, &v) != nil {
+			return nil
+		}
+		tok := map[string][2]string{}
+		for _, t := range v.Included {
+			tok[t.ID] = [2]string{t.Attributes.Name, t.Attributes.Symbol}
+		}
+		for i, p := range v.Data {
+			a := p.Attributes
+			if a.Address == "" {
+				continue
+			}
+			bid := p.Relationships.Base.Data.ID
+			m := Member{Rank: off + i + 1, Kind: "pool", ID: a.Address, BaseMint: strings.TrimPrefix(bid, "solana_"), Name: a.Name,
+				PriceUSD: numOf(a.Price), ReserveUSD: numOf(a.Reserve), Volume24h: numOf(a.Volume["h24"])}
+			if t, ok := tok[bid]; ok {
+				m.Symbol = t[1]
+			}
+			out = append(out, m)
+		}
+	case "coin":
+		var v struct {
+			Coins []struct {
+				Item struct {
+					ID     string `json:"id"`
+					Name   string `json:"name"`
+					Symbol string `json:"symbol"`
+					Data   struct {
+						Price json.RawMessage `json:"price"`
+					} `json:"data"`
+				} `json:"item"`
+			} `json:"coins"`
+			Gainers []coinMove `json:"top_gainers"`
+			Losers  []coinMove `json:"top_losers"`
+		}
+		if json.Unmarshal(body, &v) != nil {
+			return nil
+		}
+		for i, c := range v.Coins {
+			if c.Item.ID == "" {
+				continue
+			}
+			out = append(out, Member{Rank: off + i + 1, Kind: "coin", ID: c.Item.ID, Name: c.Item.Name, Symbol: c.Item.Symbol, PriceUSD: numOf(c.Item.Data.Price)})
+		}
+		for _, side := range []struct {
+			name string
+			xs   []coinMove
+		}{{"gainers", v.Gainers}, {"losers", v.Losers}} {
+			for i, c := range side.xs {
+				if c.ID == "" {
+					continue
+				}
+				out = append(out, Member{Side: side.name, Rank: i + 1, Kind: "coin", ID: c.ID, Name: c.Name, Symbol: c.Symbol,
+					PriceUSD: numOf(c.USD), Volume24h: numOf(c.Vol)})
+			}
+		}
 	}
-	if v.TopGainers != nil || v.TopLosers != nil {
-		return len(v.TopGainers) + len(v.TopLosers), true
+	return out
+}
+
+type coinMove struct {
+	ID     string          `json:"id"`
+	Name   string          `json:"name"`
+	Symbol string          `json:"symbol"`
+	USD    json.RawMessage `json:"usd"`
+	Vol    json.RawMessage `json:"usd_24h_vol"`
+}
+
+// numOf reads a number sent as a number or as a decimal string.
+func numOf(b json.RawMessage) *float64 {
+	s := strings.Trim(strings.TrimSpace(string(b)), `"`)
+	if s == "" || s == "null" {
+		return nil
 	}
-	return 0, false
+	v, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return nil
+	}
+	return &v
 }
 
 func nullJSON(b []byte) any {

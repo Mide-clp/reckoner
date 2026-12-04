@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,24 +12,37 @@ import (
 	"github.com/mide-clp/half-life/core/internal/testdb"
 )
 
-// Every list is saved whole with the time it was read; a list that fails is
-// saved as its status, and the others are still read.
-func TestSnapshotLists(t *testing.T) {
+const pagePools = `{"data":[
+ {"attributes":{"address":"PoolA","name":"A / SOL","base_token_price_usd":"0.5","reserve_in_usd":"12000.5","volume_usd":{"h24":"900"}},"relationships":{"base_token":{"data":{"id":"solana_MintA"}}}},
+ {"attributes":{"address":"PoolB","name":"B / SOL","base_token_price_usd":"2","reserve_in_usd":"800","volume_usd":{"h24":"10"}},"relationships":{"base_token":{"data":{"id":"solana_MintB"}}}}],
+ "included":[{"id":"solana_MintA","attributes":{"name":"A","symbol":"AAA"}}]}`
+
+// Every list is saved whole and by member with rank; a member's first
+// appearance of the day gets readings at 1, 6 and 24 hours; a list that
+// fails is saved as its status, and the others are still read; top gainers
+// and losers are read on the hour only.
+func TestSnapshotListsAndFollowUps(t *testing.T) {
 	db := testdb.Open(t)
+	multi := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/api/v3/onchain/pools/trending_search":
+		switch {
+		case r.URL.Path == "/api/v3/onchain/pools/trending_search":
 			http.Error(w, `{"error":"no"}`, http.StatusNotFound)
-		case "/api/v3/search/trending":
-			_, _ = w.Write([]byte(`{"coins":[{"item":{}},{"item":{}}],"nfts":[]}`))
-		case "/api/v3/coins/top_gainers_losers":
-			_, _ = w.Write([]byte(`{"top_gainers":[{},{},{}],"top_losers":[{}]}`))
+		case r.URL.Path == "/api/v3/search/trending":
+			_, _ = w.Write([]byte(`{"coins":[{"item":{"id":"bonk","name":"Bonk","symbol":"BONK","data":{"price":0.00002}}},{"item":{"id":"wif","name":"wif","symbol":"WIF","data":{"price":"1.5"}}}]}`))
+		case r.URL.Path == "/api/v3/coins/top_gainers_losers":
+			_, _ = w.Write([]byte(`{"top_gainers":[{"id":"up1","usd":1},{"id":"up2","usd":2}],"top_losers":[{"id":"down1","usd":3}]}`))
+		case strings.HasPrefix(r.URL.Path, "/api/v3/onchain/networks/solana/pools/multi/"):
+			multi++
+			_, _ = w.Write([]byte(`{"data":[{"id":"solana_PoolA","attributes":{"address":"PoolA","base_token_price_usd":"0.25","reserve_in_usd":"6000","transactions":{"h24":{"buys":3,"sells":4}}},"relationships":{"base_token":{"data":{"id":"solana_MintA"}}}}]}`))
+		case r.URL.Path == "/api/v3/simple/price":
+			_, _ = w.Write([]byte(`{"bonk":{"usd":0.00003,"usd_market_cap":5,"usd_24h_vol":6}}`))
 		default:
-			_, _ = w.Write([]byte(`{"data":[{"id":"a"},{"id":"b"}]}`))
+			_, _ = w.Write([]byte(pagePools))
 		}
 	}))
 	t.Cleanup(srv.Close)
-	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	now := time.Date(2026, 12, 4, 12, 5, 0, 0, time.UTC)
 	d := &Deps{DB: db, CG: cg.NewTest(srv.URL), Now: func() time.Time { return now }}
 	d.Wire()
 	ctx := context.Background()
@@ -39,21 +53,69 @@ func TestSnapshotLists(t *testing.T) {
 		t.Error("a failed list should be reported")
 	}
 	if n := count(t, d, `select count(*) from list_snapshots`); n != len(Lists) {
-		t.Fatalf("%d snapshots, want %d", n, len(Lists))
-	}
-	if n := count(t, d, `select count(*) from list_snapshots where list = 'trending_pools' and items = 2 and body is not null and fetched_at = $1`, now); n != 4 {
-		t.Errorf("trending pools snapshots: %d, want 4 (one per duration)", n)
+		t.Fatalf("%d snapshots on the hour, want %d", n, len(Lists))
 	}
 	if n := count(t, d, `select count(*) from list_snapshots where list = 'trending_search_pools' and status = 404 and body is null`); n != 1 {
 		t.Errorf("a failed list is saved as its status: %d", n)
 	}
-	if n := count(t, d, `select items from list_snapshots where list = 'search_trending'`); n != 2 {
-		t.Errorf("search trending items: %d", n)
+	// trending pools: 3 pages ranked 1-2, 21-22, 41-42
+	if n := count(t, d, `select count(*) from list_members where list = 'trending_pools' and rank in (1, 2, 21, 22, 41, 42)`); n != 6 {
+		t.Errorf("trending ranks: %d", n)
 	}
-	if n := count(t, d, `select items from list_snapshots where list = 'top_gainers_losers'`); n != 4 {
-		t.Errorf("gainers and losers items: %d", n)
+	if n := count(t, d, `select count(*) from list_members where member = 'PoolA' and base_mint = 'MintA' and symbol = 'AAA' and reserve_usd = 12000.5`); n < 1 {
+		t.Error("pool member fields")
 	}
-	if n := count(t, d, `select count(distinct params) from list_snapshots where list = 'trending_pools'`); n != 4 {
-		t.Errorf("trending durations kept apart: %d", n)
+	if n := count(t, d, `select count(*) from list_members where list = 'top_gainers_losers' and ((side = 'gainers' and rank in (1, 2)) or (side = 'losers' and rank = 1))`); n != 3 {
+		t.Errorf("gainers and losers: %d", n)
+	}
+	// first appearance once per list and day, whatever the page
+	if n := count(t, d, `select count(*) from list_appearances where list = 'trending_pools'`); n != 2 {
+		t.Errorf("trending appearances: %d, want 2", n)
+	}
+	if n := count(t, d, `select count(*) from followups`); n != 3*count(t, d, `select count(*) from list_appearances`) {
+		t.Errorf("each appearance gets three readings: %d", n)
+	}
+
+	// a quarter later: no gainers call, no new appearances
+	now = now.Add(15 * time.Minute)
+	_ = d.SnapshotLists(ctx)
+	if n := count(t, d, `select count(*) from list_snapshots where list = 'top_gainers_losers'`); n != 1 {
+		t.Errorf("gainers read off the hour: %d", n)
+	}
+	if n := count(t, d, `select count(*) from list_appearances where list = 'trending_pools'`); n != 2 {
+		t.Errorf("appearances counted twice: %d", n)
+	}
+
+	// an hour after the first: the 1-hour readings are taken, pools in one call
+	now = time.Date(2026, 12, 4, 13, 7, 0, 0, time.UTC)
+	if err := d.FollowUps(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if multi != 1 {
+		t.Errorf("%d pools/multi calls, want 1", multi)
+	}
+	if n := count(t, d, `select count(*) from followups f join list_appearances a on a.id = f.appearance_id
+		where a.member = 'PoolA' and f.horizon = '1h' and f.status = 'ok' and f.reserve_usd = 6000 and f.swaps_24h = 7`); n < 1 {
+		t.Error("PoolA 1-hour reading")
+	}
+	if n := count(t, d, `select count(*) from followups f join list_appearances a on a.id = f.appearance_id
+		where a.member = 'PoolB' and f.horizon = '1h' and f.status = 'missing'`); n < 1 {
+		t.Error("a pool not returned is missing")
+	}
+	if n := count(t, d, `select count(*) from followups f join list_appearances a on a.id = f.appearance_id
+		where a.member = 'bonk' and f.horizon = '1h' and f.status = 'ok' and f.market_cap = 5`); n != 1 {
+		t.Error("bonk 1-hour reading")
+	}
+	if n := count(t, d, `select count(*) from followups where horizon <> '1h' and status <> 'due'`); n != 0 {
+		t.Errorf("later horizons taken early: %d", n)
+	}
+	// two days on, the rest are long overdue: given up, no calls
+	multi = 0
+	now = now.Add(48 * time.Hour)
+	if err := d.FollowUps(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if multi != 0 || count(t, d, `select count(*) from followups where status = 'due'`) != 0 {
+		t.Errorf("overdue readings: %d calls, %d still due", multi, count(t, d, `select count(*) from followups where status = 'due'`))
 	}
 }

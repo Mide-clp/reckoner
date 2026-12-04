@@ -82,7 +82,8 @@ func (c *core) startLive(ctx context.Context) error {
 	})
 	c.every(ctx, "reader", 2*time.Minute, d.Read)
 	c.every(ctx, "lists", 15*time.Minute, d.SnapshotLists)
-	c.every(ctx, "buyers", 10*time.Minute, d.Buys)
+	c.every(ctx, "followups", 5*time.Minute, d.FollowUps)
+	// early buys are parked (PLAN-v3): d.Buys is not run
 	c.every(ctx, "deaths", 30*time.Minute, d.Events)
 	c.every(ctx, "usage", 15*time.Minute, func(ctx context.Context) error { return c.live.usage.Read(ctx, d) })
 	c.every(ctx, "tables", 30*time.Minute, c.publishNow)
