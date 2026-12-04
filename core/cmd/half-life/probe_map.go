@@ -699,3 +699,38 @@ func runProbeMap2(ctx context.Context, cfg Config) error {
 	say("\ncalls: %d", calls)
 	return nil
 }
+
+// runProbeLists prints the saved list snapshots of the last day by list,
+// parameters and status. It makes no CoinGecko call.
+func runProbeLists(ctx context.Context, cfg Config) error {
+	db, err := store.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	rows, err := db.Query(ctx, `select list, params, status, count(*), min(items), max(items), max(fetched_at), coalesce(sum(octet_length(body::text)), 0)
+		from list_snapshots where fetched_at > now() - interval '1 day' group by 1, 2, 3 order by 1, 2, 3`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var l, p string
+		var st, n int
+		var lo, hi *int
+		var last time.Time
+		var size int64
+		if err := rows.Scan(&l, &p, &st, &n, &lo, &hi, &last, &size); err != nil {
+			return err
+		}
+		fmt.Printf("%-22s %-32s status %d: %d snapshots, items %v to %v, last %s, %d KB\n", l, p, st, n, deref(lo), deref(hi), last.UTC().Format("15:04"), size/1024)
+	}
+	return rows.Err()
+}
+
+func deref(p *int) any {
+	if p == nil {
+		return "-"
+	}
+	return *p
+}

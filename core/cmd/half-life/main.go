@@ -49,6 +49,8 @@ func main() {
 	case "probe":
 		if len(args) > 0 && args[0] == "old" {
 			err = runProbeOld(ctx, cfg)
+		} else if len(args) > 0 && args[0] == "lists" {
+			err = runProbeLists(ctx, cfg)
 		} else if len(args) > 0 && args[0] == "map2" {
 			err = runProbeMap2(ctx, cfg)
 		} else if len(args) > 0 && args[0] == "map" {
