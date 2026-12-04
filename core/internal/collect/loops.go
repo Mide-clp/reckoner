@@ -29,6 +29,7 @@ var Loops = []Loop{
 	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "F23 Market mood"},
 	{"buyers", "Early buys", "Every 10 minutes", 1000, "F27 Who buys the survivors"},
 	{"deaths", "Liquidity events", "Every 30 minutes", 1000, "F18 Cause of death"},
+	{"lists", "CoinGecko's trending and new lists", "Every 15 minutes", 1000, "Trending lists record (8 calls a run)"},
 	{"sol.price", "SOL price", "Daily, 00:15 UTC", 2, "F6 Life tables"},
 	{"tables", "Life tables", "Every 30 minutes", 0, "F6 Life tables"},
 	{"edition", "Edition press", "Mondays, 00:30 UTC", 0, "F12 Editions"},

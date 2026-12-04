@@ -81,6 +81,7 @@ func (c *core) startLive(ctx context.Context) error {
 		return d.Revisits(ctx)
 	})
 	c.every(ctx, "reader", 2*time.Minute, d.Read)
+	c.every(ctx, "lists", 15*time.Minute, d.SnapshotLists)
 	c.every(ctx, "buyers", 10*time.Minute, d.Buys)
 	c.every(ctx, "deaths", 30*time.Minute, d.Events)
 	c.every(ctx, "usage", 15*time.Minute, func(ctx context.Context) error { return c.live.usage.Read(ctx, d) })
