@@ -47,7 +47,7 @@ export const launchpads = {
   promise: 'Launchpads',
   verdict: (name: string, o: string | null, v: string) => `${name} tokens last longest this week: ${o ? `${o} still trades a week later.` : `${v} still trade a week later.`}`,
   verdictNone: 'Too few tokens are a week old yet to say which launchpad keeps its tokens longest.',
-  def: (p: string) => `A <b>launchpad</b> is the site a token is made on. Each row is one launchpad's tokens born ${p}, on one scale. Click a heading to sort; click a row to open it.`,
+  def: (p: string) => `A <b>launchpad</b> is the site a token is made on. Each row is one launchpad's tokens born ${p}, on one scale. Sort the list, or open a row to see that launchpad.`,
   listH: (p: string) => `Every launchpad, tokens born ${p}`,
   listMeta: 'still trading means $5,000 or more to trade against',
   back: 'Back to This week',
