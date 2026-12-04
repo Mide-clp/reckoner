@@ -60,7 +60,7 @@ export const edition = {
   briefFoot: (t: string) => `These numbers were fixed on ${t} and will not change.`,
   citeH: 'Quote this edition, or verify it yourself',
   cite: (id: number, label: string, frozen: string, sha: string, sig: string | null) =>
-    `${APP}, edition No. ${id}, ${label.replace(/^Week/, 'the week')}. Frozen ${frozen}. Fingerprint (SHA-256) ${sha}.` + (sig ? ` Memo on Solana: ${sig}.` : ' Not sealed on Solana.') + ' Data by CoinGecko API.',
+    `${APP}, edition No. ${id}, ${label.replace(/^Week/, 'the week')}. Numbers fixed on ${frozen}. Fingerprint (SHA-256) ${sha}.` + (sig ? ` Memo on Solana: ${sig}.` : ' Not sealed on Solana.') + ' Data by CoinGecko API.',
   copy: 'Copy this text',
   hold: 'Verify a file from your computer',
   holdOk: 'Verified.',
