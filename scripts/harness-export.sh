@@ -6,13 +6,17 @@
 # It runs from an empty folder, so compose loads none of the harness's files;
 # it never opens the harness's secrets/ or backups/.
 #
-# Exported: crypto themes only (no stock themes), CoinGecko-sourced list scores.
+# Exported: crypto themes only (no stock themes), and the graded lists' daily
+# scores per source (totals per list, never per-token rows). The DexScreener,
+# Jupiter and pump.fun lists may be shown as totals per list with each source
+# named (operator, DECISIONS-2026-12-04b); no per-token vendor data is exported.
 # Never exported: tg:* sources, meme_signals rows, wallets, the desk's book,
 # anything about the operator's trades. AI-written theme drafts are left out.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT="$ROOT/data/import/harness-2026-12-04"
-mkdir -p "$OUT/private"
+mkdir -p "$OUT"
+rm -rf "$OUT/private"
 EMPTY=$(mktemp -d)
 trap 'rmdir "$EMPTY"' EXIT
 
@@ -34,8 +38,7 @@ x theme_signals "select g.* from theme_signals g join themes t on t.id = g.theme
 x theme_event "select e.* from theme_event e join themes t on t.id = e.theme_id where t.market = 'crypto'"
 x theme_conditions "select p.id, p.thesis_id, p.kind, p.claim, p.spec, p.state, p.last_value, p.first_trip_at, p.last_checked_at, th.subject_id from thesis_predicate p join thesis th on th.id = p.thesis_id join themes t on t.subject_id = th.subject_id where t.market = 'crypto'"
 x source_scores "select * from meme.meme_source_scores where source_id like 'feed:gt_%' and basis = 'standard'"
-# vendor rows we may not republish: kept apart until the operator decides (PLAN-v3, the DexScreener question)
-x private/source_scores_other "select * from meme.meme_source_scores where (source_id like 'feed:ds_%' or source_id like 'feed:jup_%' or source_id = 'feed:pumpportal') and basis = 'standard'"
+x source_scores_vendor "select * from meme.meme_source_scores where (source_id like 'feed:ds_%' or source_id like 'feed:jup_%' or source_id = 'feed:pumpportal') and basis = 'standard'"
 
-(cd "$OUT" && shasum -a 256 *.csv private/*.csv > SHA256SUMS)
+(cd "$OUT" && shasum -a 256 *.csv > SHA256SUMS)
 echo "written to $OUT"

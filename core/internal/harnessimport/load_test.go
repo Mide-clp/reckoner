@@ -48,6 +48,20 @@ func TestLoad(t *testing.T) {
 	if err != nil || rs[1].Skipped || rs[1].Rows != 1 {
 		t.Fatalf("changed file: %+v %v", rs, err)
 	}
+	// a file no longer exported takes its table with it
+	if err := os.Remove(filepath.Join(dir, "private", "source_scores_other.csv")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(ctx, db, dir); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := db.QueryRow(ctx, `select count(*) from imports where file like 'private/%'`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("stale import kept: %d %v", n, err)
+	}
+	if err := db.QueryRow(ctx, `select count(*) from information_schema.tables where table_schema = 'harness_import' and table_name = 'source_scores_other'`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("stale table kept: %d %v", n, err)
+	}
 	write("bad-name.csv", "a\n1\n")
 	if _, err := Load(ctx, db, dir); err == nil {
 		t.Error("a file name that is not a table name should be refused")

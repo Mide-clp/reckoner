@@ -52,6 +52,35 @@ func Load(ctx context.Context, db *pgxpool.Pool, dir string) ([]Result, error) {
 		return nil, fmt.Errorf("no CSV files in %s", dir)
 	}
 	sort.Strings(files)
+	// a file no longer in the export takes its table with it
+	present := map[string]bool{}
+	for _, f := range files {
+		rel, _ := filepath.Rel(dir, f)
+		present[rel] = true
+	}
+	old, err := db.Query(ctx, `select file, tbl from imports`)
+	if err != nil {
+		return nil, err
+	}
+	var gone [][2]string
+	for old.Next() {
+		var f, tbl string
+		if old.Scan(&f, &tbl) == nil && !present[f] {
+			gone = append(gone, [2]string{f, tbl})
+		}
+	}
+	old.Close()
+	for _, g := range gone {
+		if !strings.HasPrefix(g[1], "harness_import.") || !ident.MatchString(strings.TrimPrefix(g[1], "harness_import.")) {
+			continue
+		}
+		if _, err := db.Exec(ctx, `drop table if exists `+g[1]); err != nil {
+			return nil, err
+		}
+		if _, err := db.Exec(ctx, `delete from imports where file = $1`, g[0]); err != nil {
+			return nil, err
+		}
+	}
 	var out []Result
 	for _, f := range files {
 		r, err := loadFile(ctx, db, dir, f)
