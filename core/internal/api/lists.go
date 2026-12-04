@@ -45,7 +45,7 @@ func (s *Server) listsCardHandler(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	out := map[string]any{"from": nil, "to": now, "min_tokens": reportcard.MinTokens, "resamples": reportcard.Resamples,
 		"gone_rule": "pool money under $1,000, or down 90% from first appearance, at any reading within 24 hours",
-		"rows": []any{}}
+		"rows":      []any{}}
 	if from != nil {
 		in, err := reportcard.Load(ctx, s.DB, *from, now)
 		if err != nil {
