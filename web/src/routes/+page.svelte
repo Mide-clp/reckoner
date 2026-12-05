@@ -110,11 +110,11 @@
     {#if !v.any24}
       <div class="empty1"><b>{card.from ? W.fillsH(card.from) : ''}</b><p>{W.fills}</p></div>
     {:else}
-      <div class="bh"><h2 id="rc-h">{W.tableH}</h2><span class="meta">{v.span} · {W.worstFirst}</span></div>
+      <div class="bh"><h2 id="rc-h">{W.tableH}<Help key="rc" label={W.tableH} /></h2><span class="meta">{v.span} · {W.worstFirst}</span></div>
       <div class="scrollx">
         <table class="t rc">
           <thead><tr>
-            <th scope="col">{W.cols.list}</th>
+            <th scope="col">{W.cols.list}<Help key="col-list" label={W.cols.list} tabbable={false} /></th>
             <th scope="col" class="r">{W.cols.n}<Help key="list-n" label={W.cols.n} tabbable={false} /></th>
             <th scope="col" class="r">{W.cols.h1}<Help key="list-change" label={W.cols.h1} tabbable={false} /></th>
             <th scope="col" class="r">{W.cols.h6}<Help key="list-change" label={W.cols.h6} tabbable={false} /></th>
@@ -148,14 +148,14 @@
   <!-- HANDOFF 5 Dec 02:55: the strips show on the first day too; they do not depend on the lists -->
   {#if strip}
     <section class="strip" aria-labelledby="lp-h">
-      <h2 id="lp-h">{W.launchpadsH}</h2>
+      <h2 id="lp-h">{W.launchpadsH}<Help key="home-lp" label={W.launchpadsH} /></h2>
       <p>{strip.line} {strip.best}</p>
       <a class="btn quiet" href="/launchpads">{W.launchpadsLink}</a>
     </section>
   {/if}
   {#if narr}
     <section class="strip" aria-labelledby="na-h">
-      <h2 id="na-h">{NT.strip.h}</h2>
+      <h2 id="na-h">{NT.strip.h}<Help key="home-na" label={NT.strip.h} /></h2>
       <p>{NT.strip.line(narr.k)} <span class="soft">{narr.first ? NT.firstSub : NT.strip.sub(narr.beat, narr.hit)}</span></p>
       <a class="btn quiet" href="/narratives">{NT.strip.link}</a>
     </section>

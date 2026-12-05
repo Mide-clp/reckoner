@@ -117,11 +117,11 @@
     <div class="scrollx">
       <table class="t">
         <thead><tr>
-          <th scope="col">{T.one.signCols.sign}</th>
+          <th scope="col">{T.one.signCols.sign}<Help key="col-sign" label={T.one.signCols.sign} tabbable={false} /></th>
           <th scope="col">{T.one.signCols.atNaming}<Help key="at-naming" label={T.one.signCols.atNaming} tabbable={false} /></th>
           <th scope="col">{T.one.signCols.latest}<Help key="last-read" label={T.one.signCols.latest} tabbable={false} /></th>
-          <th scope="col">{T.one.signCols.hit}</th>
-          <th scope="col">{T.one.signCols.hitOn}</th>
+          <th scope="col">{T.one.signCols.hit}<Help key="col-hit" label={T.one.signCols.hit} tabbable={false} /></th>
+          <th scope="col">{T.one.signCols.hitOn}<Help key="col-hit-on" label={T.one.signCols.hitOn} tabbable={false} /></th>
         </tr></thead>
         <tbody>
           {#each x.warning_signs as s (s.key)}
@@ -146,7 +146,7 @@
     <div class="bh"><h2 id="mm-h">{T.one.coinsH(x.coins.length)}<Help key="narr-coins" label={T.one.coinsH(x.coins.length)} /></h2><span class="meta">{T.one.coinsMeta}</span></div>
     <div class="scrollx">
       <table class="t">
-        <thead><tr><th scope="col">{T.one.coinCols.coin}</th><th scope="col" class="r">{T.one.coinCols.cap}</th><th scope="col" class="r">{T.one.coinCols.price}</th></tr></thead>
+        <thead><tr><th scope="col">{T.one.coinCols.coin}<Help key="col-coin" label={T.one.coinCols.coin} tabbable={false} /></th><th scope="col" class="r">{T.one.coinCols.cap}<Help key="col-cap" label={T.one.coinCols.cap} tabbable={false} /></th><th scope="col" class="r">{T.one.coinCols.price}<Help key="col-price-day" label={T.one.coinCols.price} tabbable={false} /></th></tr></thead>
         <tbody>
           {#each x.coins as m (m.rank)}
             <tr>

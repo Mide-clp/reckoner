@@ -162,12 +162,12 @@
 
   <div class="two">
     <section class="brief" aria-labelledby="brief-h">
-      <h2 id="brief-h">{three ? W.briefPads : W.briefH}</h2>
+      <h2 id="brief-h">{three ? W.briefPads : W.briefH}<Help key="brief" label={three ? W.briefPads : W.briefH} /></h2>
       <ul>{#each v.e.note.slice(0, 6) as t, i (i)}<li>{t}</li>{/each}</ul>
       <p class="bfoot">{W.briefFoot(time(v.e.frozen_at))}</p>
     </section>
     <section aria-labelledby="cite-h">
-      <div class="sec-head"><h2 id="cite-h" class="small">{W.citeH}</h2></div>
+      <div class="sec-head"><h2 id="cite-h" class="small">{W.citeH}<Help key="cite" label={W.citeH} /></h2></div>
       <div class="prose">
         <p class="cite">{v.cite}</p>
         <p class="ui acts-row"><button type="button" class="btn quiet" onclick={copy}>{copied ? W.copied : W.copy}</button><button type="button" class="btn quiet" onclick={() => fileInput?.click()}>{W.hold}</button><input type="file" hidden bind:this={fileInput} onchange={hold} /></p>
@@ -184,9 +184,9 @@
     <div class="scrollx">
       <table class="t">
         <thead><tr>
-          <th scope="col">{W.cols.file}</th>
+          <th scope="col">{W.cols.file}<Help key="col-file" label={W.cols.file} tabbable={false} /></th>
           <th scope="col" class="r">{W.cols.rows}<Help key="rows" label={W.cols.rows} tabbable={false} /></th>
-          <th scope="col" class="r">{W.cols.bytes}</th>
+          <th scope="col" class="r">{W.cols.bytes}<Help key="col-bytes" label={W.cols.bytes} tabbable={false} /></th>
           <th scope="col">{W.cols.fp}<Help key="fingerprint" label={W.cols.fp} tabbable={false} /></th>
           <th scope="col"><span class="vh">{W.download}</span></th>
         </tr></thead>

@@ -50,11 +50,11 @@
 
 {#if data && data.groups.length > 0}
   <section class="sec" aria-labelledby="sg-h">
-    <div class="bh"><h2 id="sg-h">{S.tableH(longDate(data.as_of ?? data.from))}</h2><span class="meta">{S.tableMeta(shown.length, data.total ?? 0)}</span></div>
+    <div class="bh"><h2 id="sg-h">{S.tableH(longDate(data.as_of ?? data.from))}<Help key="tg-list" label={S.tableH(longDate(data.as_of ?? data.from))} /></h2><span class="meta">{S.tableMeta(shown.length, data.total ?? 0)}</span></div>
     <div class="scrollx">
       <table class="t nt">
         <thead><tr>
-          <th scope="col">{cols.group}</th>
+          <th scope="col">{cols.group}<Help key="col-tg" label={cols.group} tabbable={false} /></th>
           <th scope="col">{cols.stage}<Help key="narr-stage" label={cols.stage} tabbable={false} /></th>
           <th scope="col" class="r">{cols.vs}<Help key="tg-vs" label={cols.vs} tabbable={false} /></th>
           <th scope="col" class="r">{cols.vol}<Help key="tg-vol" label={cols.vol} tabbable={false} /></th>

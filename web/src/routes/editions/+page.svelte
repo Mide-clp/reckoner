@@ -80,10 +80,10 @@
     <div class="scrollx">
       <table class="t eds">
         <thead><tr>
-          <th scope="col">{W.cols.no}</th>
+          <th scope="col">{W.cols.no}<Help key="col-ed-no" label={W.cols.no} tabbable={false} /></th>
           <th scope="col">{W.cols.born}<Help key="cohort-edition" label={W.cols.born} tabbable={false} /></th>
-          <th scope="col" class="r">{W.cols.still}</th>
-          <th scope="col">{W.cols.frozen}</th>
+          <th scope="col" class="r">{W.cols.still}<Help key="col-ed-still" label={W.cols.still} tabbable={false} /></th>
+          <th scope="col">{W.cols.frozen}<Help key="col-frozen" label={W.cols.frozen} tabbable={false} /></th>
           <th scope="col">{W.cols.sealed}<Help key="sealed" label={W.cols.sealed} tabbable={false} /></th>
         </tr></thead>
         <tbody>

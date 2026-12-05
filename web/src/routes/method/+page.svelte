@@ -30,7 +30,7 @@
 <div class="three">
   {#each parts as p (p.id)}
     <section id={p.id} aria-labelledby={`m-${p.id}`}>
-      <h2 id={`m-${p.id}`}>{p.h}</h2>
+      <h2 id={`m-${p.id}`}>{p.h}<Help key="m-part" label={p.h} /></h2>
       <p class="g">{p.q}</p>
       <dl>
         {#each p.rows as [dt, dd] (dt)}<div><dt>{dt}</dt><dd>{dd}</dd></div>{/each}
@@ -41,7 +41,7 @@
 </div>
 
 <section class="blk" id="before" aria-labelledby="m-before">
-  <h2 id="m-before">{M.before.h}</h2>
+  <h2 id="m-before">{M.before.h}<Help key="m-before" label={M.before.h} /></h2>
   <p class="lead">{M.before.lead}</p>
   <ul>
     <li><b>{M.before.own[0]}</b> {M.before.own[1]}</li>
@@ -50,7 +50,7 @@
 </section>
 
 <section class="blk" id="sources" aria-labelledby="m-src">
-  <h2 id="m-src">{M.src.h}</h2>
+  <h2 id="m-src">{M.src.h}<Help key="m-sources" label={M.src.h} /></h2>
   <p class="lead">{M.src.lead}</p>
   <div class="src">
     {#each M.src.parts as [name, paths] (name)}<div><b>{name}</b>{#each paths as x (x)}<code>{x}</code>{/each}</div>{/each}
@@ -59,11 +59,11 @@
 
 {#if mt && mt.allowance > 0}
   <section class="blk meter" id="meter" aria-labelledby="m-meter">
-    <h2 id="m-meter">{M.meter.h(longDate(mt.day))}</h2>
+    <h2 id="m-meter">{M.meter.h(longDate(mt.day))}<Help key="m-meter" label={M.meter.h(longDate(mt.day))} /></h2>
     <p class="lead">{M.meter.lead(n(mt.allowance), new Date(mt.at).toISOString().slice(11, 16), n(mt.calls))} {M.meter.reserve(n(mt.reserve))}</p>
     <div class="scrollx">
       <table class="t">
-        <thead><tr><th scope="col">{M.meter.cols.what}</th><th scope="col" class="r">{M.meter.cols.calls}<Help key="meter-calls" label={M.meter.cols.calls} tabbable={false} /></th><th scope="col">{M.meter.cols.share}<Help key="meter-share" label={M.meter.cols.share} tabbable={false} /></th></tr></thead>
+        <thead><tr><th scope="col">{M.meter.cols.what}<Help key="col-m-what" label={M.meter.cols.what} tabbable={false} /></th><th scope="col" class="r">{M.meter.cols.calls}<Help key="meter-calls" label={M.meter.cols.calls} tabbable={false} /></th><th scope="col">{M.meter.cols.share}<Help key="meter-share" label={M.meter.cols.share} tabbable={false} /></th></tr></thead>
         <tbody>
           {#each mt.parts as p (p.key)}
             <tr><td>{M.meter.parts[p.key] ?? p.key}</td><td class="r" data-label={M.meter.cols.calls}>{n(p.calls)}</td><td data-label={M.meter.cols.share}><span class="bar"><i style:width={`${Math.min(100, (p.calls / mt.allowance) * 100).toFixed(1)}%`}></i></span>{share(p.calls, mt.allowance)}</td></tr>

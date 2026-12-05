@@ -3,6 +3,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { lists as W } from '#lib/copy/lists';
+  import Help from '#lib/components/Help.svelte';
   let { h, lead, view = '', note = W.wallet.note }: { h: string; lead: string; view?: string; note?: string } = $props();
   const OK = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   let v = $state('');
@@ -17,7 +18,7 @@
 </script>
 
 <section class="wp" aria-labelledby="wp-h">
-  <h2 id="wp-h">{h}</h2>
+  <h2 id="wp-h">{h}<Help key={view === 'narratives' ? 'wp-narr' : 'wp-lists'} label={h} /></h2>
   <p class="lead">{lead}</p>
   <form class="paste" novalidate onsubmit={submit}>
     <label for="addr">{W.wallet.label}</label>

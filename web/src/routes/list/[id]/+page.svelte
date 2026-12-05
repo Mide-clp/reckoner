@@ -86,10 +86,10 @@
   </section>
 
   <section class="sec" aria-labelledby="days-h">
-    <div class="bh"><h2 id="days-h">{L.one.daysH}</h2></div>
+    <div class="bh"><h2 id="days-h">{L.one.daysH}<Help key="days" label={L.one.daysH} /></h2></div>
     <div class="scrollx">
       <table class="t days">
-        <thead><tr><th scope="col">{L.one.dayCols.day}</th><th scope="col" class="r">{L.one.dayCols.n}<Help key="list-n" label={L.one.dayCols.n} tabbable={false} /></th><th scope="col">{L.one.written}<Help key="list-written" label={L.one.written} tabbable={false} /></th></tr></thead>
+        <thead><tr><th scope="col">{L.one.dayCols.day}<Help key="col-day" label={L.one.dayCols.day} tabbable={false} /></th><th scope="col" class="r">{L.one.dayCols.n}<Help key="list-n" label={L.one.dayCols.n} tabbable={false} /></th><th scope="col">{L.one.written}<Help key="list-written" label={L.one.written} tabbable={false} /></th></tr></thead>
         <tbody>
           {#each data.days as d (d.day)}
             <tr aria-selected={d.day === data.day}>
@@ -104,20 +104,20 @@
   </section>
 
   <section class="sec" aria-labelledby="tok-h">
-    <div class="bh"><h2 id="tok-h">{L.one.tokensH(longDate(data.day))}</h2><span class="meta">{n(data.tokens.length)}</span></div>
+    <div class="bh"><h2 id="tok-h">{L.one.tokensH(longDate(data.day))}<Help key="day-tokens" label={L.one.tokensH(longDate(data.day))} /></h2><span class="meta">{n(data.tokens.length)}</span></div>
     {#if data.tokens.length === 0}
       <p class="def">{L.one.tokensNone}</p>
     {:else}
       <div class="scrollx">
         <table class="t toks">
           <thead><tr>
-            <th scope="col">{L.one.cols.token}</th>
+            <th scope="col">{L.one.cols.token}<Help key="col-token" label={L.one.cols.token} tabbable={false} /></th>
             <th scope="col" class="r">{L.one.cols.h1}<Help key="list-change" label={L.one.cols.h1} tabbable={false} /></th>
             <th scope="col" class="r">{L.one.cols.h6}<Help key="list-change" label={L.one.cols.h6} tabbable={false} /></th>
             <th scope="col" class="r">{L.one.cols.d1}<Help key="list-change" label={L.one.cols.d1} tabbable={false} /></th>
             <th scope="col" class="r">{L.one.cols.moneyThen}<Help key="list-money" label={L.one.cols.moneyThen} tabbable={false} /></th>
             <th scope="col" class="r">{L.one.cols.moneyDay}<Help key="list-gone" label={L.one.cols.moneyDay} tabbable={false} /></th>
-            <th scope="col">{L.one.gecko}</th>
+            <th scope="col">{L.one.gecko}<Help key="col-gecko" label={L.one.gecko} tabbable={false} /></th>
           </tr></thead>
           <tbody>
             {#each shown as t (t.member)}

@@ -78,7 +78,7 @@
   </section>
 
   <section class="sib" aria-labelledby="sib-h">
-    <div class="sec-head"><h2 id="sib-h" class="small">{LW.listH(v.label)}</h2></div>
+    <div class="sec-head"><h2 id="sib-h" class="small">{LW.listH(v.label)}<Help key="padtable-h" label={LW.listH(v.label)} /></h2></div>
     <LaunchpadTable week={v.w} prev={v.p.prev} label={v.label} current={v.t.launchpad} age={v.tableAge} />
   </section>
 {/if}

@@ -80,14 +80,14 @@
     <div class="empty1"><b>{N.noneH}</b><p>{N.follows(nd.all.length)} <a href="/narratives">{N.noneLink}</a>.</p></div>
   {:else}
     <section class="blk" aria-labelledby="nh-h">
-      <div class="bh"><h2 id="nh-h">{N.tableH}</h2><span class="meta">{N.meta(date(nd.w.read_at.slice(0, 10)), nd.w.coins_out)}</span></div>
+      <div class="bh"><h2 id="nh-h">{N.tableH}<Help key="w-narr-h" label={N.tableH} /></h2><span class="meta">{N.meta(date(nd.w.read_at.slice(0, 10)), nd.w.coins_out)}</span></div>
       <div class="scrollx">
         <table class="t">
           <thead><tr>
-            <th scope="col">{N.cols.name}</th>
+            <th scope="col">{N.cols.name}<Help key="col-narr" label={N.cols.name} tabbable={false} /></th>
             <th scope="col">{N.cols.stage}<Help key="narr-stage" label={N.cols.stage} tabbable={false} /></th>
-            <th scope="col">{N.cols.coins}</th>
-            <th scope="col" class="r">{N.cols.worth}</th>
+            <th scope="col">{N.cols.coins}<Help key="col-held" label={N.cols.coins} tabbable={false} /></th>
+            <th scope="col" class="r">{N.cols.worth}<Help key="col-worth" label={N.cols.worth} tabbable={false} /></th>
             <th scope="col" class="r">{N.cols.since}<Help key="narr-since" label={N.cols.since} tabbable={false} /></th>
             <th scope="col">{N.cols.signs}<Help key="narr-signs" label={N.cols.signs} tabbable={false} /></th>
           </tr></thead>
@@ -131,13 +131,13 @@
       <div><b>{d.other_buys}</b><span>{T.fig.others}</span></div>
     </div>
     <section class="blk" aria-labelledby="lb-h">
-      <div class="bh"><h2 id="lb-h">{T.tableH}</h2><span class="meta">{T.tableMeta}</span></div>
+      <div class="bh"><h2 id="lb-h">{T.tableH}<Help key="w-buys" label={T.tableH} /></h2><span class="meta">{T.tableMeta}</span></div>
       <div class="scrollx">
         <table class="t">
           <thead><tr>
-            <th scope="col">{T.cols.token}</th>
-            <th scope="col">{T.cols.bought}</th>
-            <th scope="col" class="r">{T.cols.paid}</th>
+            <th scope="col">{T.cols.token}<Help key="col-w-token" label={T.cols.token} tabbable={false} /></th>
+            <th scope="col">{T.cols.bought}<Help key="col-bought" label={T.cols.bought} tabbable={false} /></th>
+            <th scope="col" class="r">{T.cols.paid}<Help key="col-paid" label={T.cols.paid} tabbable={false} /></th>
             <th scope="col">{T.cols.list}<Help key="w-list" label={T.cols.list} tabbable={false} /></th>
             <th scope="col">{T.cols.appeared}<Help key="w-appeared" label={T.cols.appeared} tabbable={false} /></th>
             <th scope="col" class="r">{T.cols.later}<Help key="list-change" label={T.cols.later} tabbable={false} /></th>

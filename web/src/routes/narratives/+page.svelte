@@ -56,7 +56,7 @@
 {#snippet runsTable()}
   <div class="scrollx">
     <table class="t runs">
-      <thead><tr><th scope="col">{T.runCols.day}</th><th scope="col" class="r">{T.runCols.looked}</th><th scope="col" class="r">{T.runCols.placed}</th><th scope="col" class="r">{T.runCols.named}</th><th scope="col">{T.runCols.note}</th></tr></thead>
+      <thead><tr><th scope="col">{T.runCols.day}<Help key="col-run-day" label={T.runCols.day} tabbable={false} /></th><th scope="col" class="r">{T.runCols.looked}<Help key="col-looked" label={T.runCols.looked} tabbable={false} /></th><th scope="col" class="r">{T.runCols.placed}<Help key="col-placed" label={T.runCols.placed} tabbable={false} /></th><th scope="col" class="r">{T.runCols.named}<Help key="col-named" label={T.runCols.named} tabbable={false} /></th><th scope="col">{T.runCols.note}<Help key="col-note" label={T.runCols.note} tabbable={false} /></th></tr></thead>
       <tbody>
         {#each data?.runs ?? [] as r (r.day)}
           <tr><td>{longDate(r.day)}</td><td class="r" data-label={T.runCols.looked}>{n(r.categories)}</td><td class="r" data-label={T.runCols.placed}>{n(r.placed)}</td><td class="r" data-label={T.runCols.named}>{n(r.named)}</td><td data-label={T.runCols.note}>{T.late(r.note)}</td></tr>
@@ -94,11 +94,11 @@
 
   {#if data.named.length > 0}
     <section class="sec" aria-labelledby="nl-h">
-      <div class="bh"><h2 id="nl-h">{T.tableH(longDate(today))}</h2><span class="meta">{T.tableMeta}</span></div>
+      <div class="bh"><h2 id="nl-h">{T.tableH(longDate(today))}<Help key="narr-list" label={T.tableH(longDate(today))} /></h2><span class="meta">{T.tableMeta}</span></div>
       <div class="scrollx">
         <table class="t nt">
           <thead><tr>
-            <th scope="col">{T.cols.name}</th>
+            <th scope="col">{T.cols.name}<Help key="col-narr" label={T.cols.name} tabbable={false} /></th>
             <th scope="col">{T.cols.stage}<Help key="narr-stage" label={T.cols.stage} tabbable={false} /></th>
             <th scope="col">{T.cols.named}<Help key="narr-named" label={T.cols.named} tabbable={false} /></th>
             <th scope="col" class="r">{T.cols.since}<Help key="narr-since" label={T.cols.since} tabbable={false} /></th>
