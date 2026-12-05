@@ -45,7 +45,7 @@ var screenSkips = []struct {
 	why string
 }{
 	{regexp.MustCompile(`stablecoin|synthetic-dollar`), "stablecoins follow the dollar"},
-	{regexp.MustCompile(`tokeniz|treasur|gold|commodit|credit|money-market`), "tokenized assets follow a price outside crypto"},
+	{regexp.MustCompile(`tokeniz|treasur|gold|commodit|credit|money-market|stocks|securitize`), "tokenized assets follow a price outside crypto"},
 	{regexp.MustCompile(`wrapped|bridged`), "wrapped and bridged coins follow another coin"},
 	{regexp.MustCompile(`portfolio`), "an investor's holdings, not a theme"},
 	{regexp.MustCompile(`^binance-|coinlist|made-in-|alleged-sec|compliant`), "a listing programme or label, not a theme"},
