@@ -16,6 +16,7 @@ export function signText(key: string, op: string, th: number): string {
     case 'breadth_share':
       return up ? `More than ${num(th)}% of its coins are over 10% ahead of Bitcoin over 30 days` : `Fewer than ${num(th)}% of its coins are over 10% ahead of Bitcoin over 30 days`;
     case 'median_vol_ratio':
+      if (th === 1) return up ? 'Trading in its coins rises above its usual amount' : 'Trading in its coins drops below its usual amount';
       return up ? `Trading in its coins rises above ${num(th)} times its usual amount` : `Trading in its coins drops below ${num(th)} times its usual amount`;
     case 'basket_rel_btc_7d':
       return up ? `Its coins beat Bitcoin by more than ${num(th)}% over 7 days` : `Its coins fall more than ${num(Math.abs(th))}% behind Bitcoin over 7 days`;
@@ -46,7 +47,7 @@ export const narratives = {
   fadingSub: (k: number, names: string) => (k === 0 ? 'None is fading yet.' : `${n(k)} ${k === 1 ? 'is' : 'are'} fading: ${names}.`),
   noneHead: `${APP} has not named a narrative yet.`,
   noneSub: 'It names one when a group of coins starts beating Bitcoin together, and it checks once a day.',
-  def: `A narrative is a group of coins on CoinGecko, such as AI agents, that start beating Bitcoin together. When one is named, ${APP} also sets 3 to 5 warning signs. As they are hit, the narrative fades, then ends.`,
+  def: `A narrative is a group of coins on CoinGecko, such as AI agents, that start beating Bitcoin together. When one is named, ${APP} also sets 3 to 5 warning signs. On a day two are hit, the narrative fades or ends.`,
   btc: (down: boolean, p: number, from: number, to: number) =>
     `Bitcoin itself is ${down ? 'down' : 'up'} ${pctSay(p)} over the last 30 days, from $${Math.round(from).toLocaleString('en-US')} to $${Math.round(to).toLocaleString('en-US')}.${down ? ' When Bitcoin falls, beating it can still mean losing money.' : ''}`,
   tableH: (d: string) => `Every narrative, as of ${d}`,
@@ -56,7 +57,7 @@ export const narratives = {
   thisWeek: (v: string) => `${v} this week`,
   of: (k: number, m: number) => `${n(k)} of ${n(m)}`,
   notYet: 'Not yet',
-  legend: { emerging: 'a first sign', building: 'more coins joining', fading: 'half its warning signs hit', ended: 'all hit', notHit: 'not hit', hit: 'hit' },
+  legend: { emerging: 'a first sign', building: 'more coins joining', fading: 'two signs hit, after building', ended: 'two signs hit, after emerging or fading', notHit: 'not hit', hit: 'hit' },
   legendCoins: 'Its coins are the ones in the group on the day it was named, each counted equally. Above 0% means they did better than Bitcoin.',
   runsH: "Each day's check",
   runsMeta: 'newest first',
@@ -113,7 +114,10 @@ export const narratives = {
     namedBy: `Named by ${APP}`,
     chartH: 'Its coins against Bitcoin since it was named',
     chartMeta: (from: string, to: string, k: number) => `${from} to ${to} · the ${n(k)} coins it had that day, counted equally`,
+    chartMetaToday: (k: number) => `Named today · the ${n(k)} coins it had that day, counted equally`,
     chartWait: 'The line starts tomorrow, after the first daily price.',
+    namedToday: 'Named today',
+    firstPrice: 'The first daily price is tomorrow',
     src: 'Prices: Data by CoinGecko API. The line at 0% is Bitcoin: above it, these coins did better.',
     zero: 'Bitcoin',
     signHit: 'a warning sign was hit',
@@ -135,7 +139,7 @@ export const narratives = {
     hit: 'Hit',
     notHit: 'Not hit',
     notRead: 'Not read yet',
-    signsNote: 'When two of its warning signs are hit, a building narrative is fading and an emerging or fading one has ended. A sign that is hit stays hit.',
+    signsNote: 'Each sign is checked every day, and can be hit one day and not the next. On a day two are hit, a building narrative is fading, and an emerging or fading one has ended. An ended narrative stays ended.',
     coinsH: (k: number) => `Its ${n(k)} coins on the day it was named`,
     coinsMeta: 'only these coins count, so coins added later cannot flatter it',
     coinCols: { coin: 'Coin', cap: 'Value on the day it was named', price: 'Price that day' },
@@ -148,12 +152,12 @@ export const narratives = {
     tgVol: "How much the group's pools traded on the latest day, against the day compared with. Only pools read on both days count.",
     tgPools: "How many of the group's busiest Solana pools were read that day, up to 20.",
     tgTop: 'The pool in the group that did best against Bitcoin over the same days.',
-    stage: 'Emerging is a first sign. Building means more coins are joining. Fading means two warning signs were hit while it was building; ended means two were hit after that.',
+    stage: 'Emerging is a first sign. Building means more coins are joining. On a day two warning signs are hit, a building narrative is fading, and an emerging or fading one has ended.',
     named: `The day ${APP} named it. Only the coins it had that day count.`,
     since: 'Its coins from the day it was named, each counted equally. Above 0% means they did better than holding Bitcoin.',
     top: 'The coin in this narrative that rose most in the last 7 days.',
     ahead: 'How many of its coins did better than Bitcoin over the last 7 days. More coins beating Bitcoin means the move is spreading.',
-    signs: 'Signs set on the day it was named that say the move is over. Each is read once a day.',
+    signs: 'Signs set on the day it was named that say the move is over. Each is checked every day, and can be hit one day and not the next.',
     atNaming: 'The value on the day the narrative was named, when the warning sign was set.',
     latest: 'The value at the most recent daily check, and its date.',
     runs: `Once a day ${APP} reads every coin group it watches. A group showing a sign is beating Bitcoin in at least one way. It is named then, unless it already has an open narrative.`,

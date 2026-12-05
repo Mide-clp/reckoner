@@ -41,6 +41,12 @@ export function usd(v: number): string {
   if (v >= 1e6) return '$' + Math.round(v / 1e6) + ' million';
   return '$' + n(v);
 }
+/** a price: two significant figures under $1 ("$0.31", "$0.0042"), whole numbers above (HANDOFF 5 Dec 02:42) */
+export function price(v: number): string {
+  if (v >= 1) return usd(v);
+  if (v <= 0) return '$0';
+  return '$' + Number(v.toPrecision(2)).toString();
+}
 
 const D = (s: string) => new Date(s.length === 10 ? s + 'T00:00:00Z' : s);
 

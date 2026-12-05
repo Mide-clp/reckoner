@@ -4,7 +4,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { named, type NamedList } from '#lib/api';
-  import { chg, chgSay, date, longDate, n, usd } from '#lib/format';
+  import { chg, chgSay, date, longDate, n, price, usd } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { narratives as T, signText, signValue } from '#lib/copy/narratives';
   import Help from '#lib/components/Help.svelte';
@@ -72,7 +72,7 @@
   </section>
 
   <section class="chart" aria-labelledby="ch-h">
-    <div class="top"><h2 id="ch-h">{T.one.chartH}<Help key="narr-since" label={T.one.chartH} /></h2><span class="meta">{T.one.chartMeta(date(x.named_on), date(x.since_series.at(-1)?.day ?? today), x.coins.length)}</span></div>
+    <div class="top"><h2 id="ch-h">{T.one.chartH}<Help key="narr-since" label={T.one.chartH} /></h2><span class="meta">{age === 0 ? T.one.chartMetaToday(x.coins.length) : T.one.chartMeta(date(x.named_on), date(x.since_series.at(-1)?.day ?? today), x.coins.length)}</span></div>
     <div bind:clientWidth={w}>
       {#if chart}
         {@const c = chart}
@@ -90,7 +90,7 @@
             {@const right = c.xi(c.first) > w * 0.6}
             <text x={right ? c.xi(c.first) - 6 : c.xi(c.first) + 6} y={c.h - c.B - 14} text-anchor={right ? 'end' : 'start'} class="bl-call-lab">{c.phone ? T.one.signHitShort : T.one.signHit}</text>
           {/if}
-          <text x={c.L} y={c.h - 8} class="bl-ax">{date(c.backFrom ?? c.s[0].day)}</text><text x={c.xn} y={c.h - 8} text-anchor="end" class="bl-ax">{date(c.s[c.s.length - 1].day)}</text>
+          {#if c.xn - c.L >= 80 || !c.phone}<text x={c.L} y={c.h - 8} class="bl-ax">{date(c.backFrom ?? c.s[0].day)}</text>{/if}<text x={c.xn} y={c.h - 8} text-anchor="end" class="bl-ax">{date(c.s[c.s.length - 1].day)}</text>
         </svg>
         {#if x.since_series.length < 2}<p class="wait">{T.one.chartWait}</p>{/if}
         {#if c.back}<p class="backnote"><svg width="22" height="8" aria-hidden="true"><path d="M1 4H21" class="bl-back" /></svg>{T.one.backNote}</p>{/if}
@@ -104,7 +104,7 @@
 
   <section class="after" aria-label={T.one.fig7}>
     <div><b>{#if d7 != null}{chg(d7)}{:else}<span class="nyet">{T.notYet}</span>{/if}</b><span>{d7 != null ? T.one.fig7 : T.one.due(date(due7))}</span></div>
-    <div><b>{#if moved}{chg(x.since)}{:else}<span class="nyet">{T.notYet}</span>{/if}</b><span>{T.one.figNow(age)}</span></div>
+    <div><b>{#if moved}{chg(x.since)}{:else}<span class="nyet">{T.notYet}</span>{/if}</b><span>{moved ? T.one.figNow(age) : T.one.firstPrice}</span></div>
     <div><b>{T.of(hits, x.warning_signs.length)}</b><span>{T.one.figSigns}</span></div>
   </section>
 
@@ -129,7 +129,7 @@
                 {#if s.hit}<span class="cst broken"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>{T.one.hit}</span>
                 {:else}<span class="cst holding"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8 3.5 3.5L13 5" /></svg>{T.one.notHit}</span>{/if}
               </td>
-              <td data-label={T.one.signCols.hitOn}>{s.hit_on ? date(s.hit_on) : ''}</td>
+              <td data-label={T.one.signCols.hitOn} class:nohit={!s.hit_on}>{s.hit_on ? date(s.hit_on) : ''}</td>
             </tr>
           {/each}
         </tbody>
@@ -148,7 +148,7 @@
             <tr>
               <td><b>{m.symbol ?? m.coin}</b>{#if x.top_coin_week?.coin === m.coin} <span class="chip">{T.one.topChip}</span>{/if}<small>{m.name ?? m.coin}</small></td>
               <td class="r" data-label={T.one.coinCols.cap}>{m.market_cap ? usd(m.market_cap) : ''}</td>
-              <td class="r" data-label={T.one.coinCols.price}>{m.price_usd ? usd(m.price_usd) : ''}</td>
+              <td class="r" data-label={T.one.coinCols.price}>{m.price_usd ? price(m.price_usd) : ''}</td>
             </tr>
           {/each}
         </tbody>
@@ -189,5 +189,6 @@
   td .nyet { line-height: inherit; font-size: inherit; }
   .note { margin: 10px 0 0; max-width: 60em; color: var(--soft); }
   .links { font: 400 14px/20px var(--sans); display: flex; gap: 6px 20px; flex-wrap: wrap; margin: 16px 0 8px; }
+  @media (max-width: 760px) { td.nohit { display: none !important; } }
   @media (max-width: 1023px) { .after { grid-template-columns: 1fr; } .chart { padding: 14px; } }
 </style>

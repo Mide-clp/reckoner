@@ -32,6 +32,7 @@
     { href: '/launchpads', label: 'Launchpads', match: (p: string) => p.startsWith('/launchpad') },
     { href: '/narratives', label: 'Narratives', match: (p: string) => p.startsWith('/narratives') },
     { href: '/editions', label: 'Editions', match: (p: string) => p.startsWith('/editions') },
+    { href: '/method', label: 'How it works', match: (p: string) => p.startsWith('/method') },
   ];
 
   function setTheme(t: 'paper' | 'night') {
