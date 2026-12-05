@@ -1,16 +1,30 @@
 # Half-Life
 
-How long new Solana tokens survive, by launchpad, every week.
+What happened next, on Solana.
 
-Half-Life answers one question: of the new tokens made on Solana, how many are still trading after an hour, a day, a week? It picks tokens by when they were launched, so the ones that are gone are counted too. It checks each one at fixed ages: 1 hour, 6 hours, 1 day, 3 days and 7 days, and at 30 days once its tokens are that old.
+Half-Life keeps the count of what happened after something was listed, launched or named on Solana:
 
-"Still trading" means the token's pool still holds $5,000 or more at a check. A token that falls under that line counts as gone from then on. The full chart can move the line to $1,000 or $25,000, or use the other test, "traded that day": at least one trade in the day before the check.
+- **Lists.** It saves CoinGecko's and GeckoTerminal's trending, most-searched, gainers, losers and new-pool lists every 15 minutes. It checks each token's price 1 hour, 6 hours and a day after it first appeared, beside random tokens of the same kind for comparison. Each day's lists get a fingerprint at 00:05 UTC the next day, written to Solana once the publisher is funded.
+- **Launchpads.** Of the new tokens made on each Solana launchpad, how many are still trading after an hour, a day, 3 days and a week? Tokens are picked by when they were launched, so the ones that die are counted too. "Still trading" means the token's pool still holds $5,000 or more at a check.
+- **Narratives.** Once a day it names groups of coins (CoinGecko categories) that start beating Bitcoin together. Their coins and 3 to 5 warning signs are frozen on the day, and every narrative stays in the record, the ones that did badly too.
+
+Paste any Solana wallet address to see which of its buys were on a list, and which named narratives its coins are in. Nothing is signed, and the address is not kept.
 
 An entry for the CoinGecko and Superteam "Long Tail" hackathon, track: Analytics, Data and Media.
 
-## Status
+## What is carried and what is new
 
-Collection, life tables, weekly editions with a fingerprint on Solana, downloads and the HTTP API under `/api/` all run. The reader's pages so far: Lists (`/`, what happened after a token appeared on CoinGecko's trending and new lists, against random tokens), Launchpads (`/launchpads` and `/launchpad/<id>`) and Weekly editions (`/editions` and `/editions/<id>`, where your browser can verify a sealed edition against Solana). Addresses of pages not built yet open Lists.
+Half-Life is built on `crypto-research-harness`, a private research system by the same builder, through the shared `longtail-platform` tree (`platform/`).
+
+**Carried from the harness (code written before 1 December 2026):** the code shape for grading a signal source by what happened next, with ranges and a comparison group; the narrative detector's rules; conditions checked in code; one plain sentence per figure.
+
+**No data from the harness is in this repository or in the running app.** Every list, launch, outcome and narrative call was collected by Half-Life itself: launches from 2 December, trending lists from 4 December, narrative calls from 5 December 2026. Each page states the date its record starts. Baselines for narratives (each coin's price, market value and volume history) come from CoinGecko's history endpoints and are labelled where shown.
+
+**Built from 1 December (the hackathon entry):** the launch sampler and life tables; recording CoinGecko's trending lists every 15 minutes; follow-up readings at 1, 6 and 24 hours and the comparison group; the report card; narrative calls with members frozen on the day and their record; the Solana view; the wallet paste; weekly editions and the daily record on Solana; every page.
+
+## Pages
+
+Lists (`/`, and `/list/<id>` for one list), Launchpads (`/launchpads`, `/launchpad/<id>`), Narratives (`/narratives`, `/narratives/<id>`, and `?view=solana` for GeckoTerminal's Solana token groups), a pasted wallet (`/wallet/<address>`), Weekly editions (`/editions`, `/editions/<id>`, where your browser can verify a sealed edition against Solana), How it works (`/method`) and a tour (`/guide`). The HTTP API answers under `/api/`.
 
 ## Run it
 
@@ -23,7 +37,7 @@ docker compose up
 
 Open `http://localhost:8802` in a browser for the reader's pages; the HTTP API answers on the same address under `/api/` (set `HALFLIFE_PORT` to change the port). Only this machine can reach it, and Postgres is never published.
 
-With no key, Half-Life serves made-up sample data from `fixtures/`, and every page says "Sample data". Nothing calls CoinGecko. (No recording of real data is shipped yet.)
+With no key, Half-Life serves a recording from `fixtures/` and every page says so: `fixtures/recorded/` when present (a snapshot of our own copy, wallets masked, no address of ours), else the made-up set in `fixtures/synthetic/`, labelled "Sample data". Nothing calls CoinGecko. With a key, your copy starts recording from your own first day; the report card fills in as lists age.
 
 To collect live, put a CoinGecko Pro key (Analyst plan or above) in the keys folder:
 
@@ -46,7 +60,7 @@ Keys live in the keys folder, `KEYS_DIR` (default `./data/keys`). Each file hold
 | `half_life_publisher.json` | The key that signs each edition's memo | Half-Life, on first live start. Its address is in the log; send it a little SOL to pay for memos |
 | `halflife_admin_token` | The operator's token (pause collecting for everyone, freeze or anchor an edition, see key usage) | Half-Life, on first start |
 
-Readers never see or give a key. Signing in, which only Your tokens needs, means signing a short message with a Solana wallet. It is never a transaction and never asks for a private key.
+Readers never see or give a key. The wallet paste takes a public address only: nothing is signed, and the address is not stored.
 
 Settings in `.env` you may want:
 
@@ -77,12 +91,16 @@ docker compose up -d
 
 ## Editions and proof on Solana
 
-Each Monday at 00:30 UTC, Half-Life freezes the cohort week whose launches have all reached their 7-day reading. A missed Monday is frozen the next day. The edition's data file is written with its SHA-256 fingerprint and these files:
+Each Monday at 00:30 UTC, Half-Life freezes the cohort week whose launches have all reached their 7-day reading. A missed Monday is frozen the next day. One data file holds the week's Launchpads, Lists and Narratives, so its one SHA-256 fingerprint seals all three. Beside it:
 
 - `life-tables.csv`;
+- `lists.csv`, each list's tokens that week and what they did a day later, with the comparison group;
+- `narratives.csv`, every named narrative and where it stood on the week's last day;
 - `launches.csv.gz`, with each launch's mint, first pool, state and reserve at each age;
 - `sources.txt`, the fingerprints of the CoinGecko answers it was counted from;
 - `manifest.json`.
+
+Each day's lists and narratives are also written to a record file at 00:05 UTC the next day, and its fingerprint goes in a memo of its own.
 
 The fingerprint goes to Solana in a memo signed by the publisher key. Anyone can download the data file, recompute its SHA-256 and compare it with the memo. `GET /api/editions/{id}/memo` gives the signature and the signer. If you run a public copy, publish the publisher's address somewhere other than the app (your project page, for example), so readers can check the signer against something the server does not serve.
 
@@ -92,16 +110,20 @@ All market and pool data comes from the CoinGecko API.
 
 | What Half-Life needs | CoinGecko call |
 | --- | --- |
+| Lists | `/onchain/networks/solana/trending_pools`, `/onchain/pools/trending_search`, `/search/trending`, `/coins/top_gainers_losers`, `/onchain/networks/solana/new_pools`, `/coins/list` |
+| Prices after a token was listed, and the comparison group | `/onchain/networks/solana/pools/multi/{addresses}` |
 | New pools by time of launch | `/onchain/pools/megafilter` |
 | A pool's liquidity and trading at each age | `/onchain/networks/solana/pools/multi/{addresses}` |
-| What a token is: name, listing, categories, holders | `/onchain/networks/solana/tokens/{address}/info` |
+| What a token is: name, listing, holders | `/onchain/networks/solana/tokens/{address}/info` |
 | Liquidity added and removed (cause of death) | `/onchain/networks/solana/pools/{address}/liquidity_events` |
-| Early buys | `/onchain/networks/solana/pools/{address}/trades/range` |
 | Launchpad venues | `/onchain/networks/solana/dexes` |
-| Sectors | `/coins/categories` |
+| Narratives: groups, their coins and the market | `/coins/categories`, `/coins/markets?category=`, `/coins/{id}/market_chart`, `/global`, `/global/market_cap_chart` |
+| The Solana view | `/onchain/categories`, `/onchain/categories/{id}/pools` |
+| A pasted wallet | `/onchain/networks/solana/wallets/{address}/trades`, `/onchain/wallets/{address}/balances` |
 | SOL price and market mood | `/coins/solana/market_chart`, `/global/fear_and_greed_chart` |
-| A signed-in reader's own holdings (My bags) | `/onchain/wallets/{address}/balances` |
 | Calls used | `/key` |
+
+How it works (`/method`) shows the day's calls by part against the daily allowance.
 
 Every answer carries the line **Data by CoinGecko API**.
 

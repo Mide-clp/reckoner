@@ -57,9 +57,10 @@ export const method = {
     lead: `Data by CoinGecko API. Solana holds the nightly lists and each edition's seal. These are the CoinGecko addresses each part of ${APP} asks:`,
     parts: [
       ['Lists', ['/onchain/networks/solana/trending_pools', '/onchain/pools/trending_search', '/search/trending', '/coins/top_gainers_losers', '/onchain/networks/solana/new_pools', '/onchain/networks/solana/pools/multi', '/coins/list']],
-      ['Launchpads', ['/onchain/pools/megafilter', '/onchain/networks/solana/pools/multi', '/onchain/networks/solana/pools/{pool}']],
+      ['Launchpads', ['/onchain/networks/solana/dexes', '/onchain/pools/megafilter', '/onchain/networks/solana/pools/multi', '/onchain/networks/solana/pools/{pool}/liquidity_events', '/onchain/networks/solana/tokens/{token}/info', '/coins/solana/market_chart']],
       ['Your wallet', ['/onchain/networks/solana/wallets/{wallet}/trades', '/onchain/wallets/{wallet}/balances']],
       ['Narratives', ['/coins/categories', '/global', '/global/market_cap_chart', '/coins/markets?category=', '/coins/{id}/market_chart', '/onchain/categories', '/onchain/categories/{id}/pools']],
+      ['Every part', ['/global/fear_and_greed_chart', '/key']],
     ] as [string, string[]][],
   },
   /** The call meter (redraw 12), from GET /api/meter. Each part's calls are shown against the day's whole allowance. */
