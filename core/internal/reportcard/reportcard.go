@@ -144,7 +144,7 @@ func changes(ts []Token, h string) []float64 {
 			out = append(out, -1)
 			continue
 		}
-		if r.Price == nil || *r.Price <= 0 {
+		if r.Price == nil || *r.Price <= 0 || impossible(t, r) {
 			continue
 		}
 		out = append(out, *r.Price / *t.Price0 - 1)
@@ -279,4 +279,23 @@ func (t Token) Change(h string) (float64, bool) {
 func (t Token) Gone() (isGone, known bool) {
 	n, of := gone([]Token{t})
 	return n > 0, of > 0
+}
+
+// Slack is how far a pool's price rise may exceed what its pool money
+// allows before the reading is taken as wrong.
+const Slack = 10.0
+
+// impossible reports a pool reading whose price rose far more than its pool
+// money allows. In a constant-product pool the price moves with the square
+// of the pool money (SOL's own price aside), and pulling liquidity lowers
+// the money without raising the price. On 5 Dec every Trending reading kept
+// to between 0.7 and 2.2 times that bound but one, at 5,884 times (16,346
+// times its start with its pool money up 1.7 times), which alone put the
+// 1-hour average at +3,229%. Such a reading is left out, like a missing one.
+func impossible(t Token, r Reading) bool {
+	if t.Reserve0 == nil || r.Reserve == nil || *t.Reserve0 <= 0 || *r.Reserve <= 0 || t.Price0 == nil || r.Price == nil {
+		return false
+	}
+	m := *r.Reserve / *t.Reserve0
+	return *r.Price / *t.Price0 > Slack*m*m
 }

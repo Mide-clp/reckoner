@@ -235,3 +235,24 @@ func TestDrainedCountsAsLoss(t *testing.T) {
 		t.Errorf("coin: %v", c)
 	}
 }
+
+// Hand-worked: a pool whose pool money went from $20,000 to $40,000 may
+// read up to 4 times its price (10 times that with slack: 40). A reading of
+// 34 times is kept; one of 16,000 times is left out. A coin is never
+// checked this way.
+func TestImpossibleReadingLeftOut(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	pool := func(x float64) Token {
+		return Token{Price0: f(1), Reserve0: f(20000), Readings: []Reading{{Horizon: "1h", Status: StatusOK, Price: f(x), Reserve: f(40000)}}}
+	}
+	if c, ok := pool(34).Change("1h"); !ok || c != 33 {
+		t.Errorf("34x: %v %v", c, ok)
+	}
+	if _, ok := pool(16000).Change("1h"); ok {
+		t.Error("16,000x counted")
+	}
+	coin := Token{Price0: f(1), Readings: []Reading{{Horizon: "1h", Status: StatusOK, Price: f(500)}}}
+	if c, _ := coin.Change("1h"); c != 499 {
+		t.Errorf("coin: %v", c)
+	}
+}

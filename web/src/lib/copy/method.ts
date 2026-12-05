@@ -14,6 +14,8 @@ export const method = {
       ['The number', `A token counts once per list per day, the first time it shows up. ${APP} checks its price then, and 1 hour, 6 hours and a day later. The main number is the average change after a day.`],
       ['Newly launched', `${APP} checks about 1 in 4 newly launched tokens, picked from each pool's address by a rule anyone can repeat. It knows nothing of the token, so this row is already a random pick.`],
       ['Gone within a day', `${gone[0].toUpperCase()}${gone.slice(1)}.`],
+      ['Empty pools', `Once a check finds a token's pool under $1,000, its price counts as a 100% loss from then on. The price an almost empty pool shows is not one anyone could sell at.`],
+      ['Wrong readings', `A pool's price can only rise so far for the money that came into it. A check whose price rose more than ten times that limit is left out, as if it were missing.`],
       ['Compared with', `For each listed token, ${APP} picks a similar token that was not on any list that day, within the hour. It has half to twice the listed token's money and age, and is checked the same way.`],
       ['How sure', 'The true average is inside the likely range 19 times in 20. A list with fewer than 30 tokens shows "Too few to say".'],
       ['Written to Solana', `Each night at 00:05 UTC, the day's lists are written to Solana, before anyone knows how their tokens did. Nobody can change them later.`],
