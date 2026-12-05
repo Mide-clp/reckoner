@@ -20,7 +20,7 @@ Half-Life is built on `crypto-research-harness`, a private research system by th
 
 **No data from the harness is in this repository or in the running app.** Every list, launch, outcome and narrative call was collected by Half-Life itself: launches from 2 December, trending lists from 4 December, narrative calls from 5 December 2026. Each page states the date its record starts. Baselines for narratives (each coin's price, market value and volume history) come from CoinGecko's history endpoints and are labelled where shown.
 
-**Built from 1 December (the hackathon entry):** the launch sampler and life tables; recording CoinGecko's trending lists every 15 minutes; follow-up readings at 1, 6 and 24 hours and the comparison group; the report card; narrative calls with members frozen on the day and their record; the Solana view; the wallet paste; weekly editions and the daily record on Solana; every page.
+**Built from 1 December (the hackathon entry):** the launch sampler and life tables; saving CoinGecko's trending lists every 15 minutes; follow-up readings at 1, 6 and 24 hours and the comparison group; the report card; narrative calls with members frozen on the day and their record; the Solana view; the wallet paste; weekly editions and the daily record on Solana; every page.
 
 ## Pages
 
@@ -75,12 +75,19 @@ Everything that matters is in `DATA_DIR` (default `./data`, ignored by git). It 
 
 | Folder | What it holds |
 | --- | --- |
-| `postgres/` | The database |
+| `postgres/` | The database (bundled mode only) |
 | `keys/` | The keys above (mode 700) |
 | `editions/` | Each edition's files |
-| `backups/` | A `pg_dump` every 6 hours while collecting live. It holds wallet addresses from early buys, so keep it private. Old dumps are not deleted |
+| `backups/` | A `pg_dump` each night at `BACKUP_AT` (UTC, default 03:15); the newest `BACKUP_KEEP` (default 7) are kept. It holds wallet addresses from early buys, so keep it private |
 
-To back up, copy `DATA_DIR`, or keep the dumps. To restore a dump into a fresh copy:
+### Two database modes
+
+- **Bundled (the default).** Postgres runs in Docker with its data in `DATA_DIR/postgres`. Set `POSTGRES_PASSWORD` in `.env`.
+- **Your own Postgres.** Set `COMPOSE_FILE=compose.yaml:compose.db-external.yaml` and `DATABASE_URL` in `.env`. No Postgres container runs and no `postgres/` folder is made; the backup dumps that database.
+
+In both, the app waits up to `DATABASE_WAIT` (default 2m) for the database, applies its migrations, then starts collecting. There is nothing to run by hand.
+
+To back up, copy `DATA_DIR`, or keep the dumps. To restore a dump into a fresh bundled copy (with your own Postgres, run `pg_restore --clean --if-exists -d "$DATABASE_URL" <dump file>`):
 
 ```
 docker compose up -d db

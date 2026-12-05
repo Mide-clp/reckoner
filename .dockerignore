@@ -11,3 +11,4 @@ web/.svelte-kit
 web/test-results
 bin
 tmp
+platform/py

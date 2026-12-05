@@ -1,0 +1,25 @@
+# External database for Half-Life: lay over compose.yaml (COMPOSE_FILE in .env).
+# From the platform's db-modes recipe (docs/tools/db-modes/half-life.yaml),
+# with the platform's nightly backup and no empty data/postgres folder.
+services:
+  data-init:
+    command: !override ["sh", "-c", "mkdir -p /data/keys /data/editions /data/records /data/backups && chown 10001 /data/keys /data/editions /data/records && chmod 700 /data/keys /data/backups"]
+  db:
+    profiles: [bundled-db]
+  core:
+    depends_on: !override
+      data-init:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env for an external database}
+      DATABASE_WAIT: ${DATABASE_WAIT:-2m}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+  backup:
+    depends_on: !override
+      data-init:
+        condition: service_completed_successfully
+    environment:
+      BACKUP_DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env for an external database}
+    extra_hosts:
+      - host.docker.internal:host-gateway

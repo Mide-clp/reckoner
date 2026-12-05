@@ -7,7 +7,10 @@
 #
 # Everything that matters is in DATA_DIR (default ./data, gitignored):
 # Postgres data, the keys folder (KEYS_DIR, default DATA_DIR/keys), edition
-# files, the daily record files and database dumps. It survives
+# files, the daily record files and the nightly database dumps (7 kept).
+#
+# Your own Postgres instead: set COMPOSE_FILE=compose.yaml:compose.db-external.yaml
+# and DATABASE_URL in .env (see .env.example); no Postgres container runs. It survives
 # `docker compose down -v` and rebuilds; two clones never share data.
 # Postgres is never published to the host.
 name: ${COMPOSE_PROJECT_NAME:-half-life}
@@ -49,6 +52,7 @@ services:
         required: false
     environment:
       DATABASE_URL: postgres://halflife:${POSTGRES_PASSWORD:-halflife-local-only}@db:5432/halflife?sslmode=disable
+      DATABASE_WAIT: ${DATABASE_WAIT:-2m}
       DATA_DIR: /data
       KEYS_DIR: /data/keys
     ports:
@@ -58,26 +62,23 @@ services:
       - ${KEYS_DIR:-./data/keys}:/data/keys
     restart: unless-stopped
 
-  # a dump of the database every 6 hours into DATA_DIR/backups once it holds
-  # data (it may hold wallet addresses; keep it private). Old dumps are not
-  # pruned automatically.
+  # the platform's nightly backup: a dump at BACKUP_AT (UTC, default 03:15)
+  # into DATA_DIR/backups, the newest BACKUP_KEEP (default 7) kept. It may
+  # hold wallet addresses; keep that folder private. Restore one with
+  # pg_restore --clean --if-exists -d "$DATABASE_URL" <file>.dump
   backup:
     image: postgres:16-alpine
     depends_on:
       db:
         condition: service_healthy
+    entrypoint: ["/bin/sh", "/backup.sh"]
     environment:
-      PGPASSWORD: ${POSTGRES_PASSWORD:-halflife-local-only}
+      BACKUP_DATABASE_URL: postgres://halflife:${POSTGRES_PASSWORD:-halflife-local-only}@db:5432/halflife?sslmode=disable
+      BACKUP_NAME: halflife
+      BACKUP_AT: ${BACKUP_AT:-03:15}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      BACKUP_NOW: ${BACKUP_NOW:-}
     volumes:
       - ${DATA_DIR:-./data}/backups:/backups
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - >-
-        umask 077;
-        while true;
-        do if [ "$$(psql -h db -U halflife -d halflife -tAc 'select (select count(*) from launches) > 0 or (select count(*) from list_snapshots) > 0' 2>/dev/null)" = "t" ];
-        then pg_dump -h db -U halflife -d halflife -Fc -f /backups/halflife-$$(date -u +%Y%m%dT%H%MZ).dump;
-        fi;
-        sleep 21600;
-        done
+      - ./platform/deploy/public/backup.sh:/backup.sh:ro
     restart: unless-stopped
