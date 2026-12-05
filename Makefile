@@ -12,19 +12,16 @@ COMPOSE = docker compose -p $(PROJECT)
 
 # Developer shortcuts only. The app itself needs none of these: after
 # `cp .env.example .env && docker compose up` every feature works, and
-# scheduled work (collection, editions, memos, recordings, dumps) runs in
+# scheduled work (collection, editions, memos, dumps) runs in
 # the containers.
-.PHONY: up down record build vet test check test-db test-db-stop synth drill scan solana-up solana-down
+.PHONY: up down build vet test check test-db test-db-stop drill scan solana-up solana-down
 
-up: ## docker compose up (recorded data with no keys, live with a CoinGecko key)
+up: ## docker compose up (a setup page until the CoinGecko key is in place)
 	$(COMPOSE) up --build
 
 down:
 	$(COMPOSE) down
 
-record: ## copy the newest weekly recording from DATA_DIR into fixtures/recorded, after the secret scan
-	@d=$$(ls -1d $${DATA_DIR:-./data}/recordings/*/ 2>/dev/null | tail -1); test -n "$$d" || { echo "no recording in $${DATA_DIR:-./data}/recordings yet"; exit 1; }; \
-	python3 scripts/check-no-secrets.py "$$d" && mkdir -p fixtures/recorded && cp "$$d"* fixtures/recorded/ && echo "copied $$d"
 
 build:
 	cd core && go build -o ../bin/$(BINARY) ./cmd/$(BINARY)
@@ -46,8 +43,6 @@ test: ## unit and database tests; the test database is removed after
 
 check: vet test scan
 
-synth: ## regenerate the synthetic set
-	cd core && go run ./cmd/$(BINARY) synth ../fixtures/synthetic
 
 solana-up: ## a local test validator on 127.0.0.1:$(SOLANA_PORT) (Memo program built in)
 	@docker rm -f $(TEST_SOLANA) >/dev/null 2>&1 || true

@@ -25,9 +25,6 @@ import (
 
 // Settings are fixed at start.
 type Settings struct {
-	Mode        string // replay, live
-	Kind        string // synthetic, recorded, live
-	RecordedOn  string // YYYY-MM-DD for replay
 	AdminToken  string
 	WebDir      string
 	EditionsDir string
@@ -35,10 +32,9 @@ type Settings struct {
 	SecretsOf   func() []string // the same, read again for each response (key files change)
 	SolanaRPC   string          // what the browser's Verify reads (public)
 	Cluster     string          // mainnet-beta or devnet
-	Fixtures    string
-	TrustProxy  bool   // the server sits behind our own proxy (X-Forwarded-For)
-	Domain      string // the site's host, named in the sign-in message
-	DailyCalls  int    // the app's CoinGecko calls a UTC day, for the meter
+	TrustProxy  bool            // the server sits behind our own proxy (X-Forwarded-For)
+	Domain      string          // the site's host, named in the sign-in message
+	DailyCalls  int             // the app's CoinGecko calls a UTC day, for the meter
 }
 
 // Erratum says a source failed.
@@ -125,7 +121,6 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/narratives/solana", s.solanaView)
 	m.HandleFunc("GET /api/wallet/{w}/listed-buys", s.listedBuys)
 	m.HandleFunc("GET /api/wallet/{w}/narratives", s.walletNarratives)
-	m.HandleFunc("GET /api/meter", s.meter)
 	m.HandleFunc("GET /api/cards/{kind}/{id}", s.cardPNG)
 	m.HandleFunc("GET /s/{kind}/{id}", s.sharePage)
 	m.HandleFunc("GET /api/mood", s.ready(s.mood))
@@ -135,8 +130,9 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/editions/{id}/dataset.json", s.editionDataset)
 	m.HandleFunc("GET /api/editions/{id}/files/{name}", s.editionFile)
 	m.HandleFunc("GET /api/editions/{id}/memo", s.editionMemo)
-	m.HandleFunc("GET /api/pipeline", s.ready(s.pipeline))
-	m.HandleFunc("GET /api/ops", s.ops)
+	m.HandleFunc("GET /api/pipeline", s.write(s.ready(s.pipeline)))
+	// the operator's status: loops, calls and the publisher, with the admin token only (audit 5 Dec, item 12)
+	m.HandleFunc("GET /api/ops", s.write(s.ops))
 	m.HandleFunc("POST /api/editions", s.write(s.freeze))
 	m.HandleFunc("POST /api/editions/{id}/anchor", s.write(s.anchor))
 	m.HandleFunc("POST /api/collect/pause", s.write(s.pause(true)))

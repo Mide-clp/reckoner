@@ -49,13 +49,9 @@ func (s *Server) pausedState(ctx context.Context) paused {
 	return p
 }
 
-// strip is the line under the nameplate: replay, synthetic, paused.
+// strip is the line under the nameplate: only while updates are paused.
 func (s *Server) strip(p paused) string {
 	switch {
-	case s.S.Kind == "synthetic":
-		return "Synthetic data. Made up for this demo, not recorded from CoinGecko. Set on " + longDate(s.S.RecordedOn) + "."
-	case s.S.Mode == "replay":
-		return "Reprint. Recorded on " + longDate(s.S.RecordedOn) + "."
 	case p.Paused && p.At != nil:
 		return "Paused. Collecting was paused at " + note.Clock(*p.At) + " on " + note.Date(*p.At) + "."
 	case p.Paused:
@@ -81,10 +77,6 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 	if err := s.DB.QueryRow(r.Context(), `select id, week_of from editions order by week_of desc limit 1`).Scan(&id, &week); err == nil {
 		last = map[string]any{"id": id, "week_of": week.Format("2006-01-02")}
 	}
-	var rec any
-	if s.S.RecordedOn != "" {
-		rec = s.S.RecordedOn
-	}
 	s.mu.RLock()
 	e := s.erratum
 	s.mu.RUnlock()
@@ -93,7 +85,7 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 		strip = t
 	}
 	s.writeJSON(w, 200, map[string]any{
-		"app": app.Name, "mode": s.S.Mode, "data_kind": s.S.Kind, "recorded_on": rec,
+		"app":   app.Name,
 		"as_of": res.AsOf, "read_at": res.AsOf, "paused": p.Paused, "paused_at": p.At,
 		"cohort": cohortOf(res.Cohort), "sampled_share": res.SampledShare,
 		// every count names its population (design review finding 6): the
@@ -450,5 +442,5 @@ func (s *Server) figure(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.writeJSON(w, 200, map[string]any{"figure": f, "sources": srcs, "sources_total": len(f.Hashes),
-		"pools_href": "/api/pools?figure=" + id, "data_kind": s.S.Kind})
+		"pools_href": "/api/pools?figure=" + id})
 }

@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/mide-clp/half-life/core/internal/model"
-	"github.com/mide-clp/half-life/core/internal/replay"
 	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/half-life/core/internal/testdb/synthset"
 )
 
 // TestLoadReadsNothingAfterAsOf (review finding 19): read as of a day
@@ -16,11 +16,11 @@ import (
 func TestLoadReadsNothingAfterAsOf(t *testing.T) {
 	ctx := context.Background()
 	db := testdb.Open(t)
-	set, err := replay.Find("../../../fixtures")
+	set, err := synthset.Find()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := replay.Ensure(ctx, db, set); err != nil {
+	if _, err := synthset.Ensure(ctx, db, set); err != nil {
 		t.Fatal(err)
 	}
 	at := set.Manifest.AsOf.Add(-24 * time.Hour)

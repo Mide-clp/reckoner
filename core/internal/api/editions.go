@@ -254,10 +254,6 @@ func (s *Server) anchor(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) pause(on bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if s.S.Mode == "replay" {
-			writeErr(w, 409, "Nothing is collecting: this copy shows sample data.")
-			return
-		}
 		var err error
 		if on {
 			_, err = s.DB.Exec(r.Context(), `update collect_state set paused = true, paused_at = now(), paused_by = 'admin token'`)

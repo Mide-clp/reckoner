@@ -37,7 +37,7 @@ docker compose up
 
 Open `http://localhost:8802` in a browser for the reader's pages; the HTTP API answers on the same address under `/api/` (set `HALFLIFE_PORT` to change the port). Only this machine can reach it, and Postgres is never published.
 
-With no key, Half-Life serves a recording from `fixtures/` and every page says so: `fixtures/recorded/` when present (a snapshot of our own copy, wallets masked, no address of ours), else the made-up set in `fixtures/synthetic/`, labelled "Sample data". Nothing calls CoinGecko. With a key, your copy starts recording from your own first day; the report card fills in as lists age.
+With no CoinGecko key, Half-Life shows one setup page naming the keys it needs, and calls nothing. Add the key and it starts collecting by itself within a minute; the report card fills in as lists age.
 
 To collect live, put a CoinGecko Pro key (Analyst plan or above) in the keys folder:
 
@@ -47,7 +47,7 @@ echo '<YOUR_API_KEY>' > data/keys/coingecko_api_key
 
 The running copy notices the key within a minute and switches to live collection. No rebuild or restart is needed.
 
-Everything scheduled runs inside the containers. That covers sampling, readings, the weekly edition and its memo, recordings and database dumps. No script or `make` target is needed to run the app.
+Everything scheduled runs inside the containers. That covers sampling, readings, the weekly edition and its memo, and database dumps. No script or `make` target is needed to run the app.
 
 ## Keys
 
@@ -78,7 +78,6 @@ Everything that matters is in `DATA_DIR` (default `./data`, ignored by git). It 
 | `postgres/` | The database |
 | `keys/` | The keys above (mode 700) |
 | `editions/` | Each edition's files |
-| `recordings/` | A weekly recording of the live data, with wallets masked |
 | `backups/` | A `pg_dump` every 6 hours while collecting live. It holds wallet addresses from early buys, so keep it private. Old dumps are not deleted |
 
 To back up, copy `DATA_DIR`, or keep the dumps. To restore a dump into a fresh copy:
@@ -130,13 +129,11 @@ All market and pool data comes from the CoinGecko API.
 | SOL price and market mood | `/coins/solana/market_chart`, `/global/fear_and_greed_chart` |
 | Calls used | `/key` |
 
-How it works (`/method`) shows the day's calls by part against the daily allowance.
-
 Every answer carries the line **Data by CoinGecko API**.
 
 ## Developing
 
-`make check` runs gofmt, vet, every test against a throwaway Postgres, and a scan for secrets in what git would publish. `make drill` runs the memo path on a local Solana test validator. `make synth` regenerates the synthetic recording. The Go code is in `core/`; the reader's pages are a SvelteKit app in `web/` (`npm run dev` on port 18803 against a core on 18802; `npm run check`, `npm test`), built into the image; `platform/` is a shared kit taken as a git subtree.
+`make check` runs gofmt, vet, every test against a throwaway Postgres, and a scan for secrets in what git would publish. `make drill` runs the memo path on a local Solana test validator. Tests make their own made-up data in memory (`core/internal/testdb`). The Go code is in `core/`; the reader's pages are a SvelteKit app in `web/` (`npm run dev` on port 18803 against a core on 18802; `npm run check`, `npm test`), built into the image; `platform/` is a shared kit taken as a git subtree.
 
 ## Credits and licence
 

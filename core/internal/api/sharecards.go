@@ -89,12 +89,7 @@ func period(a, b time.Time) string {
 	return fmt.Sprintf("%d %s to %s", a.Day(), a.Month(), longDay(b))
 }
 
-func (s *Server) chip() string {
-	if s.S.Mode == "replay" && s.S.Kind == "synthetic" {
-		return "Sample data"
-	}
-	return ""
-}
+func (s *Server) chip() string { return "" }
 
 // listCard is a list's day-later average against its random tokens.
 func (s *Server) listCard(ctx context.Context, id string) (sharecard.Card, error) {

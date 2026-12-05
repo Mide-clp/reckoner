@@ -18,8 +18,8 @@ import (
 	"github.com/mide-clp/half-life/core/internal/editions"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/publish"
-	"github.com/mide-clp/half-life/core/internal/replay"
 	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/half-life/core/internal/testdb/synthset"
 )
 
 const fakeKey = "CG-fakekey-must-never-appear-0001"
@@ -34,7 +34,7 @@ func (t *noNetwork) RoundTrip(r *http.Request) (*http.Response, error) {
 	return nil, errors.New("replay mode must not call out: " + r.URL.Host)
 }
 
-func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
+func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	block := &noNetwork{}
 	old := http.DefaultTransport
 	http.DefaultTransport = block
@@ -42,11 +42,11 @@ func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 
 	db := testdb.Open(t)
 	ctx := context.Background()
-	set, err := replay.Find("../../../fixtures")
+	set, err := synthset.Find()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := replay.Ensure(ctx, db, set); err != nil {
+	if _, err := synthset.Ensure(ctx, db, set); err != nil {
 		t.Fatal(err)
 	}
 	asOf := set.Manifest.AsOf
@@ -78,7 +78,7 @@ func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		on conflict (name) do update set last_error = excluded.last_error`, "401 for key "+fakeKey); err != nil {
 		t.Fatal(err)
 	}
-	srv := api.New(db, api.Settings{Mode: "replay", Kind: set.Manifest.Kind, RecordedOn: set.Manifest.RecordedOn, EditionsDir: dir,
+	srv := api.New(db, api.Settings{EditionsDir: dir,
 		AdminToken: fakeToken, Cluster: "mainnet-beta", Secrets: []string{fakeKey, fakeToken}}, api.Hooks{
 		Ops: func(ctx context.Context, admin bool) (any, error) {
 			states, _, err := collect.States(ctx, db, nil, true)
@@ -116,7 +116,13 @@ func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	}
 	routes := []string{"/healthz", "/api/meta", "/api/launchpads", "/api/launchpads/" + pad, "/api/life-tables", "/api/cohorts",
 		"/api/checks", "/api/deaths", "/api/figures/" + fig, "/api/pools?figure=" + fig, "/api/narratives", "/api/lists/card", "/api/lists/trending_pools", "/api/narratives/named", "/api/narratives/solana", "/api/mood", "/api/buyers",
-		"/api/editions", "/api/editions/1", "/api/editions/1/dataset.json", "/api/editions/1/memo", "/api/pipeline", "/api/ops"}
+		"/api/editions", "/api/editions/1", "/api/editions/1/dataset.json", "/api/editions/1/memo"}
+	// the operator's status needs the admin token (audit 5 Dec, item 12)
+	for _, p := range []string{"/api/pipeline", "/api/ops"} {
+		if code, _ := get(p); code != 401 {
+			t.Errorf("%s without the admin token: %d", p, code)
+		}
+	}
 	for _, p := range routes {
 		code, body := get(p)
 		if code != 200 {
@@ -219,7 +225,7 @@ func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	// freezing the same week again from the same data gives the same fingerprint
 	dir2 := t.TempDir()
 	db2 := testdb.Open(t)
-	if _, err := replay.Ensure(ctx, db2, set); err != nil {
+	if _, err := synthset.Ensure(ctx, db2, set); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := editions.Backlog(ctx, db2, asOf, set.Manifest.Kind, dir2); err != nil {

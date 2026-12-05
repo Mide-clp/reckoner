@@ -1,4 +1,4 @@
-# Half-Life: one image, the Go core with the recording sets and the reader app baked in.
+# Half-Life: one image, the Go core with the reader app baked in.
 ARG GO_VERSION=1.26
 ARG NODE_VERSION=22
 
@@ -25,12 +25,11 @@ FROM alpine:3.21
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 app
 WORKDIR /app/core
 COPY --from=build /out/app /app/core/app
-COPY fixtures/ /app/fixtures/
 COPY --from=web /src/web/build/ /app/web/build/
 USER app
 # everything the app writes goes under DATA_DIR (bind-mounted by compose);
 # no key is ever baked into the image
-ENV HALFLIFE_ADDR=:8802 HALFLIFE_FIXTURES=/app/fixtures HALFLIFE_WEB=/app/web/build DATA_DIR=/data KEYS_DIR=/data/keys
+ENV HALFLIFE_ADDR=:8802 HALFLIFE_WEB=/app/web/build DATA_DIR=/data KEYS_DIR=/data/keys
 EXPOSE 8802
 HEALTHCHECK --interval=15s --timeout=3s --start-period=60s CMD wget -qO- http://127.0.0.1:8802/healthz >/dev/null || exit 1
 ENTRYPOINT ["/app/core/app"]

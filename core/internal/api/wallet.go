@@ -1,13 +1,11 @@
 package api
 
 import (
-	"errors"
 	"net/http"
 	"sort"
 	"time"
 
 	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/collect"
 	"github.com/mide-clp/half-life/core/internal/reportcard"
 	"github.com/mide-clp/longtail-platform/go/wallet"
 )
@@ -60,7 +58,7 @@ func (s *Server) listedBuys(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.Hooks.Trades == nil {
-		writeErr(w, http.StatusConflict, "This copy shows sample data, so it cannot read a wallet.")
+		writeErr(w, http.StatusServiceUnavailable, msgLater)
 		return
 	}
 	visitor := r.RemoteAddr
@@ -68,12 +66,8 @@ func (s *Server) listedBuys(w http.ResponseWriter, r *http.Request) {
 		visitor = s.lim.Client(r)
 	}
 	ts, at, err := s.Hooks.Trades(r.Context(), addr, visitor)
-	switch {
-	case errors.Is(err, collect.ErrTradesAllowance), errors.Is(err, collect.ErrTradesVisitor):
-		writeErr(w, http.StatusTooManyRequests, err.Error())
-		return
-	case err != nil:
-		writeErr(w, http.StatusBadGateway, "This wallet's trades could not be read just now. Try again in a few minutes.")
+	if err != nil {
+		limited(w, err)
 		return
 	}
 	out, err := s.matchBuys(r, ts)
@@ -238,7 +232,7 @@ func (s *Server) walletNarratives(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.Hooks.Holdings == nil {
-		writeErr(w, http.StatusConflict, "This copy shows sample data, so it cannot read a wallet.")
+		writeErr(w, http.StatusServiceUnavailable, msgLater)
 		return
 	}
 	visitor := r.RemoteAddr
@@ -246,12 +240,8 @@ func (s *Server) walletNarratives(w http.ResponseWriter, r *http.Request) {
 		visitor = s.lim.Client(r)
 	}
 	hs, at, err := s.Hooks.Holdings(r.Context(), addr, visitor)
-	switch {
-	case errors.Is(err, collect.ErrHoldingsAllowance), errors.Is(err, collect.ErrTradesVisitor):
-		writeErr(w, http.StatusTooManyRequests, err.Error())
-		return
-	case err != nil:
-		writeErr(w, http.StatusBadGateway, "This wallet's coins could not be read just now. Try again in a few minutes.")
+	if err != nil {
+		limited(w, err)
 		return
 	}
 	out, err := s.matchHoldings(r, hs)

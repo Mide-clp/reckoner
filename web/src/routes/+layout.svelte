@@ -19,12 +19,8 @@
   $effect(() => {
     readMeta().then((m) => (meta = m)).catch(() => (meta = null));
   });
-  // help words: the copy file, plus the one sentence that needs the date the figures were saved
-  $effect(() => {
-    const entries = { ...help };
-    if (meta) entries['figures-from'] = { text: shell.figuresFromHelp(longDate(meta.recorded_on ?? meta.as_of)) };
-    setHelp(entries, { markLabel: (l) => `About ${l}` });
-  });
+  // help words: the copy file
+  setHelp({ ...help }, { markLabel: (l) => `About ${l}` });
 
   const NAV = [
     // PLAN-v3 navigation: Lists, Launchpads, Narratives, Editions, Method; only built pages are shown
@@ -46,12 +42,9 @@
   function onkey(e: KeyboardEvent) { if (e.key === 'Escape' && navOpen) { navOpen = false; menuBtn?.focus(); } }
   function onclick(e: MouseEvent) { if (navOpen && !(e.target as Element).closest('.np')) navOpen = false; }
 
-  // made-up sample data (no keys): the footer says so too (clean-clone-2, item 3)
-  const sample = $derived(meta?.mode === 'replay' && meta?.data_kind === 'synthetic');
   // the badge: how old the figures are, in one fact (product review 1, finding 12)
   const badge = $derived(
     !meta ? null
-      : meta.mode === 'replay' ? (meta.data_kind === 'synthetic' ? { word: shell.example, key: 'example' } : { word: shell.figuresFrom(date(meta.recorded_on ?? meta.as_of)), key: 'figures-from' })
       : meta.paused ? { word: shell.paused, key: 'paused' }
       : { word: shell.live, key: 'live' },
   );
@@ -93,10 +86,10 @@
   {@render children()}
   <footer class="colophon">
     <span>
-      {#if meta}<a href={meta.attribution_url} rel="noopener"><b>{meta.attribution}</b></a>. {sample ? shell.sampleRead(time(meta.read_at)) : shell.asRead(time(meta.read_at))}{:else}<b>Data by CoinGecko API</b>{/if}
+      {#if meta}<a href={meta.attribution_url} rel="noopener"><b>{meta.attribution}</b></a>. {shell.asRead(time(meta.read_at))}{:else}<b>Data by CoinGecko API</b>{/if}
     </span>
     {#if meta?.last_edition}
-      <span><a href={`/editions/${meta.last_edition.id}`}>{sample ? shell.sampleEdition(date(meta.last_edition.week_of)) : shell.latestEdition(date(meta.last_edition.week_of))}</a></span>
+      <span><a href={`/editions/${meta.last_edition.id}`}>{shell.latestEdition(date(meta.last_edition.week_of))}</a></span>
     {/if}
   </footer>
 </main>

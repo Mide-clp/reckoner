@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
@@ -114,15 +113,6 @@ func (c *core) startLive(ctx context.Context) error {
 			log.Printf("retention: %d early buys older than 45 days deleted", n)
 		}
 		return err
-	})
-
-	// a recording of the live data each Monday into the data folder
-	// (wallets masked); a developer copies one into fixtures/recorded
-	c.daily(ctx, "recording", 1, 30, func(ctx context.Context, now time.Time) error {
-		if now.UTC().Weekday() != time.Monday {
-			return nil
-		}
-		return record(ctx, c.db, c.cfg, filepath.Join(c.cfg.RecordingsDir, now.UTC().Format("2006-01-02")))
 	})
 
 	// every day: freeze each complete cohort week that has no edition yet

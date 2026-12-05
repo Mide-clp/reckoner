@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"math"
 	"net"
 	"net/http"
@@ -8,6 +9,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/mide-clp/half-life/core/internal/collect"
+	"github.com/mide-clp/half-life/core/internal/quota"
 )
 
 // Fair use (F36): per-visitor token buckets. Readers share the service;
@@ -128,7 +132,7 @@ func (s *Server) fairUse(h http.Handler) http.Handler {
 		if ok, wait := s.lim.Take(r, class); !ok {
 			secs := int(math.Ceil(wait.Seconds()))
 			w.Header().Set("Retry-After", strconv.Itoa(max(secs, 1)))
-			writeErr(w, http.StatusTooManyRequests, "Too many requests from your address in a short time. Wait "+seconds(max(secs, 1))+" and try again; everyone else is unaffected.")
+			writeErr(w, http.StatusTooManyRequests, msgLater)
 			return
 		}
 		h.ServeHTTP(w, r)
@@ -143,4 +147,23 @@ func seconds(n int) string {
 		return "1 second"
 	}
 	return strconv.Itoa(n) + " seconds"
+}
+
+// What a visitor is told at a limit: one short neutral line, never a
+// budget, a count or a provider. The limits themselves stay here.
+const (
+	msgDaily = "Daily limit reached, resets at 00:00 UTC."
+	msgLater = "Try again later."
+)
+
+// limited maps a wallet read's error to what the visitor is told.
+func limited(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, collect.ErrTradesAllowance), errors.Is(err, collect.ErrTradesVisitor),
+		errors.Is(err, collect.ErrHoldingsAllowance), errors.Is(err, collect.ErrAllowance),
+		errors.Is(err, collect.ErrVisitorAllowance), errors.Is(err, quota.ErrCeiling):
+		writeErr(w, http.StatusTooManyRequests, msgDaily)
+	default:
+		writeErr(w, http.StatusServiceUnavailable, msgLater)
+	}
 }

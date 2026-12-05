@@ -1,7 +1,6 @@
 package api
 
 import (
-	"errors"
 	"net/http"
 	"time"
 
@@ -32,7 +31,7 @@ type bagRow struct {
 func (s *Server) bags(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if s.Hooks.Bags == nil {
-		writeErr(w, http.StatusConflict, "My bags reads live balances. This copy shows sample data, so it cannot read a wallet.")
+		writeErr(w, http.StatusServiceUnavailable, msgLater)
 		return
 	}
 	visitor := r.RemoteAddr
@@ -40,12 +39,8 @@ func (s *Server) bags(w http.ResponseWriter, r *http.Request) {
 		visitor = s.lim.Client(r)
 	}
 	hs, at, err := s.Hooks.Bags(r.Context(), walletOf(r), visitor)
-	switch {
-	case errors.Is(err, collect.ErrAllowance), errors.Is(err, collect.ErrVisitorAllowance):
-		writeErr(w, http.StatusTooManyRequests, err.Error())
-		return
-	case err != nil:
-		writeErr(w, http.StatusBadGateway, "Your balances could not be read just now. Try again in a few minutes.")
+	if err != nil {
+		limited(w, err)
 		return
 	}
 	res, _ := s.result()

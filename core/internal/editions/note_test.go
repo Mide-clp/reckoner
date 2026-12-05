@@ -13,8 +13,8 @@ import (
 	"github.com/mide-clp/half-life/core/internal/editions"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/note"
-	"github.com/mide-clp/half-life/core/internal/replay"
 	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/half-life/core/internal/testdb/synthset"
 )
 
 // TestEveryNoteNumberHasAFigure is F12 check 4 (review finding 15): a
@@ -24,11 +24,11 @@ import (
 func TestEveryNoteNumberHasAFigure(t *testing.T) {
 	ctx := context.Background()
 	db := testdb.Open(t)
-	set, err := replay.Find("../../../fixtures")
+	set, err := synthset.Find()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := replay.Ensure(ctx, db, set); err != nil {
+	if _, err := synthset.Ensure(ctx, db, set); err != nil {
 		t.Fatal(err)
 	}
 	asOf := editions.AsOfFor(editions.WeekFor(set.Manifest.AsOf))
@@ -78,11 +78,11 @@ func TestEveryNoteNumberHasAFigure(t *testing.T) {
 func TestSourcesFile(t *testing.T) {
 	ctx := context.Background()
 	db := testdb.Open(t)
-	set, err := replay.Find("../../../fixtures")
+	set, err := synthset.Find()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := replay.Ensure(ctx, db, set); err != nil {
+	if _, err := synthset.Ensure(ctx, db, set); err != nil {
 		t.Fatal(err)
 	}
 	asOf := editions.AsOfFor(editions.WeekFor(set.Manifest.AsOf))

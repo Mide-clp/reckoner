@@ -25,7 +25,7 @@ func TestSignInDomain(t *testing.T) {
 	copy(pk[:], pub)
 	addr := pk.String() // made in memory
 	ask := func(domain, host string) (int, string) {
-		srv := api.New(db, api.Settings{Mode: "replay", Kind: "synthetic", Domain: domain}, api.Hooks{})
+		srv := api.New(db, api.Settings{Domain: domain}, api.Hooks{})
 		req := httptest.NewRequest(http.MethodGet, "/api/auth/nonce?address="+addr, nil)
 		req.Host = host
 		req.RemoteAddr = "127.0.0.1:5000"

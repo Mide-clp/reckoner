@@ -46,7 +46,6 @@ var Loops = []Loop{
 	{"bags", "My bags", "When a signed-in reader asks", 2000, "F21 My bags (10 reads a wallet a day)"},
 	{"wallet", "Wallet look-ups", "When a reader pastes a wallet", 500, "A10: a pasted wallet's last 100 trades for the lists, and its balances for the narratives. Each is read 10 times a wallet a day at most"},
 	{"retention", "Retention", "Daily, 00:40 UTC", 0, "Early buys older than 45 days are deleted"},
-	{"recording", "Recording", "Mondays, 01:30 UTC", 0, "A recording of the live data, wallets masked, into the data folder"},
 }
 
 // Ceiling is a loop's daily ceiling.

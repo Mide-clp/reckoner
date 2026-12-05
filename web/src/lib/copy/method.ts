@@ -60,28 +60,7 @@ export const method = {
       ['Launchpads', ['/onchain/networks/solana/dexes', '/onchain/pools/megafilter', '/onchain/networks/solana/pools/multi', '/onchain/networks/solana/pools/{pool}/liquidity_events', '/onchain/networks/solana/tokens/{token}/info', '/coins/solana/market_chart']],
       ['Your wallet', ['/onchain/networks/solana/wallets/{wallet}/trades', '/onchain/wallets/{wallet}/balances']],
       ['Narratives', ['/coins/categories', '/global', '/global/market_cap_chart', '/coins/markets?category=', '/coins/{id}/market_chart', '/onchain/categories', '/onchain/categories/{id}/pools']],
-      ['Every part', ['/global/fear_and_greed_chart', '/key']],
+      ['Every part', ['/global/fear_and_greed_chart']],
     ] as [string, string[]][],
-  },
-  /** The call meter (redraw 12), from GET /api/meter. Each part's calls are shown against the day's whole allowance. */
-  meter: {
-    h: (day: string) => `CoinGecko calls on ${day}`,
-    lead: (cap: string, at: string, used: string) => `${APP} may ask CoinGecko ${cap} times a day. By ${at} UTC it had asked ${used} times.`,
-    reserve: (k: string) => `The last ${k} calls of the day are kept for the lists, the narratives and pasted wallets, so the launchpad checks cannot use them up.`,
-    cols: { what: 'What the calls are for', calls: 'Calls so far', share: "Share of the day's allowance" },
-    parts: {
-      lists: 'Lists: checking the six lists',
-      later: 'Lists: prices 1 hour, 6 hours and a day later, and the random tokens',
-      launchpads: 'Launchpads: new tokens and their checks',
-      narratives: 'Narratives: coin groups and their coins',
-      wallets: 'Wallets pasted by visitors',
-      other: 'Other: checks of the connection',
-    } as Record<string, string>,
-    total: `All of ${APP}`,
-    foot: `${APP} counts each call before it makes it.`,
-    help: {
-      calls: 'Calls made since 00:00 UTC today, counted before each one was sent.',
-      share: `Each part's calls against everything ${APP} may ask in a day. The count starts again at 00:00 UTC.`,
-    },
   },
 };

@@ -17,8 +17,6 @@ export const help: Record<string, HelpEntry> = {
   'list-range': { text: lists.help.range },
   'list-gone': { text: lists.help.gone },
   'list-random': { text: lists.help.random },
-  'meter-calls': { text: method.meter.help.calls },
-  'meter-share': { text: method.meter.help.share },
   'w-list': { text: lists.w.help.list },
   'w-appeared': { text: lists.w.help.appeared },
   'list-written': { text: `Each day's list is written to Solana as a fingerprint the night after, so nobody can change it later.` },
@@ -39,10 +37,8 @@ export const help: Record<string, HelpEntry> = {
   'tg-pools': { text: narratives.help.tgPools },
   'tg-top': { text: narratives.help.tgTop },
   // shell badges
-  'figures-from': { text: '' }, // filled in from meta.recorded_on by the layout
-  example: { text: 'These numbers are made up to show how the pages work. They are not real tokens.' },
   live: { text: `These numbers are current. ${APP} checks new tokens around the clock and updates this page.` },
-  paused: { text: `${APP} is not checking tokens right now. The numbers stay as they were when it stopped.` },
+  paused: { text: 'Updates are paused for now. The numbers stay as they were when they stopped.' },
 
   // first read
   'still-7d': { text: 'This counts only tokens at least a week old. One is still trading if its pool held $5,000 or more 7 days after launch.' },
@@ -89,7 +85,6 @@ export const help: Record<string, HelpEntry> = {
   'm-part': { text: `How ${APP} gets this part's numbers, step by step.` },
   'm-before': { text: `Some numbers need a past to compare with. Those are rebuilt from CoinGecko's own price history. Everything else ${APP} checked itself.` },
   'm-sources': { text: `${APP} asks nothing else, apart from Solana for the nightly records and seals.` },
-  'm-meter': { text: 'Calls made today against the daily allowance, counted by the app as each call is made.' },
   'tg-list': { text: "GeckoTerminal's busiest Solana token groups, and how their pools did against Bitcoin." },
   'wp-lists': { text: 'Paste a wallet address to see which of its buys were on a list. Nothing is signed, and the address is not kept.' },
   'wp-narr': { text: 'Paste a wallet address to see which named narratives its coins are in. Nothing is signed, and the address is not kept.' },
@@ -120,7 +115,6 @@ export const help: Record<string, HelpEntry> = {
   'col-w-token': { text: 'A token your wallet bought.' },
   'col-bought': { text: 'When the buy happened, in UTC.' },
   'col-paid': { text: 'What the buy cost, in US dollars.' },
-  'col-m-what': { text: 'The part of the app the calls are for.' },
   'col-tg': { text: "One of GeckoTerminal's Solana token groups." },
   files: { text: `The same numbers as files. Download them to check ${APP}'s work or use them yourself.` },
   rows: { text: 'How many lines of numbers the file holds.' },

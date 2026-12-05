@@ -208,7 +208,6 @@ function make() {
     ]],
     ['The app itself', [
       ['Live', 'The numbers come from CoinGecko now.'],
-      ['Numbers from a date', 'The badge when the numbers were saved on that date and are not updating. Every page shows it.'],
       ['Paused', 'Collecting has stopped for now. Figures are as of the pause, and every page says so.'],
       ['Erratum', 'A note, marked with a dagger, that a source failed, how old the numbers are, and what still works.'],
       ['Share card', 'The image a link to {APP} shows on social sites.'],

@@ -18,10 +18,8 @@ import (
 type Config struct {
 	DatabaseURL      string
 	Addr             string
-	Fixtures         string
 	WebDir           string
 	EditionsDir      string
-	RecordingsDir    string // weekly recordings written by the container
 	RecordsDir       string // the daily record files whose hashes go to Solana (A5)
 	BrowserRPC       string // the public RPC the browser's Verify reads
 	AutoAnchor       bool   // send each new edition's memo after the Monday freeze and each day's record at 00:05, when the balance pays (default on; HALFLIFE_AUTO_ANCHOR=false turns it off)
@@ -64,10 +62,8 @@ func loadConfig() Config {
 	return Config{
 		DatabaseURL:      env("DATABASE_URL", ""),
 		Addr:             env("HALFLIFE_ADDR", ":8802"),
-		Fixtures:         env("HALFLIFE_FIXTURES", "../fixtures"),
 		WebDir:           env("HALFLIFE_WEB", "../web/build"),
 		EditionsDir:      env("HALFLIFE_EDITIONS", datadir.Path("editions")),
-		RecordingsDir:    env("HALFLIFE_RECORDINGS", datadir.Path("recordings")),
 		RecordsDir:       env("HALFLIFE_RECORDS", datadir.Path("records")),
 		BrowserRPC:       env("HALFLIFE_BROWSER_RPC", ""),
 		AutoAnchor:       env("HALFLIFE_AUTO_ANCHOR", "true") == "true",
@@ -115,4 +111,17 @@ func atoi(s string, def int) int {
 		return n
 	}
 	return def
+}
+
+// rpcKey is the key an RPC URL carries in its api-key parameter, if any:
+// a secret on its own, never served or logged.
+func rpcKey(u string) string {
+	if i := strings.Index(u, "api-key="); i >= 0 {
+		k := u[i+len("api-key="):]
+		if j := strings.IndexAny(k, "&#"); j >= 0 {
+			k = k[:j]
+		}
+		return k
+	}
+	return ""
 }

@@ -17,8 +17,8 @@
 
   let card = $state<ListsCard | null>(null);
   let failed = $state(false);
-  // with no recording (no keys: the sample set has no lists yet), the first screen is Launchpads, which has sample
-  // data (clean-clone-2, items 1 and 2); no sentence is ever printed with a blank date
+  // in the first minutes of a new copy no list has been saved yet: the first screen is Launchpads, and no sentence
+  // is ever printed with a blank date
   function load() {
     failed = false;
     listsCard().then((c) => { if (!c.from) goto('/launchpads', { replaceState: true }); else card = c; }).catch(() => (failed = true));

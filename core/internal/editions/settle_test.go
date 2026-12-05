@@ -12,8 +12,8 @@ import (
 
 	"github.com/mide-clp/half-life/core/internal/editions"
 	"github.com/mide-clp/half-life/core/internal/proof"
-	"github.com/mide-clp/half-life/core/internal/replay"
 	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/half-life/core/internal/testdb/synthset"
 )
 
 // node is a fake Solana RPC: what it receives lands at once unless drop
@@ -80,11 +80,11 @@ func (n *node) GetTransaction(_ context.Context, sig wallet.Signature) (*wallet.
 func TestSettleNeverSendsTwice(t *testing.T) {
 	ctx := context.Background()
 	db := testdb.Open(t)
-	set, err := replay.Find("../../../fixtures")
+	set, err := synthset.Find()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := replay.Ensure(ctx, db, set); err != nil {
+	if _, err := synthset.Ensure(ctx, db, set); err != nil {
 		t.Fatal(err)
 	}
 	ids, err := editions.Backlog(ctx, db, set.Manifest.AsOf, set.Manifest.Kind, t.TempDir())

@@ -21,8 +21,8 @@ import (
 	"github.com/mide-clp/half-life/core/internal/collect"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/publish"
-	"github.com/mide-clp/half-life/core/internal/replay"
 	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/half-life/core/internal/testdb/synthset"
 )
 
 // TestWalletSignInPrivacyAndDelete: buyers are public only as aggregates;
@@ -31,11 +31,11 @@ import (
 func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	db := testdb.Open(t)
 	ctx := context.Background()
-	set, err := replay.Find("../../../fixtures")
+	set, err := synthset.Find()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := replay.Ensure(ctx, db, set); err != nil {
+	if _, err := synthset.Ensure(ctx, db, set); err != nil {
 		t.Fatal(err)
 	}
 	// the reader's own wallet, made in memory, made a qualifying buyer by
@@ -56,7 +56,7 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	d, _ = model.Load(ctx, db, set.Manifest.AsOf)
 	mc, _ := model.LoadContext(ctx, db, set.Manifest.AsOf)
 	res := publish.Compute(d, set.Manifest.Kind)
-	srv := api.New(db, api.Settings{Mode: "replay", Kind: set.Manifest.Kind}, api.Hooks{})
+	srv := api.New(db, api.Settings{}, api.Hooks{})
 	srv.SetResult(res, mc)
 	hs := httptest.NewServer(srv.Handler())
 	defer hs.Close()
@@ -165,9 +165,9 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 		}
 	}
 
-	// My bags: replay mode has no live balances
-	if code, _, _ := do("GET", "/api/me/bags", nil); code != 409 {
-		t.Errorf("bags in replay: %d", code)
+	// My bags with no balances reader: a short neutral refusal
+	if code, out, _ := do("GET", "/api/me/bags", nil); code != 503 || out["error"] != "Try again later." {
+		t.Errorf("bags with no reader: %d %v", code, out)
 	}
 	// with a balances hook, a sampled launch is placed on its table and
 	// the hook is asked for this wallet only
@@ -192,7 +192,7 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	srv.Hooks.Bags = func(context.Context, string, string) ([]cg.Holding, time.Time, error) {
 		return nil, time.Time{}, collect.ErrAllowance
 	}
-	if code, out, _ := do("GET", "/api/me/bags", nil); code != 429 || !strings.Contains(out["error"].(string), "10 reads") {
+	if code, out, _ := do("GET", "/api/me/bags", nil); code != 429 || out["error"] != "Daily limit reached, resets at 00:00 UTC." {
 		t.Errorf("over the allowance: %d %v", code, out)
 	}
 

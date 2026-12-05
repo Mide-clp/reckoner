@@ -32,16 +32,11 @@ func main() {
 	var err error
 	switch cmd {
 	case "serve":
-		// a replay copy hands over to live when the key appears
+		// a copy without its key shows the setup page, and starts by itself
+		// once the key appears
 		for err = runServe(ctx, cfg); errors.Is(err, ErrGoLive); err = runServe(ctx, cfg) {
 			cfg = loadConfig()
 		}
-	case "record":
-		dir := "../fixtures/recorded"
-		if len(args) > 0 {
-			dir = args[0]
-		}
-		err = runRecord(ctx, cfg, dir)
 	case "anchor":
 		err = runAnchor(ctx, cfg, args)
 	case "memodrill":
@@ -68,14 +63,6 @@ func main() {
 		} else {
 			err = runProbe(ctx, cfg)
 		}
-	case "tables":
-		err = runTables(ctx, cfg)
-	case "synth":
-		dir := "../fixtures/synthetic"
-		if len(args) > 0 {
-			dir = args[0]
-		}
-		err = runSynth(dir)
 	default:
 		log.Fatalf("unknown command %q", cmd)
 	}

@@ -17,7 +17,7 @@ export async function loadGuideData(): Promise<GuideData> {
     meta().catch(() => null), lifeTables().catch(() => null), listsCard().catch(() => null), named().catch(() => null),
   ]);
   const live: Record<string, string> = {};
-  if (m) live.mode_line = m.data_kind === 'synthetic' ? 'Sample data.' : m.mode === 'replay' ? `Numbers from ${longDate(m.recorded_on ?? m.as_of)}.` : 'Live.';
+  if (m) live.mode_line = m.paused ? 'Paused.' : 'Live.';
   if (m && m.followed_since_start > 0) live.launches_followed = n(m.followed_since_start);
 
   // the week's survival table (the launchpad chart, and the shares in the journey)
