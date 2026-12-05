@@ -9,6 +9,8 @@
   import { narratives as T, signText, signValue } from '#lib/copy/narratives';
   import Help from '#lib/components/Help.svelte';
   import Stage from '#lib/components/Stage.svelte';
+  import ShareCard from '#lib/components/ShareCard.svelte';
+  import { shell } from '#lib/copy/shell';
 
   let data = $state<NamedList | null>(null);
   let failed = $state(false);
@@ -107,6 +109,8 @@
     <div><b>{#if moved}{chg(x.since)}{:else}<span class="nyet">{T.notYet}</span>{/if}</b><span>{moved ? T.one.figNow(age) : T.one.firstPrice}</span></div>
     <div><b>{T.of(hits, x.warning_signs.length)}</b><span>{T.one.figSigns}</span></div>
   </section>
+
+  {#if moved}<section class="sec" aria-label={shell.shareH}><ShareCard kind="narrative" id={x.id} label={shell.shareH} /></section>{/if}
 
   <section class="sec" aria-labelledby="cd-h">
     <div class="bh"><h2 id="cd-h">{T.one.signsH(hits, x.warning_signs.length)}<Help key="narr-signs" label={T.cols.signs} /></h2><span class="meta">{T.one.signsMeta}</span></div>

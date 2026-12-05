@@ -118,6 +118,8 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/lists/{id}", s.list)
 	m.HandleFunc("GET /api/narratives/named", s.calls)
 	m.HandleFunc("GET /api/narratives/solana", s.solanaView)
+	m.HandleFunc("GET /api/cards/{kind}/{id}", s.cardPNG)
+	m.HandleFunc("GET /s/{kind}/{id}", s.sharePage)
 	m.HandleFunc("GET /api/mood", s.ready(s.mood))
 	m.HandleFunc("GET /api/buyers", s.ready(s.buyers))
 	m.HandleFunc("GET /api/editions", s.editions)

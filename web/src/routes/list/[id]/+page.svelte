@@ -9,6 +9,8 @@
   import { lists as L } from '#lib/copy/lists';
   import Help from '#lib/components/Help.svelte';
   import RecordLine from '#lib/components/RecordLine.svelte';
+  import ShareCard from '#lib/components/ShareCard.svelte';
+  import { shell } from '#lib/copy/shell';
 
   const id = $derived(page.params.id ?? '');
   const day = $derived(page.url.searchParams.get('day') ?? undefined);
@@ -79,6 +81,8 @@
     {/if}
     {#if id === 'new_pools'}<p class="def">{L.one.noComparison}. {L.ownRandom}.</p>{/if}
     {#if card?.from}<RecordLine text={`${L.record(longDate(card.from))} ${L.proof}`} />{/if}
+    <!-- the card exists once the day-later average does (HANDOFF redraw 11) -->
+    {#if row && row.at['24h'].n >= (card?.min_tokens ?? 30) && row.range_24h}<ShareCard kind="list" id={id} label={shell.shareH} />{/if}
   </section>
 
   <section class="sec" aria-labelledby="days-h">

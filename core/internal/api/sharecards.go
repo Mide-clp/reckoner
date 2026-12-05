@@ -1,0 +1,255 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"html"
+	"math"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/mide-clp/half-life/core/internal/app"
+	"github.com/mide-clp/half-life/core/internal/reportcard"
+	"github.com/mide-clp/longtail-platform/go/sharecard"
+	"github.com/mide-clp/longtail-platform/go/sharecard/themes/reckoner"
+)
+
+// Share cards (PLAN-v3.1 Thu 10, HANDOFF redraw 11, platform v0.17): one
+// number as a picture, for a list row and for a named narrative. Fixed text
+// filled from the same numbers the pages show; a card exists only once its
+// number does (a list with a day-later average from enough tokens, a
+// narrative with a line since it was named).
+
+// listNames are the lists' names as the pages print them (web/src/lib/copy/lists.ts).
+var listNames = map[string]string{
+	"trending_pools": "Trending on Solana", "trending_search_pools": "Most searched", "search_trending": "Trending on CoinGecko",
+	"gainers": "Biggest gainers", "losers": "Biggest losers", "new_pools": "Newly launched",
+}
+
+var errNoCard = errors.New("no card yet")
+
+var cards struct {
+	once sync.Once
+	r    *sharecard.Renderer
+	err  error
+}
+
+// renderer is the theme drawn with the designer's mark under the app's
+// current name (Reckoner's theme, named Half-Life until the rename).
+func (s *Server) renderer() (*sharecard.Renderer, error) {
+	cards.once.Do(func() {
+		t := reckoner.Theme()
+		t.Name = app.Name
+		cards.r, cards.err = sharecard.New(t, sharecard.Options{})
+	})
+	return cards.r, cards.err
+}
+
+const cardPromise = "What happened next, on Solana."
+
+// pctSay is a change in words: "12%", "8.1%", "0.42%".
+func pctSay(v float64) string {
+	a := math.Abs(v) * 100
+	switch {
+	case math.Round(a*10)/10 >= 10:
+		return fmt.Sprintf("%.0f%%", a)
+	case math.Round(a*100)/100 >= 1:
+		return fmt.Sprintf("%.1f%%", a)
+	}
+	return fmt.Sprintf("%.2f%%", a)
+}
+
+func trendSay(v float64) (string, string) {
+	if v < 0 {
+		return "down " + pctSay(v), "down"
+	}
+	return "up " + pctSay(v), "up"
+}
+
+func sizeSay(v float64) string {
+	if v < 0 {
+		return pctSay(v) + " down"
+	}
+	return pctSay(v) + " up"
+}
+
+func longDay(t time.Time) string { return fmt.Sprintf("%d %s %d", t.Day(), t.Month(), t.Year()) }
+
+// period is "4 to 13 December 2026", or with both months when they differ.
+func period(a, b time.Time) string {
+	if a.Year() == b.Year() && a.Month() == b.Month() {
+		if a.Day() == b.Day() {
+			return longDay(a)
+		}
+		return fmt.Sprintf("%d to %s", a.Day(), longDay(b))
+	}
+	return fmt.Sprintf("%d %s to %s", a.Day(), a.Month(), longDay(b))
+}
+
+func (s *Server) chip() string {
+	if s.S.Mode == "replay" && s.S.Kind == "synthetic" {
+		return "Sample data"
+	}
+	return ""
+}
+
+// listCard is a list's day-later average against its random tokens.
+func (s *Server) listCard(ctx context.Context, id string) (sharecard.Card, error) {
+	name, ok := listNames[id]
+	if !ok {
+		return sharecard.Card{}, errNoCard
+	}
+	_, cmps, from, err := s.reportCard(ctx)
+	if err != nil {
+		return sharecard.Card{}, err
+	}
+	c, ok := cmps[id]
+	h := c.List.At["24h"]
+	if !ok || from == nil || h.TooFew || h.N < reportcard.MinTokens || !c.List.HasRange {
+		return sharecard.Card{}, errNoCard
+	}
+	last := time.Now().UTC().AddDate(0, 0, -1)
+	if last.Before(*from) {
+		last = *from
+	}
+	say, trend := trendSay(h.Mean)
+	clear := c.List.Lo24 > 0 || c.List.Hi24 < 0
+	headline := fmt.Sprintf("A token bought when it hit this list was %s a day later, on average.", say)
+	if !clear {
+		headline, say, trend = "A token bought when it hit this list was about level a day later. Some days up, some days down.", "about level", ""
+	}
+	sub := fmt.Sprintf("From %d tokens. The true average is probably between %s and %s.", h.N, sizeSay(c.List.Lo24), sizeSay(c.List.Hi24))
+	rows := []sharecard.Range{{Label: name, Value: h.Mean, Lo: c.List.Lo24, Hi: c.List.Hi24}}
+	if ch := c.Control.At["24h"]; id != "new_pools" && !ch.TooFew && ch.N >= reportcard.MinTokens && c.Control.HasRange {
+		r, _ := trendSay(ch.Mean)
+		sub += " Random tokens: " + r + "."
+		rows = append(rows, sharecard.Range{Label: "Random tokens", Value: ch.Mean, Lo: c.Control.Lo24, Hi: c.Control.Hi24, Hollow: true})
+	}
+	lo, hi := 0.0, 0.0
+	for _, r := range rows {
+		lo, hi = math.Min(lo, r.Lo), math.Max(hi, r.Hi)
+	}
+	pad := math.Max(0.05, (hi-lo)*0.15)
+	return sharecard.Card{
+		Layout: sharecard.Statement, Promise: cardPromise, Chip: s.chip(),
+		Kicker:   fmt.Sprintf("%s, %s", name, period(from.UTC(), last)),
+		Headline: headline, Emphasis: say, Trend: trend, Sub: sub,
+		Chart:  &sharecard.Chart{Kind: sharecard.RangesChart, Min: lo - pad, Max: hi + pad, Zero: "no change", Rows: rows},
+		Source: "Each day's list written to Solana · Data by CoinGecko API",
+		Alt:    headline + " " + sub,
+	}, nil
+}
+
+// narrativeCard is a named narrative's coins against Bitcoin since the naming.
+func (s *Server) narrativeCard(ctx context.Context, id int64) (sharecard.Card, string, error) {
+	var name, stage string
+	var day time.Time
+	var signs, hit, coins int
+	err := s.DB.QueryRow(ctx, `select c.name, c.current, c.day,
+		(select count(*) from narrative_call_conditions k where k.call_id = c.id),
+		(select count(*) from narrative_call_conditions k where k.call_id = c.id and exists (select 1 from narrative_checks x where x.call_id = k.call_id and x.key = k.key
+			and x.day = (select max(day) from narrative_checks y where y.call_id = k.call_id and y.key = k.key) and x.read and not x.holds)),
+		(select count(*) from narrative_call_members m where m.call_id = c.id)
+		from narrative_calls c where c.id = $1`, id).Scan(&name, &stage, &day, &signs, &hit, &coins)
+	if err != nil {
+		return sharecard.Card{}, "", errNoCard
+	}
+	rows, err := s.DB.Query(ctx, `with b as (select day, price_usd::float8 p from coin_days where coin_id = 'bitcoin' and price_usd > 0)
+		select avg((d.price_usd::float8 / d0.price_usd::float8) / (b.p / b0.p)) - 1
+		from narrative_call_members m join narrative_calls c on c.id = m.call_id
+		join coin_days d0 on d0.coin_id = m.coin_id and d0.day = c.day and d0.price_usd > 0
+		join coin_days d on d.coin_id = m.coin_id and d.day >= c.day and d.price_usd > 0
+		join b on b.day = d.day join b b0 on b0.day = c.day
+		where c.id = $1 group by d.day order by d.day`, id)
+	if err != nil {
+		return sharecard.Card{}, "", err
+	}
+	var pts []float64
+	for rows.Next() {
+		var v float64
+		if err := rows.Scan(&v); err != nil {
+			rows.Close()
+			return sharecard.Card{}, "", err
+		}
+		pts = append(pts, v)
+	}
+	rows.Close()
+	if len(pts) < 2 {
+		return sharecard.Card{}, "", errNoCard
+	}
+	now := pts[len(pts)-1]
+	say, trend := trendSay(now)
+	stageSay := map[string]string{"emerging": "It is emerging.", "building": "It is building.", "fading": "It is fading.", "ended": "It has ended."}[stage]
+	headline := fmt.Sprintf("Since it was named, its coins are %s against Bitcoin.", say)
+	sub := strings.TrimSpace(fmt.Sprintf("%d of %d warning signs hit. %s Counted on the %d coins it had that day.", hit, signs, stageSay, coins))
+	return sharecard.Card{
+		Layout: sharecard.Statement, Promise: cardPromise, Chip: s.chip(),
+		Kicker:   fmt.Sprintf("%s, named on %s", name, longDay(day)),
+		Headline: headline, Emphasis: say, Trend: trend, Sub: sub,
+		Chart:  &sharecard.Chart{Kind: sharecard.LineChart, Points: pts, Start: fmt.Sprintf("Named %d %s", day.Day(), day.Month().String()[:3]), Ref: "Bitcoin"},
+		Source: "Prices: Data by CoinGecko API",
+		Alt:    name + ". " + headline + " " + sub,
+	}, name, nil
+}
+
+// cardFor resolves a share link's kind and id to its card and the page it stands for.
+func (s *Server) cardFor(ctx context.Context, kind, id string) (sharecard.Card, string, string, error) {
+	switch kind {
+	case "list":
+		c, err := s.listCard(ctx, id)
+		return c, "/list/" + id, listNames[id], err
+	case "narrative":
+		var n int64
+		if _, err := fmt.Sscan(id, &n); err != nil {
+			return sharecard.Card{}, "", "", errNoCard
+		}
+		c, name, err := s.narrativeCard(ctx, n)
+		return c, fmt.Sprintf("/narratives/%d", n), name, err
+	}
+	return sharecard.Card{}, "", "", errNoCard
+}
+
+// cardPNG serves GET /api/cards/{kind}/{id}.png?size=wide|square.
+func (s *Server) cardPNG(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSuffix(r.PathValue("id"), ".png")
+	c, _, _, err := s.cardFor(r.Context(), r.PathValue("kind"), id)
+	if err != nil {
+		writeErr(w, 404, "There is no card for this yet.")
+		return
+	}
+	rd, err := s.renderer()
+	if err != nil {
+		writeErr(w, 500, "The share image could not be drawn.")
+		return
+	}
+	rd.Serve(w, r, c, sharecard.ParseSize(r.URL.Query().Get("size")))
+}
+
+// sharePage serves GET /s/{kind}/{id}: the share link. Link-preview crawlers
+// read its tags and the wide card; a person is sent on to the page itself.
+func (s *Server) sharePage(w http.ResponseWriter, r *http.Request) {
+	kind, id := r.PathValue("kind"), r.PathValue("id")
+	c, page, name, err := s.cardFor(r.Context(), kind, id)
+	if err != nil {
+		http.Redirect(w, r, "/", http.StatusFound)
+		return
+	}
+	host := s.S.Domain
+	if host == "" {
+		host = r.Host
+	}
+	scheme := "https"
+	if r.TLS == nil && (strings.HasPrefix(host, "127.0.0.1") || strings.HasPrefix(host, "localhost")) {
+		scheme = "http"
+	}
+	base := scheme + "://" + host
+	m := sharecard.Meta{SiteName: app.Name, Title: name + " · " + app.Name, Description: c.Headline + " " + c.Sub,
+		PageURL: base + r.URL.Path, ImageURL: fmt.Sprintf("%s/api/cards/%s/%s.png?size=wide", base, kind, id), ImageAlt: c.Alt}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	fmt.Fprintf(w, "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>%s</title>\n%s<meta http-equiv=\"refresh\" content=\"0; url=%s\"></head>\n<body><p><a href=\"%s\">%s</a></p></body></html>\n",
+		html.EscapeString(m.Title), m.Tags(), html.EscapeString(page), html.EscapeString(page), html.EscapeString(c.Headline))
+}

@@ -22,4 +22,9 @@ export const shell = {
   errorLine: `${APP} could not load the numbers just now. Nothing is lost. Try again in a moment.`,
   tryAgain: 'Try again',
   loading: 'Loading the latest numbers',
+  // share cards (HANDOFF redraw 11)
+  shareH: 'Share this number',
+  shareCopy: 'Copy the share link',
+  shareCopied: 'Link copied',
+  shareDownload: 'Download the picture',
 };

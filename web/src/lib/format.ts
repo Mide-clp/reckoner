@@ -122,7 +122,7 @@ const abs1 = (a: number) => (a < 0.0001 ? 'under 0.01%' : a < 0.01 ? (a * 100).t
 /** "+4.2%", "−15.0%" */
 export const chg = (v: number | null | undefined) => (v == null ? '' : Math.abs(v) < 0.00005 ? '0.0%' : (v > 0 ? '+' : MINUS) + abs1(Math.abs(v)));
 /** the size of a change in words: "15%", "4.2%" */
-export const said = (v: number) => { const a = Math.abs(v) * 100; return a >= 10 ? Math.round(a) + '%' : a >= 1 ? a.toFixed(1) + '%' : a.toFixed(2) + '%'; };
+export const said = (v: number) => { const a = Math.abs(v) * 100; return Math.round(a * 10) / 10 >= 10 ? Math.round(a) + '%' : Math.round(a * 100) / 100 >= 1 ? a.toFixed(1) + '%' : a.toFixed(2) + '%'; };
 /** "down 15%", "up 4.2%" */
 export const chgSay = (v: number) => (v >= 0 ? `up ${said(v)}` : `down ${said(v)}`);
 /** "18% down", "4.2% up" */

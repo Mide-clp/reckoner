@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"sync"
 	"time"
@@ -12,8 +13,10 @@ import (
 // database, and readings land every 5 minutes.
 var listsCard struct {
 	sync.Mutex
-	at  time.Time
-	out map[string]any
+	at   time.Time
+	out  map[string]any
+	from *time.Time
+	cmp  map[string]reportcard.Comparison
 }
 
 const listsCardTTL = 5 * time.Minute
@@ -30,18 +33,27 @@ type horizonJSON struct {
 // share gone, and the comparison group with its draws. Every mean carries
 // its n; under reportcard.MinTokens it is marked too few to judge.
 func (s *Server) listsCardHandler(w http.ResponseWriter, r *http.Request) {
-	listsCard.Lock()
-	defer listsCard.Unlock()
-	if listsCard.out != nil && time.Since(listsCard.at) < listsCardTTL {
-		s.writeJSON(w, 200, listsCard.out)
-		return
-	}
-	ctx := r.Context()
-	var from *time.Time
-	if err := s.DB.QueryRow(ctx, `select min(fetched_at) from list_snapshots`).Scan(&from); err != nil {
+	out, _, _, err := s.reportCard(r.Context())
+	if err != nil {
 		writeErr(w, 500, "The lists could not be read.")
 		return
 	}
+	s.writeJSON(w, 200, out)
+}
+
+// reportCard is the report card as sent, with each row's comparison and the
+// recorder's first day, cached for listsCardTTL.
+func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]reportcard.Comparison, *time.Time, error) {
+	listsCard.Lock()
+	defer listsCard.Unlock()
+	if listsCard.out != nil && time.Since(listsCard.at) < listsCardTTL {
+		return listsCard.out, listsCard.cmp, listsCard.from, nil
+	}
+	var from *time.Time
+	if err := s.DB.QueryRow(ctx, `select min(fetched_at) from list_snapshots`).Scan(&from); err != nil {
+		return nil, nil, nil, err
+	}
+	cmps := map[string]reportcard.Comparison{}
 	now := time.Now().UTC()
 	out := map[string]any{"from": nil, "to": now, "min_tokens": reportcard.MinTokens, "resamples": reportcard.Resamples,
 		"gone_rule": "pool money under $1,000, or down 90% from first appearance, at any reading within 24 hours",
@@ -49,8 +61,7 @@ func (s *Server) listsCardHandler(w http.ResponseWriter, r *http.Request) {
 	if from != nil {
 		in, err := reportcard.Load(ctx, s.DB, *from, now)
 		if err != nil {
-			writeErr(w, 500, "The lists could not be read.")
-			return
+			return nil, nil, nil, err
 		}
 		hz := func(c reportcard.Card) map[string]horizonJSON {
 			m := map[string]horizonJSON{}
@@ -71,6 +82,7 @@ func (s *Server) listsCardHandler(w http.ResponseWriter, r *http.Request) {
 		for _, id := range reportcard.Rows {
 			x := in[id]
 			cmp := reportcard.Compare(x.Tokens, x.Controls, 1)
+			cmps[id] = cmp
 			row := card(cmp.List)
 			row["id"] = id
 			row["comparison"] = card(cmp.Control)
@@ -82,6 +94,6 @@ func (s *Server) listsCardHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		out["from"], out["rows"] = from.UTC(), rows
 	}
-	listsCard.at, listsCard.out = time.Now(), out
-	s.writeJSON(w, 200, out)
+	listsCard.at, listsCard.out, listsCard.cmp, listsCard.from = time.Now(), out, cmps, from
+	return out, cmps, from, nil
 }
