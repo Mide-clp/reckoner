@@ -70,6 +70,13 @@ export const narratives = {
   loading: 'Reading the narratives…',
   error: 'The narratives could not be read just now.',
   tryAgain: 'Try again',
+  // the strip on the Lists home page (HANDOFF lists.js, deck 1: sentence first)
+  strip: {
+    h: 'Narratives.',
+    line: (k: number) => `${APP} has named ${n(k)} ${k === 1 ? 'narrative' : 'narratives'} since 5 December 2026.`,
+    sub: (beat: number, hit: number) => `${n(beat)} ${beat === 1 ? 'is' : 'are'} beating Bitcoin since ${beat === 1 ? 'it was' : 'they were'} named. ${n(hit)} ${hit === 1 ? 'has' : 'have'} hit a warning sign set on day one.`,
+    link: 'See every narrative',
+  },
   one: {
     headline: (name: string, day: string, say: string) => `Since ${name} was named on ${day}, its coins are ${say} against Bitcoin.`,
     headlineToday: (name: string) => `${name} was named today.`,

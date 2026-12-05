@@ -1,14 +1,15 @@
 <!-- Lists, the home page (PLAN-v3 2b; HANDOFF redraw 1, 5 Dec 00:14; copy deck section 1). The first plain page of
      the report card (Sun 6): the headline about the trending list, the record line, and one table of every list
-     against the random comparison. The strips, the wallet box and the chart band come later in the build order. -->
+     against the random comparison, then the Launchpads and Narratives strips. The wallet box and the chart band come later. -->
 <script lang="ts">
-  import { listsCard, meta as readMeta, weekPair, type CardPart, type ListsCard } from '#lib/api';
+  import { named, listsCard, meta as readMeta, weekPair, type CardPart, type ListsCard } from '#lib/api';
   import { firstReadAges, latest } from '#lib/week';
   import { verdict } from '#lib/copy/front';
   import { FLOOR_N } from '#lib/format';
   import { chg, n, pct, period, said, sizeSay, longDate } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { lists as W } from '#lib/copy/lists';
+  import { narratives as NT } from '#lib/copy/narratives';
     import Help from '#lib/components/Help.svelte';
   import RecordLine from '#lib/components/RecordLine.svelte';
   import { goto } from '$app/navigation';
@@ -31,6 +32,14 @@
     const at = p.week.tables.map((t) => ({ name: t.name, r: t.rows.find((r) => r.age === last.age) }))
       .filter((x) => x.r && x.r.survival != null && x.r.at_risk >= FLOOR_N).sort((a, b) => b.r!.survival! - a.r!.survival!);
     strip = { line: verdict.later(last.row, last.age), best: at.length > 1 ? W.launchpadsBest(at[0].name, pct(at[0].r!.survival), at[at.length - 1].name, pct(at[at.length - 1].r!.survival)) : '' };
+  }).catch(() => {});
+
+  // the Narratives strip: how many named, how many beat Bitcoin since, how many hit a warning sign (shown once one is named)
+  let narr = $state<{ k: number; beat: number; hit: number; first: boolean } | null>(null);
+  named().then((d) => {
+    if (!d.named.length) return;
+    const today = new Date().toISOString().slice(0, 10);
+    narr = { k: d.named.length, beat: d.named.filter((x) => x.since_series.length > 1 && (x.since ?? 0) > 0).length, hit: d.named.filter((x) => x.warning_signs.some((s) => s.hit)).length, first: d.named.every((x) => x.named_on === today) };
   }).catch(() => {});
 
   const NAME: Record<string, string> = W.rows;
@@ -142,10 +151,18 @@
       <a class="btn quiet" href="/launchpads">{W.launchpadsLink}</a>
     </section>
   {/if}
+  {#if narr}
+    <section class="strip" aria-labelledby="na-h">
+      <h2 id="na-h">{NT.strip.h}</h2>
+      <p>{NT.strip.line(narr.k)} <span class="soft">{narr.first ? NT.firstSub : NT.strip.sub(narr.beat, narr.hit)}</span></p>
+      <a class="btn quiet" href="/narratives">{NT.strip.link}</a>
+    </section>
+  {/if}
 {/if}
 
 <style>
   .strip { margin: 32px 0 0; padding: 16px 18px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); max-width: 46em; }
+  .strip .soft { color: var(--soft); }
   .strip h2 { font: 600 18px/24px var(--serif); margin: 0 0 4px; }
   .strip p { margin: 0 0 12px; font: 400 15px/22px var(--sans); }
   .few { color: var(--soft); font: 400 13px/18px var(--sans); }
