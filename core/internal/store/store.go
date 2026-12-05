@@ -11,13 +11,17 @@ import (
 	"github.com/mide-clp/half-life/core/migrations"
 )
 
+// renamed are migration files renamed after they ran (5 Dec), so a
+// database that ran the old name does not run the file again.
+var renamed = map[string]string{"0012_list_snapshots.sql": "0012_list_reads.sql"}
+
 // Open connects to dsn (or DATABASE_URL when empty), waiting up to
 // DATABASE_WAIT (default 2m) for the database in either mode, and migrates.
 func Open(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	if dsn == "" {
 		dsn = pdb.DSN()
 	}
-	pool, err := pdb.Start(ctx, dsn, pdb.Options{}, pdb.Folder{FS: migrations.FS, Dir: "."})
+	pool, err := pdb.Start(ctx, dsn, pdb.Options{}, pdb.Folder{FS: migrations.FS, Dir: ".", Renamed: renamed})
 	if err != nil {
 		return nil, fmt.Errorf("database: %w", err)
 	}
