@@ -40,7 +40,7 @@
     const line = 'M' + vs.map((v, i) => `${xi(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
     const at = (d: string) => s.findIndex((p) => p.day === d);
     const breaks = x.warning_signs.map((c) => (c.hit_on ? at(c.hit_on) : -1)).filter((i) => i >= 0);
-    return { h, L, R, Tp, B, ticks, y, line, area: `${line}L${xi(s.length - 1)} ${y(0)}L${xi(0)} ${y(0)}Z`, x0: xi(0), xn: xi(s.length - 1), k7: at(due7), xi, vs, s, breaks };
+    return { h, L, R, Tp, B, ticks, y, line, area: `${line}L${xi(s.length - 1)} ${y(0)}L${xi(0)} ${y(0)}Z`, x0: xi(0), xn: xi(s.length - 1), k7: at(due7), xi, vs, s, breaks, phone, first: breaks.length ? Math.min(...breaks) : -1 };
   });
 </script>
 
@@ -80,6 +80,10 @@
           <line x1={c.x0} x2={c.x0} y1={c.Tp - 8} y2={c.h - c.B} class="bl-call" /><text x={c.x0 + 6} y={c.Tp - 12} class="bl-call-lab">{T.one.namedMark(date(x.named_on))}</text>
           {#if c.k7 >= 0}<circle cx={c.xi(c.k7)} cy={c.y(c.vs[c.k7])} r="5" class="bl-mark" />{/if}
           {#each c.breaks as k (k)}<line x1={c.xi(k)} x2={c.xi(k)} y1={c.h - c.B - 10} y2={c.h - c.B} class="bl-break" />{/each}
+          {#if c.first >= 0}
+            {@const right = c.xi(c.first) > w * 0.6}
+            <text x={right ? c.xi(c.first) - 6 : c.xi(c.first) + 6} y={c.h - c.B - 14} text-anchor={right ? 'end' : 'start'} class="bl-call-lab">{c.phone ? T.one.signHitShort : T.one.signHit}</text>
+          {/if}
           <text x={c.L} y={c.h - 8} class="bl-ax">{date(c.s[0].day)}</text><text x={c.xn} y={c.h - 8} text-anchor="end" class="bl-ax">{date(c.s[c.s.length - 1].day)}</text>
         </svg>
       {:else}

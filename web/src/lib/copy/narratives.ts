@@ -46,7 +46,7 @@ export const narratives = {
   fadingSub: (k: number, names: string) => (k === 0 ? 'None is fading yet.' : `${n(k)} ${k === 1 ? 'is' : 'are'} fading: ${names}.`),
   noneHead: `${APP} has not named a narrative yet.`,
   noneSub: 'It names one when a group of coins starts beating Bitcoin together, and it checks once a day.',
-  def: 'A narrative is a group of coins on CoinGecko, such as AI agents, that start beating Bitcoin together. When one is named, Reckoner also sets 3 to 5 warning signs. As they are hit, the narrative fades, then ends.',
+  def: `A narrative is a group of coins on CoinGecko, such as AI agents, that start beating Bitcoin together. When one is named, ${APP} also sets 3 to 5 warning signs. As they are hit, the narrative fades, then ends.`,
   btc: (down: boolean, p: number, from: number, to: number) =>
     `Bitcoin itself is ${down ? 'down' : 'up'} ${pctSay(p)} over the last 30 days, from $${Math.round(from).toLocaleString('en-US')} to $${Math.round(to).toLocaleString('en-US')}.${down ? ' When Bitcoin falls, beating it can still mean losing money.' : ''}`,
   tableH: (d: string) => `Every narrative, as of ${d}`,
@@ -81,6 +81,8 @@ export const narratives = {
     chartWait: 'The line starts tomorrow, after the first daily price.',
     src: 'Prices: Data by CoinGecko API. The line at 0% is Bitcoin: above it, these coins did better.',
     zero: 'Bitcoin',
+    signHit: 'a warning sign was hit',
+    signHitShort: 'sign hit',
     namedMark: (d: string) => `Named ${d}`,
     d7: (say: string) => `Seven days after it was named, its coins were ${say} against Bitcoin.`,
     d7Due: (k: number, d: string) => `It was named ${k === 0 ? 'today' : k === 1 ? '1 day ago' : `${n(k)} days ago`}. Its 7-day result is due on ${d}.`,
