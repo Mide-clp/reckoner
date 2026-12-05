@@ -122,7 +122,7 @@ func (s *Server) mood(w http.ResponseWriter, r *http.Request) {
 		out = append(out, map[string]any{"day": d.Day.Format("2006-01-02"), "fear_greed": d.FearGreed, "sol_usd": d.SolUSD, "new_pools": d.NewPools})
 	}
 	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "days": out, "latest": latest, "missing": missing,
-		"note": "Mood is context. It is not part of any survival figure. New pools are the pools Half-Life followed that day, not every pool born."})
+		"note": "Mood is context. It is not part of any survival number. New pools are the pools Half-Life checked that day, not every pool launched."})
 }
 
 func (s *Server) buyers(w http.ResponseWriter, r *http.Request) {
@@ -154,7 +154,7 @@ func (s *Server) buyers(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "base_share": res.BaseShare, "ranked_on_born_before": res.BandsRankedBefore,
 		"base": "tokens born from ranked_on_born_before on with a recorded early buy", "min_buys": publish.BuyerMin,
 		"qualifying_wallets": len(res.Buyers), "bands": bands, "public_wallets": public,
-		"note": "Wallet addresses are personal: none is listed unless its owner signed in and chose to show it. Early buys are read from CoinGecko pool trades, at most 300 a pool, so busy pools are under-counted. Wallets are ranked on tokens born before ranked_on_born_before and the bands report only later tokens, so a band is not scored on the record it was ranked on. Shares are pulled toward the average for small samples. This is not advice."})
+		"note": "Wallet addresses are personal: none is listed unless its owner signed in and chose to show it. Early buys are read from CoinGecko pool trades, at most 300 a pool, so busy pools are under-counted. Wallets are ranked on tokens launched before ranked_on_born_before. The bands report only later tokens, so a band is not scored on the record it was ranked on. Shares are pulled toward the average for small samples. This is not advice."})
 }
 
 // pipeline is the line of stations, counted over the 24 hours before as_of.
@@ -180,7 +180,7 @@ func (s *Server) pipeline(w http.ResponseWriter, r *http.Request) {
 		Note  string `json:"note,omitempty"`
 	}
 	mk := func(id, label string) *station { return &station{ID: id, Label: label, Spark: make([]int, 24)} }
-	sampled, r1, r24, r7 := mk("sampled", "Followed"), mk("read_1h", "Checked at 1 hour"), mk("read_24h", "Checked at 1 day"), mk("read_7d", "Checked at 7 days")
+	sampled, r1, r24, r7 := mk("sampled", "Checked"), mk("read_1h", "Checked at 1 hour"), mk("read_24h", "Checked at 1 day"), mk("read_7d", "Checked at 7 days")
 	for _, l := range res.Data.Launches {
 		if i := bin(l.BornAt); i >= 0 {
 			sampled.Count++
@@ -198,7 +198,7 @@ func (s *Server) pipeline(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	born := mk("born", "Born on Solana")
+	born := mk("born", "Launched on Solana")
 	if res.SampledShare != nil && *res.SampledShare > 0 {
 		for i, v := range sampled.Spark {
 			born.Spark[i] = int(float64(v) / *res.SampledShare)
@@ -210,7 +210,7 @@ func (s *Server) pipeline(w http.ResponseWriter, r *http.Request) {
 	}
 	// product review finding 2: name what it counts; it is the base of
 	// the week's tables, cohort.n on every other route
-	tables := mk("tables", "Tokens followed, born "+res.Cohort.Label())
+	tables := mk("tables", "Tokens checked, launched "+res.Cohort.Label())
 	tables.Count = res.Cohort.N
 	tables.Note = "the tokens this week's tables are about"
 	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "stations": []*station{born, sampled, r1, r24, r7, tables}})

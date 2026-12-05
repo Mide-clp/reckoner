@@ -23,7 +23,7 @@ var Loops = []Loop{
 	{"launchpads.map", "Launchpad map", "Daily, 00:05 UTC", 10, "F2 Launchpad map"},
 	{"sampler", "Following new tokens", "Every 5 minutes, half-hour slots", 6000, "F3 Sampler"},
 	{"reader", "Checks as a token ages", "Every 2 minutes", 3000, "F4 Readings as a pool ages"},
-	{"backfill", "Older weeks", "Off: CoinGecko returns too few pools born days ago (checked 3 Dec 2026)", 0, "F5 Older cohorts on day one"},
+	{"backfill", "Older weeks", "Off: CoinGecko returns too few pools launched days ago (checked 3 Dec 2026)", 0, "F5 Older weeks on day one"},
 	{"birth", "Token info and safety checks; token info again at 7 days for tokens still trading", "Every 10 minutes", 5000, "F17 Did the safety checks predict death?"},
 	{"narratives", "Themes", "Daily, 00:20 UTC", 10, "F22 Narratives"},
 	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "F23 Market mood"},

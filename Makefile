@@ -64,3 +64,6 @@ drill: ## the memo path on a local validator with a key made in memory, then edi
 
 scan: ## no keys, tokens or private files in what git would publish
 	python3 scripts/check-no-secrets.py
+
+COPY_LINT_PATHS ?= web/src core/internal
+include platform/copy-lint.mk

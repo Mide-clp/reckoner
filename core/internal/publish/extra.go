@@ -123,7 +123,7 @@ func (r *Result) computeDeaths() {
 				id := fmt.Sprintf("cause.%s.%s.%s.%s", s, def.Key, w.Key(), co.id)
 				sh := lifetable.NewShare(counts[s][co.id], total)
 				out = append(out, Cause{Cause: co.id, Label: co.label, Term: co.term, Count: counts[s][co.id], Share: sh, ExampleTx: example[s][co.id], FigureID: id})
-				f := figures.FromShare(id, fmt.Sprintf("Gone, cause “%s”, %s, born %s", co.label, r.PadName(s), w.Label()), sh,
+				f := figures.FromShare(id, fmt.Sprintf("Gone, cause “%s”, %s, launched %s", co.label, r.PadName(s), w.Label()), sh,
 					figures.Scope{Launchpad: s, Definition: def.Key, From: w.From, To: w.End(), Split: "cause:" + co.id}, r.AsOf)
 				f.Source = "deaths"
 				f.Definition = fmt.Sprintf("For each token that fell below the %s line, the largest liquidity removal between the check before and the check that found it gone. If it took half the pool or more, the cause is liquidity removed; otherwise faded away. Venues that do not report liquidity events are not covered.", note.FormatUSD(def.Floor))

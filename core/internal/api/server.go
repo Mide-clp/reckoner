@@ -107,7 +107,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/launchpads", s.ready(s.launchpads))
 	m.HandleFunc("GET /api/launchpads/{id}", s.ready(s.launchpad))
 	m.HandleFunc("GET /api/life-tables", s.ready(s.lifeTables))
-	m.HandleFunc("GET /api/cohorts", s.ready(s.cohorts))
+	m.HandleFunc("GET /api/cohorts", s.ready(s.cohorts)) // copy-lint-ignore: an API path, not words a reader sees
 	m.HandleFunc("GET /api/checks", s.ready(s.checks))
 	m.HandleFunc("GET /api/deaths", s.ready(s.deaths))
 	m.HandleFunc("GET /api/figures/{id}", s.ready(s.figure))
@@ -141,7 +141,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /card/launchpad/{file}", s.ready(s.cardLaunchpad))
 	m.HandleFunc("GET /card/edition/{file}", s.ready(s.cardEdition))
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
-		writeErr(w, http.StatusNotFound, "There is no such address in the API.")
+		writeErr(w, http.StatusNotFound, "There is nothing at this address.")
 	})
 	m.Handle("/", spa(s.S.WebDir))
 	return securityHeaders(s.fairUse(m))

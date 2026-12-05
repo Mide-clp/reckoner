@@ -61,7 +61,7 @@ func TestSurvivalTenCases(t *testing.T) {
 		{Survival{Scope: "Solana", From: from, To: to, N: 500, Age: "7d", Def: def("liquid_5k"), Due: &due, HalfLife: "1h"},
 			"Of 500 Solana tokens followed between 30 November and 6 December, none is 7 days old yet. The first 7-day figure is due 11 December. Half were gone by the 1-hour check."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 0, Age: "7d", Def: def("liquid_5k")},
-			"No Solana tokens born between 30 November and 6 December were followed."},
+			"No Solana tokens launched between 30 November and 6 December were checked."},
 		{Survival{Scope: "Meteora DBC", From: from, To: to, N: 3000, Age: "7d", Def: def("trading"), Share: share(1200, 2400), HalfLife: "over_30d"},
 			"2,400 of 3,000 Meteora DBC tokens followed between 30 November and 6 December have a 7-day check. Of those, 50% had traded that day after 7 days. The likely range is 48% to 52%. Fewer than half were gone by 30 days."},
 		{Survival{Scope: "LetsBonk", From: from, To: to, N: 4000, Age: "24h", Def: def("liquid_25k"), Share: share(40, 4000), HalfLife: "1h"},

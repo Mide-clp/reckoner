@@ -32,7 +32,7 @@ type bagRow struct {
 func (s *Server) bags(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if s.Hooks.Bags == nil {
-		writeErr(w, http.StatusConflict, "My bags reads live balances; this copy is in replay mode.")
+		writeErr(w, http.StatusConflict, "My bags reads live balances. This copy shows sample data, so it cannot read a wallet.")
 		return
 	}
 	visitor := r.RemoteAddr

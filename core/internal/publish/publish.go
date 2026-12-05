@@ -439,7 +439,7 @@ func (r *Result) tableFigures(t lifetable.Table, w Week, ls []lifetable.Launch) 
 	}
 	hid := HalfLifeID(t.Launchpad, t.Definition, w.Key())
 	sc := figures.Scope{Launchpad: t.Launchpad, Definition: t.Definition, From: w.From, To: w.End()}
-	title := fmt.Sprintf("Half-life, %s, born %s", r.PadName(t.Launchpad), w.Label())
+	title := fmt.Sprintf("Half-life, %s, launched %s", r.PadName(t.Launchpad), w.Label())
 	var f figures.Figure
 	switch t.HalfLife {
 	case "":
@@ -493,9 +493,9 @@ func (r *Result) funnelFigures(pad string, w Week) {
 	}
 	rs := r.Runners[fk]
 	id := RunnersID(pad, w.Key())
-	f := figures.FromShare(id, fmt.Sprintf("Runners, %s, born %s", name, w.Label()), rs,
+	f := figures.FromShare(id, fmt.Sprintf("Runners, %s, launched %s", name, w.Label()), rs,
 		figures.Scope{Launchpad: pad, Definition: "liquid_5k", From: w.From, To: w.End(), Split: "runner"}, r.AsOf)
-	f.Definition = fmt.Sprintf("A runner is a token whose price stood at %.0f times its first check or more at two checks in a row, in a pool holding at least %s. Checks are taken at fixed ages, so a spike between two checks is not seen. A token with fewer than three priced checks is left out.", lifetable.RunnerMultiple, note.FormatUSD(lifetable.RunnerFloorUSD))
+	f.Definition = fmt.Sprintf("A runner is a token whose price stood at %.0f times its first check or more at two checks in a row. Its pool must hold at least %s. Checks are taken at fixed ages, so a spike between two checks is not seen. A token with fewer than three checks that read a price is left out.", lifetable.RunnerMultiple, note.FormatUSD(lifetable.RunnerFloorUSD))
 	r.Figures[id] = f
 }
 

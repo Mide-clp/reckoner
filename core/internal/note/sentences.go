@@ -175,7 +175,7 @@ func (s Survival) Build() Sentence {
 	var text string
 	switch {
 	case s.N == 0:
-		text = fmt.Sprintf("No %s tokens born %s were followed.", s.Scope, span)
+		text = fmt.Sprintf("No %s tokens launched %s were checked.", s.Scope, span)
 	case s.Due != nil:
 		text = join(
 			fmt.Sprintf("Of %s followed %s, none is %s old yet.", who, span, AgeWords(s.Age)),

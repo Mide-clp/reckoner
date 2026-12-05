@@ -91,7 +91,7 @@ type Definition struct {
 }
 
 const (
-	liquidMeans  = "A token is still trading at a check if its pool still holds %s or more to trade against. Once a check finds it below the %s line, it is gone from then on, and so is a token whose pool CoinGecko no longer returns."
+	liquidMeans  = "A token is still trading at a check if its pool still holds %s or more to trade against. Once a check finds it below the %s line, it is gone from then on. So is a token whose pool CoinGecko no longer returns."
 	tradingMeans = "A token traded that day if its pool had at least one trade in the day before the check. Once a check finds no trade, it is gone from then on."
 )
 
