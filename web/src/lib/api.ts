@@ -102,3 +102,8 @@ export type Named = {
 export type NarrativeRun = { day: string; categories: number; placed: number; named: number; note: string | null };
 export type NamedList = { named: Named[]; runs: NarrativeRun[]; bitcoin: { day: string; from: number; to: number; change_30d: number } | null };
 export const named = () => get<NamedList>('/api/narratives/named');
+
+// Narratives, the Solana view (A9): GeckoTerminal's busiest token groups through their Solana pools
+export type SolanaGroup = { id: string; name: string; pools: number; counted: number; change: number | null; volume: number | null; top: { name: string; pool: string; change: number } | null; stage: string };
+export type SolanaView = { from: string; stages_from: string; min_pools: number; max_pools: number; as_of?: string; compared_with?: string; early?: boolean; total?: number; beating?: number; groups: SolanaGroup[] };
+export const solanaView = () => get<SolanaView>('/api/narratives/solana');

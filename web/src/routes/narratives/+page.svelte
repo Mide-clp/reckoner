@@ -9,6 +9,11 @@
   import Help from '#lib/components/Help.svelte';
   import RecordLine from '#lib/components/RecordLine.svelte';
   import Stage from '#lib/components/Stage.svelte';
+  import NarrViews from '#lib/components/NarrViews.svelte';
+  import SolanaView from '#lib/components/SolanaView.svelte';
+  import { page } from '$app/state';
+
+  const solana = $derived(page.url.searchParams.get('view') === 'solana');
 
   let data = $state<NamedList | null>(null);
   let failed = $state(false);
@@ -59,7 +64,9 @@
   </div>
 {/snippet}
 
-{#if failed}
+{#if solana}
+  <SolanaView bitcoin={data?.bitcoin ?? null} />
+{:else if failed}
   <section class="err"><h1>{T.error}</h1><p><button class="btn quiet" onclick={load}>{T.tryAgain}</button></p></section>
 {:else if !data}
   <section class="hb solo" aria-busy="true"><p class="promise">{T.title}</p><p role="status">{T.loading}</p><div class="sk sk-h"></div></section>
@@ -67,6 +74,7 @@
   <section class="hb solo" aria-labelledby="verdict">
     <p class="promise">{T.promise}</p>
     <RecordLine text={T.since} />
+    <NarrViews solana={false} />
     {#if data.named.length === 0}
       <h1 id="verdict">{T.noneHead} <span>{T.noneSub}</span></h1>
       {@render btcLine()}

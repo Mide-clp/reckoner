@@ -115,7 +115,7 @@ func TestReplayServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		break
 	}
 	routes := []string{"/healthz", "/api/meta", "/api/launchpads", "/api/launchpads/" + pad, "/api/life-tables", "/api/cohorts",
-		"/api/checks", "/api/deaths", "/api/figures/" + fig, "/api/pools?figure=" + fig, "/api/narratives", "/api/lists/card", "/api/lists/trending_pools", "/api/narratives/named", "/api/mood", "/api/buyers",
+		"/api/checks", "/api/deaths", "/api/figures/" + fig, "/api/pools?figure=" + fig, "/api/narratives", "/api/lists/card", "/api/lists/trending_pools", "/api/narratives/named", "/api/narratives/solana", "/api/mood", "/api/buyers",
 		"/api/editions", "/api/editions/1", "/api/editions/1/dataset.json", "/api/editions/1/memo", "/api/pipeline", "/api/ops"}
 	for _, p := range routes {
 		code, body := get(p)

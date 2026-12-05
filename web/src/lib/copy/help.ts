@@ -27,6 +27,10 @@ export const help: Record<string, HelpEntry> = {
   'last-read': { text: narratives.help.latest },
   'narr-runs': { text: narratives.help.runs },
   'narr-coins': { text: narratives.help.coins },
+  'tg-vs': { text: narratives.help.tgVs },
+  'tg-vol': { text: narratives.help.tgVol },
+  'tg-pools': { text: narratives.help.tgPools },
+  'tg-top': { text: narratives.help.tgTop },
   // shell badges
   'figures-from': { text: '' }, // filled in from meta.recorded_on by the layout
   example: { text: 'These numbers are made up to show how the pages work. They are not real tokens.' },
