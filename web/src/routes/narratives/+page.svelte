@@ -3,7 +3,7 @@
      GET /api/narratives/named. Not drawn yet: nothing; the wallet box shows once a narrative is named. -->
 <script lang="ts">
   import { named, type NamedList, type Named } from '#lib/api';
-  import { chg, date, longDate, n } from '#lib/format';
+  import { chg, date, longDate, n, nextDay } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { narratives as T, STAGE_ORDER } from '#lib/copy/narratives';
   import Help from '#lib/components/Help.svelte';
@@ -116,10 +116,10 @@
                 <td class="r bs" data-label={T.cols.since}>
                   <span class="bsw">
                     {#if sp}<svg class="nsp {x.stage_now}" width={sp.w} height={sp.h} viewBox="0 0 {sp.w} {sp.h}" aria-hidden="true"><line x1="0" x2={sp.w} y1={sp.zero} y2={sp.zero} class="nsp-zero" /><path d={sp.d} class="nsp-line" /></svg>{/if}
-                    {#if x.since_series.length > 1 && x.since != null}<b>{chg(x.since)}</b>{:else}<span class="soft">{T.notYet}</span>{/if}
+                    {#if x.since_series.length > 1 && x.since != null}<b>{chg(x.since)}</b>{:else}<span class="soft">{T.firstOn(date(nextDay(x.named_on)))}</span>{/if}
                   </span>
                 </td>
-                <td data-label={T.cols.top}>{#if x.top_coin_week}{x.top_coin_week.symbol}<small>{T.thisWeek(chg(x.top_coin_week.change_7d))}</small>{:else}<span class="soft">{T.notYet}</span>{/if}</td>
+                <td data-label={T.cols.top}>{#if x.top_coin_week}{x.top_coin_week.symbol}<small>{T.thisWeek(chg(x.top_coin_week.change_7d))}</small>{:else}<span class="soft">{T.firstOn(date(nextDay(x.named_on)))}</span>{/if}</td>
                 <td class="r" data-label={T.cols.ahead}>{x.ahead_this_week[1] > 0 ? T.of(x.ahead_this_week[0], x.ahead_this_week[1]) : ''}</td>
                 <td data-label={T.cols.signs}><span class="pips" aria-hidden="true">{#each x.warning_signs as s (s.key)}<i class={s.hit ? 'broken' : 'holding'}></i>{/each}</span>{T.of(hits(x), x.warning_signs.length)}</td>
               </tr>

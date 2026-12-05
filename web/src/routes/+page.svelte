@@ -61,25 +61,33 @@
     const span = from ? period(from, through(card), true) : '';
     // worst first by the day-later average; too few at the end
     const ok = rows.filter((r) => !few(r)).sort((a, b) => a.at['24h'].mean - b.at['24h'].mean);
-    const sorted = [...ok, ...rows.filter(few)];
+    const sorted = [...ok, ...rows.filter(few).filter((r) => r.tokens > 0)];
     // the first day-later numbers: a day after the recorder started
     const firstLater = card.from ? W.whenLater(card.from) : '';
     const started = card.from ? `${longDate(card.from)} at ${card.from.slice(11, 16)} UTC` : '';
-    return { T, trending, any24, from, span, sorted, firstLater, started };
+    // the table counts every token since the start, today's too; the headline only those a day old
+    const all = from ? period(from, card.to.slice(0, 10), true) : '';
+    return { T, trending, any24, from, span, all, sorted, firstLater, started };
   });
 </script>
 
 <svelte:head><title>{APP}: what happened to trending tokens on Solana</title></svelte:head>
 
-{#snippet cells(p: CardPart)}
-  {#if few(p)}
-    <td class="few" data-label={W.cols.d1} colspan="3">{W.tooFew(p.at['24h'].n, card?.min_tokens ?? 30)}</td>
+<!-- each age stands alone (user audit 5 Dec): a list with enough tokens at 1 hour shows its 1-hour number even when
+     the day-later one is not ready; a cell with too few says how many so far, or "Not yet" when none, never "0 of 0" -->
+{#snippet cell(p: CardPart, h: '1h' | '6h' | '24h', label: string)}
+  {@const x = p.at[h]}
+  {#if x.n >= (card?.min_tokens ?? 30)}
+    <td class="r" data-label={label}>{#if h === '24h'}<b>{chg(x.mean)}</b>{#if p.range_24h}<small>({chg(p.range_24h.lo)} to {chg(p.range_24h.hi)})</small>{/if}{:else}{chg(x.mean)}{/if}</td>
   {:else}
-    <td class="r" data-label={W.cols.h1}>{chg(p.at['1h'].mean)}</td>
-    <td class="r" data-label={W.cols.h6}>{chg(p.at['6h'].mean)}</td>
-    <td class="r" data-label={W.cols.d1}><b>{chg(p.at['24h'].mean)}</b>{#if p.range_24h}<small>({chg(p.range_24h.lo)} to {chg(p.range_24h.hi)})</small>{/if}</td>
+    <td class="r few" data-label={label}>{W.cellFew(x.n)}</td>
   {/if}
-  <td class="r" data-label={W.cols.gone}>{few(p) || !p.gone.of ? '' : pct(p.gone.share)}</td>
+{/snippet}
+{#snippet cells(p: CardPart)}
+  {@render cell(p, '1h', W.cols.h1)}
+  {@render cell(p, '6h', W.cols.h6)}
+  {@render cell(p, '24h', W.cols.d1)}
+  <td class="r" data-label={W.cols.gone}>{few(p) || !p.gone.of ? W.cellFew(p.at['24h'].n) : pct(p.gone.share)}</td>
 {/snippet}
 
 {#if failed}
@@ -110,7 +118,7 @@
     {#if !v.any24}
       <div class="empty1"><b>{card.from ? W.fillsH(card.from) : ''}</b><p>{W.fills}</p></div>
     {:else}
-      <div class="bh"><h2 id="rc-h">{W.tableH}<Help key="rc" label={W.tableH} /></h2><span class="meta">{v.span} · {W.worstFirst}</span></div>
+      <div class="bh"><h2 id="rc-h">{W.tableH}<Help key="rc" label={W.tableH} /></h2><span class="meta">{v.all} · {W.worstFirst}</span></div>
       <div class="scrollx">
         <table class="t rc">
           <thead><tr>

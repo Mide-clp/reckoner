@@ -2,7 +2,7 @@
      of their Solana pools a day, against Bitcoin. Names nothing and keeps no record; before 12 Dec every stage is Too early. -->
 <script lang="ts">
   import { solanaView, type SolanaView, type NamedList } from '#lib/api';
-  import { chg, date, longDate, n } from '#lib/format';
+  import { chg, date, longDate, n, nextDay } from '#lib/format';
   import { narratives as T } from '#lib/copy/narratives';
   import Help from '#lib/components/Help.svelte';
   import RecordLine from '#lib/components/RecordLine.svelte';
@@ -21,6 +21,7 @@
   const S = T.sol;
   const early = $derived(data?.early ?? true);
   const first = $derived(!!data && data.as_of === data.compared_with);
+  const firstOn = $derived(data?.as_of ? date(nextDay(data.as_of)) : '');
   const cols = $derived(S.cols(early));
   const shown = $derived(data ? (all ? data.groups : data.groups.slice(0, 10)) : []);
 </script>
@@ -65,9 +66,9 @@
           {#each shown as g (g.id)}
             <tr>
               <td><b>{g.name}</b></td>
-              <td data-label={cols.stage}>{#if g.stage === 'too_early'}<span class="soft">{S.tooEarly}</span>{:else if g.stage === 'none'}<span class="soft">{S.noStage}</span>{:else}<Stage stage={g.stage} />{/if}</td>
+              <td data-label={cols.stage}>{#if g.stage === 'too_early'}<span class="soft">{data.stages_from ? S.stageFrom(date(data.stages_from)) : S.tooEarly}</span>{:else if g.stage === 'none'}<span class="soft">{S.noStage}</span>{:else}<Stage stage={g.stage} />{/if}</td>
               {#if first}
-                <td class="r soft" data-label={cols.vs}>{T.notYet}</td><td class="r soft" data-label={cols.vol}>{T.notYet}</td><td class="soft" data-label={cols.top}>{T.notYet}</td>
+                <td class="r soft" data-label={cols.vs}>{T.firstOn(firstOn)}</td><td class="r soft" data-label={cols.vol}>{T.firstOn(firstOn)}</td><td class="soft" data-label={cols.top}>{T.firstOn(firstOn)}</td>
               {:else if g.change == null}
                 <td colspan="3" class="soft" data-label={cols.vs}>{S.tooFew(g.counted, data.min_pools)}</td>
               {:else}

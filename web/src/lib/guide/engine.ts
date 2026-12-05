@@ -208,7 +208,7 @@ export function mountGuide(root, data) {
   const NS = G.stations.length, STEPS = [{ build: 0, name: 'An empty sheet' }].concat(PARTS.map(p => ({ build: p.n, part: p.n, name: p.name })), G.stations.map((t, i) => ({ build: NP, station: i, name: sh(t) })));
   const MAX = STEPS.length - 1, BUILT = NP, LIFE0 = NP + 1;
   const SEGN = Object.fromEntries(G.segs.map(q => [q[0], q[1]])), segStops = k => G.stations.filter(t => t.seg === k);
-  const SEGS = [{ a: 0, b: 0, name: 'Sheet' }, { a: 1, b: NP, name: 'The build' }].concat(G.segs.map(([k, nm, sh]) => { const st = segStops(k); return { a: LIFE0 + G.stations.indexOf(st[0]), b: LIFE0 + G.stations.indexOf(st[st.length - 1]), name: nm, short: sh }; }));
+  const SEGS = [{ a: 0, b: 0, name: 'Start' }, { a: 1, b: NP, name: 'The build' }].concat(G.segs.map(([k, nm, sh]) => { const st = segStops(k); return { a: LIFE0 + G.stations.indexOf(st[0]), b: LIFE0 + G.stations.indexOf(st[st.length - 1]), name: nm, short: sh }; }));
   const stopOf = i => { const t = G.stations[i], st = segStops(t.seg); return { seg: SEGN[t.seg], k: st.indexOf(t) + 1, of: st.length }; };
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   const partBy = v => { if (v == null) return null; v = G.alias[v] || v; const p = PARTS.find(q => String(q.n) === String(v) || q.id === v); return p ? p.n : null; };
@@ -512,7 +512,7 @@ export function mountGuide(root, data) {
     const pb = $('[data-act=play]', gx); pb.innerHTML = GLYPH[s.playing ? 'pause' : 'play']; pb.setAttribute('aria-label', s.playing ? 'Pause' : 'Play'); pb.title = s.playing ? 'Pause' : 'Play';
     layersUI(); trackUI(); sheetUI(o); $('.gx-go', gx).hidden = s.step !== 0 || s.playing;
     const st = STEPS[s.step];
-    $('.now', gx).innerHTML = st.station != null ? (q => `<b>${esc(q.seg)}</b> · stop ${q.k} of ${q.of}: ${esc(st.name)}`)(stopOf(st.station)) : st.build ? `<b>The build</b> · part ${st.build} of ${NP}: ${esc(st.name)}` : `<b>Sheet</b> · step 0 of ${MAX}`;
+    $('.now', gx).innerHTML = st.station != null ? (q => `<b>${esc(q.seg)}</b> · stop ${q.k} of ${q.of}: ${esc(st.name)}`)(stopOf(st.station)) : st.build ? `<b>The build</b> · part ${st.build} of ${NP}: ${esc(st.name)}` : '<b>Not started</b> · press the button to build it';
     belowSync(); prevStep = s.step;
     const u = new URLSearchParams(location.search); u.set('view', s.view); u.set('step', s.step); u.delete('draw'); u.delete('play'); u.delete('explode'); u.delete('stage');
     if (s.sel) u.set('detail', s.sel); else u.delete('detail'); if (s.zoom) u.set('zoom', s.zoom); else u.delete('zoom');
@@ -541,7 +541,7 @@ export function mountGuide(root, data) {
   }
   function buildSheet(st) {
     const p = PARTS[st.part - 1];
-    return `<p class="kick"><span class="bn">${p.n}</span>Part ${p.n} of ${NP} placed · ${esc(G.kinds[p.kind])}</p><h2>${esc(p.name)}</h2><p class="lbl">${esc(p.line)}</p><p class="does">${esc(p.means)}</p>
+    return `<p class="kick"><span class="bn">${p.n}</span>Part ${p.n} of ${NP}</p><h2>${esc(p.name)}</h2><p class="lbl">${esc(p.line)}</p><p class="does">${esc(p.means)}</p>
       <h3>Where you meet it</h3>${whereLink(p)}
       <div class="nav"><button class="btn2 q" data-go="step" data-n="${st.build - 1}">Back</button><button class="btn2" data-go="step" data-n="${st.build + 1}">${st.build === NP ? 'Follow a token on a list' : 'Next part'}</button></div>`;
   }

@@ -15,7 +15,9 @@ export const lists = {
   },
   /** "That is the average of 412 tokens that made the list from 4 to 13 December 2026. The true average is probably between 11% down and 3% down." */
   under: (k: number, period: string, lo: string, hi: string) =>
-    `That is the average of ${n(k)} tokens that made the list ${period.includes(' to ') ? 'from' : 'on'} ${period}. The true average is probably between ${lo} and ${hi}.`,
+    `That is the average of the ${n(k)} tokens from ${period} that are a day old. The true average is probably between ${lo} and ${hi}.`,
+  /** One cell with too few tokens at that age (user audit 5 Dec): how many so far, or not yet. */
+  cellFew: (k: number) => (k === 0 ? 'Not yet' : `${n(k)} so far`),
   record: (since: string) => `${APP} has saved these lists every 15 minutes since ${since}.`,
   proof: "Each day's lists are written to Solana that night, so nobody can change them later.",
   /** Until the first daily record is on Solana (audit 5 Dec, item 3): say what happens, not what has not happened yet. */

@@ -97,7 +97,7 @@ func (s *Server) listCard(ctx context.Context, id string) (sharecard.Card, error
 	if !ok {
 		return sharecard.Card{}, errNoCard
 	}
-	_, cmps, from, err := s.reportCard(ctx)
+	out, cmps, from, err := s.reportCard(ctx)
 	if err != nil {
 		return sharecard.Card{}, err
 	}
@@ -138,7 +138,7 @@ func (s *Server) listCard(ctx context.Context, id string) (sharecard.Card, error
 		Kicker:   fmt.Sprintf("%s, %s", name, period(from.UTC(), last)),
 		Headline: headline, Emphasis: say, Trend: trend, Sub: sub,
 		Chart:  &sharecard.Chart{Kind: sharecard.RangesChart, Min: lo - pad, Max: hi + pad, Zero: "no change", Rows: rows},
-		Source: "Each day's list written to Solana · Data by CoinGecko API",
+		Source: listSource(out),
 		Alt:    headline + " " + sub,
 	}, nil
 }
@@ -249,7 +249,8 @@ func (s *Server) sharePage(w http.ResponseWriter, r *http.Request) {
 	m := sharecard.Meta{SiteName: app.Name, Title: name + " · " + app.Name, Description: c.Headline + " " + c.Sub,
 		PageURL: base + r.URL.Path, ImageURL: fmt.Sprintf("%s/api/cards/%s/%s.png?size=wide", base, kind, id), ImageAlt: c.Alt}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=300")
+	// short, so a shared picture never lags the page it came from
+	w.Header().Set("Cache-Control", "public, max-age=60")
 	fmt.Fprintf(w, "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>%s</title>\n%s<meta http-equiv=\"refresh\" content=\"0; url=%s\"></head>\n<body><p><a href=\"%s\">%s</a></p></body></html>\n",
 		html.EscapeString(m.Title), m.Tags(), html.EscapeString(page), html.EscapeString(page), html.EscapeString(c.Headline))
 }
@@ -262,4 +263,13 @@ func (s *Server) cardEnd(ctx context.Context) (time.Time, bool) {
 	}
 	t, ok := out["to"].(time.Time)
 	return t, ok
+}
+
+// listSource says the lists are on Solana only once a daily record is
+// (the page says the same; user audit 5 Dec).
+func listSource(card map[string]any) string {
+	if r, ok := card["records"].(map[string]int); ok && r["on_solana"] > 0 {
+		return "Each day's list written to Solana · Data by CoinGecko API"
+	}
+	return "Data by CoinGecko API"
 }

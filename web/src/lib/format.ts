@@ -124,10 +124,13 @@ const abs1 = (a: number) => (a < 0.0001 ? 'under 0.01%' : a < 0.01 ? (a * 100).t
 /** "+4.2%", "−15.0%" */
 export const chg = (v: number | null | undefined) => (v == null ? '' : Math.abs(v) < 0.00005 ? '0.0%' : (v > 0 ? '+' : MINUS) + abs1(Math.abs(v)));
 /** the size of a change in words: "15%", "4.2%" */
-export const said = (v: number) => { const a = Math.abs(v) * 100; return Math.round(a * 10) / 10 >= 10 ? Math.round(a) + '%' : Math.round(a * 100) / 100 >= 1 ? a.toFixed(1) + '%' : a.toFixed(2) + '%'; };
+export const said = (v: number) => { const a = Math.abs(v) * 100; return a >= 99.5 && a < 100 ? a.toFixed(1) + '%' : Math.round(a * 10) / 10 >= 10 ? Math.round(a) + '%' : Math.round(a * 100) / 100 >= 1 ? a.toFixed(1) + '%' : a.toFixed(2) + '%'; };
 /** "down 15%", "up 4.2%" */
 export const chgSay = (v: number) => (v >= 0 ? `up ${said(v)}` : `down ${said(v)}`);
 /** "18% down", "4.2% up" */
 export const sizeSay = (v: number) => `${said(v)} ${v < 0 ? 'down' : 'up'}`;
 /** "between 18% down and 12% down" */
 export const rangeSay = (lo: number, hi: number) => `between ${said(lo)} ${lo < 0 ? 'down' : 'up'} and ${said(hi)} ${hi < 0 ? 'down' : 'up'}`;
+
+/** The day after a 'YYYY-MM-DD' (or a timestamp's) day, as 'YYYY-MM-DD'. */
+export const nextDay = (d: string) => new Date(Date.parse(d.slice(0, 10) + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);

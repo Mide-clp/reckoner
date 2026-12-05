@@ -30,7 +30,7 @@ var Rates = map[string]Rate{
 	"read": {PerMinute: 120, Burst: 60}, // pages, tables, figures, embeds
 	"file": {PerMinute: 20, Burst: 10},  // edition files and datasets
 	"auth": {PerMinute: 10, Burst: 10},  // sign-in and account changes
-	"bags": {PerMinute: 2, Burst: 5},    // My bags and wallet look-ups: each uncached answer spends a shared CoinGecko call
+	"bags": {PerMinute: 6, Burst: 10},   // My bags and wallet look-ups (user audit 5 Dec: two wallets and both tabs must fit); the daily per-visitor limit is the real guard
 }
 
 type bucket struct {
