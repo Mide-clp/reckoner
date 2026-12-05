@@ -107,7 +107,7 @@
 
   <section class="sec" aria-labelledby="rc-h">
     {#if !v.any24}
-      <div class="empty1"><b>{W.fillsH}</b><p>{W.fills}</p></div>
+      <div class="empty1"><b>{card.from ? W.fillsH(card.from) : ''}</b><p>{W.fills}</p></div>
     {:else}
       <div class="bh"><h2 id="rc-h">{W.tableH}</h2><span class="meta">{v.span} · {W.worstFirst}</span></div>
       <div class="scrollx">
@@ -144,7 +144,8 @@
     {/if}
   </section>
 
-  {#if strip && v.any24}
+  <!-- HANDOFF 5 Dec 02:55: the strips show on the first day too; they do not depend on the lists -->
+  {#if strip}
     <section class="strip" aria-labelledby="lp-h">
       <h2 id="lp-h">{W.launchpadsH}</h2>
       <p>{strip.line} {strip.best}</p>

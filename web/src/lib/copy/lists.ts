@@ -93,8 +93,14 @@ export const lists = {
   },
   // from the designer's Lists screen (HANDOFF 5 Dec 00:14, lists.js)
   tooFewHead: (seen: number, need: number) => `Too few to say yet what happened after a token hit Solana's trending list. ${APP} has seen ${n(seen)} so far, and needs ${n(need)}.`,
-  fillsH: 'The table fills in tomorrow.',
-  fills: `Each list needs a full day before ${APP} can say what happened to its tokens a day later.`,
+  // HANDOFF 5 Dec 02:55: the box names the same moment as the headline
+  fillsH: (from: string, now = new Date()) => {
+    const t = new Date(new Date(from).getTime() + 864e5), hm = t.toISOString().slice(11, 16);
+    const today = now.toISOString().slice(0, 10) === t.toISOString().slice(0, 10);
+    const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    return today ? `The table fills in today at ${hm} UTC.` : `The table fills in at ${hm} UTC on ${t.getUTCDate()} ${M[t.getUTCMonth()]} ${t.getUTCFullYear()}.`;
+  },
+  fills: `That is when the first tokens ${APP} saw are a day old. Until then it cannot say what happened to them a day later.`,
   ownRandom: `Picked at random by ${APP}, so it has no comparison`,
   defs: (gone: string) => `Each price is the average change from the moment a token first appeared on the list that day. Gone means ${gone}. Random tokens are compared with every list except Newly launched, which is already a random pick.`,
   worstFirst: 'worst first',
