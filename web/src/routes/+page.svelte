@@ -3,8 +3,8 @@
      against the random comparison, then the Launchpads and Narratives strips. The wallet box shows once the lists have a day; the chart band comes later. -->
 <script lang="ts">
   import { named, listsCard, meta as readMeta, weekPair, type CardPart, type ListsCard } from '#lib/api';
-  import { firstReadAges, latest } from '#lib/week';
-  import { verdict } from '#lib/copy/front';
+  import { firstReadAges, latest, sevenDayDue } from '#lib/week';
+  import { verdict, front } from '#lib/copy/front';
   import { FLOOR_N } from '#lib/format';
   import { chg, n, pct, period, said, sizeSay, longDate } from '#lib/format';
   import { APP } from '#lib/copy/app';
@@ -33,6 +33,8 @@
     const at = p.week.tables.map((t) => ({ name: t.name, r: t.rows.find((r) => r.age === last.age) }))
       .filter((x) => x.r && x.r.survival != null && x.r.at_risk >= FLOOR_N).sort((a, b) => b.r!.survival! - a.r!.survival!);
     strip = { line: verdict.later(last.row, last.age), best: at.length > 1 ? W.launchpadsBest(at[0].name, pct(at[0].r!.survival), at[at.length - 1].name, pct(at[at.length - 1].r!.survival)) : '' };
+    // before any token is a week old the strip says when the one-week number comes (design 14:21)
+    if (last.age !== '7d') strip.best = `${strip.best} ${front.weekDue(longDate(sevenDayDue(p.week.cohort.from, m)))}`.trim();
   }).catch(() => {});
 
   // the Narratives strip: how many named, how many beat Bitcoin since, how many hit a warning sign (shown once one is named)

@@ -47,6 +47,7 @@ export const front = {
   foot: (base: string) => `${base.charAt(0).toUpperCase()}${base.slice(1)}.`,
   pickH: 'Compare launchpads',
   pickLine: 'A launchpad is the site where a token is created, such as pump.fun. Choose one to see how its tokens did.',
+  weekDue: (when: string) => `The first one-week number arrives on ${when}.`,
   sevenDue: (when: string) => `No token from this week is a week old yet. The first one-week number arrives on ${when}.`,
   weighted: 'All launchpads together',
 };
