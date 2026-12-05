@@ -158,11 +158,25 @@ func (d *Deps) Members(ctx context.Context) error {
 }
 
 // LeftOutGroups are CoinGecko's groups whose coins follow the dollar or
-// another coin. A coin among the 250 largest of any of them is left out of
-// every narrative's frozen coins (coordinator, 5 Dec), as is a coin that
-// moved less than ScreenStill percent in 30 days.
-var LeftOutGroups = []string{"stablecoins", "synthetic-dollar", "yield-bearing-stablecoins", "wrapped-tokens", "bridged-tokens", "bridged-stablecoins",
-	"liquid-staking-tokens", "liquid-restaking-tokens", "liquid-staked-eth", "liquid-staked-sol", "liquid-staked-btc"}
+// another coin (coordinator, 5 Dec: stablecoins and wrapped, bridged and
+// staked coins never count in a narrative). Every coin among the 250
+// largest of the first four is left out. CoinGecko also tags some coins
+// that only have a wrapped or staked copy (SPX6900 in bridged-tokens, Lista
+// in liquid-staking-tokens on 5 Dec), so from the other groups a coin is
+// left out only when its own id or name says it is wrapped, bridged or
+// staked.
+var LeftOutGroups = []string{"stablecoins", "synthetic-dollar", "yield-bearing-stablecoins", "bridged-stablecoins",
+	"wrapped-tokens", "bridged-tokens", "liquid-staking-tokens", "liquid-restaking-tokens", "liquid-staked-eth", "liquid-staked-sol", "liquid-staked-btc"}
+
+// leftOutAlways is how many of LeftOutGroups leave out every coin in them.
+const leftOutAlways = 4
+
+var wrappedName = regexp.MustCompile(`(?i)wrap|bridg|stak|^w[a-z]{2,4}$`)
+
+// LeftOutCoin says whether a coin in group g of LeftOutGroups is left out.
+func LeftOutCoin(gi int, id, name string) bool {
+	return gi < leftOutAlways || wrappedName.MatchString(id) || wrappedName.MatchString(name)
+}
 
 // leftOut decides, once a UTC day, which coins no narrative counts. Each
 // group's answer is kept whole; a run stopped part way goes on from the
@@ -172,7 +186,7 @@ func (d *Deps) leftOut(ctx context.Context, c *cg.Caller, day time.Time) error {
 	if err := d.DB.QueryRow(ctx, `select count(*) from coins_left_out_days where day = $1`, day).Scan(&done); err != nil || done > 0 {
 		return err
 	}
-	for _, g := range LeftOutGroups {
+	for gi, g := range LeftOutGroups {
 		var have int
 		if err := d.DB.QueryRow(ctx, `select count(*) from category_reads where day = $1 and source = 'left_out_group' and key = $2 and status = 200`, day, g).Scan(&have); err != nil {
 			return err
@@ -185,7 +199,8 @@ func (d *Deps) leftOut(ctx context.Context, c *cg.Caller, day time.Time) error {
 			return fmt.Errorf("left-out group %s: %w", g, err)
 		}
 		var rows []struct {
-			ID string `json:"id"`
+			ID   string `json:"id"`
+			Name string `json:"name"`
 		}
 		if err := json.Unmarshal(r.Body, &rows); err != nil {
 			return fmt.Errorf("left-out group %s: %w", g, err)
@@ -201,7 +216,7 @@ func (d *Deps) leftOut(ctx context.Context, c *cg.Caller, day time.Time) error {
 			return err
 		}
 		for _, x := range rows {
-			if x.ID == "" {
+			if x.ID == "" || !LeftOutCoin(gi, x.ID, x.Name) {
 				continue
 			}
 			if _, err := tx.Exec(ctx, `insert into coins_left_out (day, coin_id, reason) values ($1, $2, $3) on conflict do nothing`,
@@ -213,11 +228,6 @@ func (d *Deps) leftOut(ctx context.Context, c *cg.Caller, day time.Time) error {
 		if err := tx.Commit(ctx); err != nil {
 			return err
 		}
-	}
-	if _, err := d.DB.Exec(ctx, `insert into coins_left_out (day, coin_id, reason)
-		select distinct on (coin_id) day, coin_id, $2 from category_members where day = $1 and abs(change_30d) < $3 order by coin_id
-		on conflict do nothing`, day, fmt.Sprintf("moved less than %g%% in 30 days", ScreenStill), ScreenStill); err != nil {
-		return err
 	}
 	_, err := d.DB.Exec(ctx, `insert into coins_left_out_days (day, groups, at) values ($1, $2, $3) on conflict do nothing`, day, len(LeftOutGroups), d.now())
 	return err

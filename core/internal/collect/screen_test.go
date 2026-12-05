@@ -78,8 +78,12 @@ func TestMembersAndHistory(t *testing.T) {
 		t.Errorf("skips %d", n)
 	}
 	// the coins no narrative counts: every left-out group read once, the day marked complete
-	if n := count(t, d, `select count(*) from coins_left_out where day = '2026-12-05' and coin_id = 'liquid-staked-eth-3' and reason = 'in CoinGecko''s liquid-staked-eth group'`); n != 1 {
-		t.Error("a liquid-staked coin is not left out")
+	if n := count(t, d, `select count(*) from coins_left_out where day = '2026-12-05' and coin_id = 'stablecoins-3' and reason = 'in CoinGecko''s stablecoins group'`); n != 1 {
+		t.Error("a stablecoin is not left out")
+	}
+	// from the wrapped, bridged and staking groups only coins that say so (the fixture's are all named X)
+	if n := count(t, d, `select count(*) from coins_left_out where day = '2026-12-05' and reason like '%liquid-staked-eth%' and coin_id not like '%stak%'`); n != 0 {
+		t.Error("a coin that does not say it is staked was left out")
 	}
 	if n := count(t, d, `select count(*) from coins_left_out_days where day = '2026-12-05' and groups = 11`); n != 1 || calls["/coins/markets?stablecoins"] != 1 {
 		t.Errorf("left-out day not marked, or stablecoins read %d times", calls["/coins/markets?stablecoins"])
@@ -132,6 +136,22 @@ func TestScreenSkip(t *testing.T) {
 	for id, skip := range map[string]bool{"yield-bearing-tokens": true, "real-world-assets-rwa": true, "usd-stablecoin": true, "rwa-protocol": false, "meme-token": false} {
 		if (screenSkip(id) != "") != skip {
 			t.Errorf("%s: skip %v", id, !skip)
+		}
+	}
+}
+
+func TestLeftOutCoin(t *testing.T) {
+	for _, c := range []struct {
+		g        int
+		id, name string
+		out      bool
+	}{
+		{0, "dai", "Dai", true}, {4, "weth", "WETH", true}, {5, "l2-standard-bridged-weth-base", "L2 Standard Bridged WETH (Base)", true},
+		{6, "staked-ether", "Lido Staked Ether", true}, {4, "coinbase-wrapped-btc", "Coinbase Wrapped BTC", true},
+		{5, "spx6900", "SPX6900", false}, {6, "lista", "Lista DAO", false}, {6, "jito-governance-token", "Jito", false},
+	} {
+		if LeftOutCoin(c.g, c.id, c.name) != c.out {
+			t.Errorf("%s: left out %v", c.id, !c.out)
 		}
 	}
 }
