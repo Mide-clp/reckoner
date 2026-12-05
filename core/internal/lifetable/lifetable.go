@@ -82,7 +82,7 @@ type Definition struct {
 	Trading bool    `json:"trading"`
 	Label   string  `json:"label"`
 	// The one set of words for this meaning, used by every sentence, label
-	// and route (design review finding 4, docs/design WORDS.md): Name heads
+	// and route (design review finding 4): Name heads
 	// a figure ("still trading"), Says completes a sentence ("Of those,
 	// 2.5% were still trading after 7 days"), Means defines it.
 	Name  string `json:"name"`

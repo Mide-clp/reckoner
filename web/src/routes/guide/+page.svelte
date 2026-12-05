@@ -1,4 +1,4 @@
-<!-- The Guide, "A tour of {APP}" (PLAN-v3 Sat 12, early; HANDOFF 5 Dec 05:18; designer's guide.html). One drawn model, built part by
+<!-- The Guide, "A tour of {APP}". One drawn model, built part by
      part and then travelled by three journeys. The drawing is the engine in #lib/guide/engine.ts; the words are in
      #lib/copy/guide.ts; the figures come from the app's own API (#lib/guide/data.ts). Under the drawing: How to use it,
      The whole (three stills and the parts list), one line each for the rest, and All terms. -->

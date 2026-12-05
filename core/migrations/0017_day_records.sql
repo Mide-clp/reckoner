@@ -1,4 +1,4 @@
--- The daily record (PLAN-v3, A5): for each UTC day, the SHA-256 of the day's
+-- The daily record: for each UTC day, the SHA-256 of the day's
 -- list memberships as frozen in a file, and its memo on Solana.
 create table if not exists day_records (
   kind            text not null,

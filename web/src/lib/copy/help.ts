@@ -21,7 +21,7 @@ export const help: Record<string, HelpEntry> = {
   'w-appeared': { text: lists.w.help.appeared },
   'list-written': { text: `Each day's list is written to Solana as a fingerprint the night after, so nobody can change it later.` },
   'list-money': { text: 'The money in the token\'s pool when it first appeared on the list. Coins listed by CoinGecko have no pool here.' },
-  // Narratives (HANDOFF redraws 6 and 7, help-copy.js)
+  // Narratives
   'narr-stage': { text: narratives.help.stage },
   'narr-named': { text: narratives.help.named },
   'narr-since': { text: narratives.help.since },

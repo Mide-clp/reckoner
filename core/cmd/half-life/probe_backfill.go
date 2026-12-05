@@ -12,8 +12,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/cg"
 )
 
-// runProbeBackfill answers F5's question with our own pools (coordinator,
-// 5 Dec): can launches from days ago be found again without bias? It takes
+// runProbeBackfill answers F5's question with our own pools: can launches from days ago be found again without bias? It takes
 // a pump.fun half-hour our sampler followed live (2 Dec 20:30 to 21:00 UTC,
 // 100 pools, 97 gone by a day), reads the megafilter for the same
 // half-hour page by page (up to 40 pages), and counts how many of our

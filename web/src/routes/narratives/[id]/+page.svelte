@@ -1,4 +1,4 @@
-<!-- One narrative (PLAN-v3.1 Tue 8, HANDOFF redraw 7 and the 01:34 warning-sign table). The fixed sentence, its coins
+<!-- One narrative. The fixed sentence, its coins
      against Bitcoin since it was named, the 7-day result, its warning signs with the reading on the day and the latest,
      and the coins it had that day. Reads GET /api/narratives/named. Not drawn yet: the looking-back line and sharing. -->
 <script lang="ts">

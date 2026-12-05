@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// agree checks design review findings 4 and 6 (and docs/design WORDS.md): one figure has one value on
+// agree checks design review findings 4 and 6: one figure has one value on
 // every route that serves it, every count says what it counts, and each
 // meaning of alive has one set of words.
 func agree(t *testing.T, get func(string) (int, string)) {

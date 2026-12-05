@@ -1,4 +1,4 @@
-<!-- The wallet paste (HANDOFF redraw 1 and 9): a Solana address is 32 to 44 base58 letters and numbers. Nothing is
+<!-- The wallet paste: a Solana address is 32 to 44 base58 letters and numbers. Nothing is
      signed and the address is not stored; it goes to the wallet page in the address bar. -->
 <script lang="ts">
   import { goto } from '$app/navigation';

@@ -1,4 +1,4 @@
-// Package detector is the narrative detector (PLAN-v3.1, A6 and A7): no
+// Package detector is the narrative detector: no
 // AI, fixed rules, daily. For each screened CoinGecko category it reads its
 // members as frozen that day and their daily histories, fires three
 // signals against Bitcoin, places the category in a stage, and gives each

@@ -1,4 +1,4 @@
--- A6, A7 (PLAN-v3.1): each day's detector run, every screened category's
+-- A6, A7: each day's detector run, every screened category's
 -- numbers and stage, the calls with their members as frozen that day and
 -- their conditions, the daily checks of those conditions and the stage
 -- moves. A call is written before its outcome; the day's record goes to

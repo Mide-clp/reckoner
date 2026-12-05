@@ -1,4 +1,4 @@
-// The one number rule for every screen (PRODUCT-VOICE section 3, product review 1 findings 2, 3, 7 and 10).
+// The one number rule for every screen.
 // Headline sentences and big numbers say "1 in N"; tables and charts say percent; the big number's caption joins
 // them once with the count the figure was worked from. A figure from a week other than the one in view names it.
 
@@ -41,7 +41,7 @@ export function usd(v: number): string {
   if (v >= 1e6) return '$' + Math.round(v / 1e6) + ' million';
   return '$' + n(v);
 }
-/** a price: two significant figures under $1 ("$0.31", "$0.0042"), whole numbers above (HANDOFF 5 Dec 02:42) */
+/** a price: two significant figures under $1 ("$0.31", "$0.0042"), whole numbers above */
 export function price(v: number): string {
   if (v >= 1) return usd(v);
   if (v <= 0) return '$0';
@@ -111,14 +111,14 @@ export function joined(s: Share, age: string, weighted?: boolean): string {
   return `${o ? o + ' (' + pct(s.value) + ', ' : pct(s.value) + ' ('}${base(s, age, weighted)})`;
 }
 
-/** Half gone by as the checks drawn support it: the 30 day check is not drawn (HANDOFF 0.7), so a span reaching it is
+/** Half gone by as the checks drawn support it: the 30 day check is not drawn, so a span reaching it is
  *  "over 7 days". */
 export const halfSpan = (s: string | null | undefined) => (!s ? '' : /30 days/.test(s) ? 'over 7 days' : s);
 
 /** The fewest tokens a share needs (the API's own floor). */
 export const FLOOR_N = 30;
 
-// ---- changes (Lists): tables take a sign, sentences say "down 15%" (PRODUCT-VOICE section 3) ----
+// ---- changes (Lists): tables take a sign, sentences say "down 15%" ----
 const MINUS = '−';
 const abs1 = (a: number) => (a < 0.0001 ? 'under 0.01%' : a < 0.01 ? (a * 100).toFixed(2) + '%' : (a * 100).toFixed(1) + '%');
 /** "+4.2%", "−15.0%" */

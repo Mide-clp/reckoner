@@ -1,4 +1,4 @@
--- Coordinator, 5 Dec: a narrative's coins measure the story, not cash parked
+-- A narrative's coins measure the story, not cash parked
 -- in it. A coin in a stablecoin, wrapped, bridged or liquid-staking group on
 -- CoinGecko, or one that moved less than 5% in 30 days, is left out of every
 -- narrative's frozen coins. Decided once a UTC day, with the reason kept.

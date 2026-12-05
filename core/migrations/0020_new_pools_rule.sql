@@ -1,4 +1,4 @@
--- A2 (PLAN-v3.1): about 500 of the day's new pools are followed, chosen by
+-- A2: about 500 of the day's new pools are followed, chosen by
 -- a fixed rule anyone can recompute: the first byte of the SHA-256 of the
 -- pool's address is under 71 (71 in 256, about 28% of the roughly 1,800
 -- new pools seen a day). Every other list's tokens are all followed.

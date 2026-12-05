@@ -1,4 +1,4 @@
--- Narratives' daily reads (PLAN-v3, "must start collecting today"): CoinGecko's
+-- Narratives' daily reads: CoinGecko's
 -- category totals and the market, and the onchain categories with their
 -- Solana pools. None can be read for a past day, so each answer is kept
 -- whole as well as by row. Read once a day; a read is never repeated in a day.

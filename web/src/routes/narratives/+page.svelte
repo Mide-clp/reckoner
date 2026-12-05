@@ -1,4 +1,4 @@
-<!-- Narratives (PLAN-v3.1 Tue 8, HANDOFF redraw 6 and the 01:34 "nothing named yet" state). Five-second test: what it is
+<!-- Narratives. Five-second test: what it is
      for (the promise), what it says now (how many beat Bitcoin, which are fading), what to do (open one). Reads
      GET /api/narratives/named. Not drawn yet: nothing; the wallet box shows once a narrative is named. -->
 <script lang="ts">

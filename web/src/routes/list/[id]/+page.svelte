@@ -1,4 +1,4 @@
-<!-- One list (PLAN-v3.1 Mon 7; HANDOFF redraw 2, 5 Dec 00:14): the home page's headline for this list, its days with
+<!-- One list: the home page's headline for this list, its days with
      whether each day's record is written to Solana, and every token that first appeared on it on one day, with its
      price then, its price 1 hour, 6 hours and a day later, and its pool money then and a day later. -->
 <script lang="ts">
@@ -32,7 +32,7 @@
   const row = $derived(card?.rows.find((r) => r.id === id) ?? null);
   const today = new Date().toISOString().slice(0, 10);
   const written = (d: { day: string; memo_status: string | null }) => (d.memo_status === 'confirmed' ? L.one.writtenYes : d.day >= today ? L.one.writtenToday : L.one.writtenWait);
-  // HANDOFF 5 Dec 01:16: never a blank cell. A reading not taken yet says when it is due; one that failed says so.
+  // never a blank cell. A reading not taken yet says when it is due; one that failed says so.
   const HRS = { '1h': 1, '6h': 6, '24h': 24 } as const;
   const due = (t: ListToken, h: keyof typeof HRS) => {
     const at = new Date(new Date(t.first_seen_at).getTime() + HRS[h] * 36e5);
@@ -81,7 +81,7 @@
     {/if}
     {#if id === 'new_pools'}<p class="def">{L.one.noComparison}. {L.ownRandom}.</p>{/if}
     {#if card?.from}<RecordLine text={`${L.record(longDate(card.from))} ${card.records?.on_solana ? L.proof : L.proofNot}`} />{/if}
-    <!-- the card exists once the day-later average does (HANDOFF redraw 11) -->
+    <!-- the card exists once the day-later average does -->
     {#if row && row.at['24h'].n >= (card?.min_tokens ?? 30) && row.range_24h}<ShareCard kind="list" id={id} label={shell.shareH} />{/if}
   </section>
 

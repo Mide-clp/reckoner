@@ -1,4 +1,4 @@
-// Every word of the Guide (A tour of {APP}), from the designer's guide-content.js (HANDOFF 5 Dec 05:18). The app's name is
+// Every word of the Guide (A tour of {APP}), from the designer's guide-content.js. The app's name is
 // written {APP} here and put in by guideCopy(), so the rename on Fri 11 December changes one line (#lib/copy/app).
 // A value in {braces} is a live figure read by the page; one that is not available yet leaves its sentence out.
 /* eslint-disable */
@@ -118,7 +118,7 @@ function make() {
   // What {APP} never does without you: one line under the model, and a mark on Your wallet
   G.neverLine = 'Nothing here needs your approval or an account, and {APP} never moves money.';
 
-  // All terms, in the one word list (docs/design/WORDS.md) and the term list of product review 1. The glossary is called All terms everywhere (PRODUCT-VOICE).
+  // All terms. The glossary is called All terms everywhere.
   G.words = [
     ['Lists', [
       ['List', 'One of six token lists on CoinGecko that {APP} saves every 15 minutes, such as Solana\'s trending list.'],

@@ -1,4 +1,4 @@
--- The daily panel (PLAN-v3): every Solana pool holding $25,000 or more,
+-- The daily panel: every Solana pool holding $25,000 or more,
 -- once a UTC day. Pool money cannot be read for a past day, so a day not
 -- collected is lost. The comparison group (A3) and the Solana view of
 -- narratives (A9) draw on it.

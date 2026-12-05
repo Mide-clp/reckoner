@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// listsLoop records CoinGecko's own lists (PLAN-v3, A1).
+// listsLoop records CoinGecko's own lists.
 const listsLoop = "lists"
 
 // List is one of CoinGecko's lists, as one request.
@@ -27,8 +27,8 @@ type List struct {
 	Page   int    // rank offset: (Page-1) * 20
 	// View names one of trending pools' shorter time views (5m, 1h, 6h); its
 	// members are stored with the view as their side, and a first
-	// appearance on any view counts once for the list (PLAN-v3.1: views of
-	// the same list, not added)
+	// appearance on any view counts once for the list (views of the same
+	// list, not added)
 	View string
 }
 

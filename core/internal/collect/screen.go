@@ -13,7 +13,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/cg"
 )
 
-// Narratives' loops (PLAN-v3.1, "Narratives without the harness").
+// Narratives' loops.
 const (
 	membersLoop = "narratives.members"
 	historyLoop = "narratives.history"
@@ -29,8 +29,8 @@ const (
 	HistoryPerRun = 150
 )
 
-// ScreenFrom is the first day the screen may be picked (PLAN-v3.1: the
-// members as they were on 5 December 2026).
+// ScreenFrom is the first day the screen may be picked: the members
+// as they were on 5 December 2026.
 // ScreenStill is the 30-day move, in percent, under which a coin is
 // counted as sitting still; a group where half or more of its coins do is
 // left out of the screen.
@@ -158,8 +158,8 @@ func (d *Deps) Members(ctx context.Context) error {
 }
 
 // LeftOutGroups are CoinGecko's groups whose coins follow the dollar or
-// another coin (coordinator, 5 Dec: stablecoins and wrapped, bridged and
-// staked coins never count in a narrative). Every coin among the 250
+// another coin: stablecoins and wrapped, bridged and staked coins never
+// count in a narrative. Every coin among the 250
 // largest of the first four is left out. CoinGecko also tags some coins
 // that only have a wrapped or staked copy (SPX6900 in bridged-tokens, Lista
 // in liquid-staking-tokens on 5 Dec), so from the other groups a coin is

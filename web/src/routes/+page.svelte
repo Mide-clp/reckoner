@@ -1,4 +1,4 @@
-<!-- Lists, the home page (PLAN-v3 2b; HANDOFF redraw 1, 5 Dec 00:14; copy deck section 1). The first plain page of
+<!-- Lists, the home page. The first plain page of
      the report card (Sun 6): the headline about the trending list, the record line, and one table of every list
      against the random comparison, then the Launchpads and Narratives strips. The wallet box shows once the lists have a day; the chart band comes later. -->
 <script lang="ts">
@@ -51,7 +51,7 @@
   const v = $derived.by(() => {
     if (!card) return null;
     const rows = card.rows;
-    // the headline's list (PLAN-v3.1 2b, Wed 9): Solana's trending list, as designed; when it has too few, the list
+    // the headline's list: Solana's trending list, as designed; when it has too few, the list
     // with the largest sample that has enough (the plan's low case: "New pools carries the headline instead")
     const trending = rows.find((r) => r.id === 'trending_pools') ?? null;
     const enough = rows.filter((r) => !few(r)).sort((a, b) => b.at['24h'].n - a.at['24h'].n);
@@ -153,7 +153,7 @@
     {/if}
   </section>
 
-  <!-- HANDOFF 5 Dec 02:55: the strips show on the first day too; they do not depend on the lists -->
+  <!-- the strips show on the first day too; they do not depend on the lists -->
   {#if strip}
     <section class="strip" aria-labelledby="lp-h">
       <h2 id="lp-h">{W.launchpadsH}<Help key="home-lp" label={W.launchpadsH} /></h2>
@@ -168,7 +168,7 @@
       <a class="btn quiet" href="/narratives">{NT.strip.link}</a>
     </section>
   {/if}
-  <!-- the wallet box stays hidden until the lists have a day (HANDOFF 5 Dec 02:55) -->
+  <!-- the wallet box stays hidden until the lists have a day -->
   {#if v.any24}<WalletPaste h={W.wallet.h} lead={W.wallet.lead} />{/if}
 {/if}
 

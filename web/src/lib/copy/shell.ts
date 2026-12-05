@@ -1,4 +1,4 @@
-// The shell's words: top bar, badge, footer, not-found. PRODUCT-VOICE and product review 1, rows 59 to 63 and 78.
+// The shell's words: top bar, badge, footer, not-found.
 import { APP } from './app';
 
 export const shell = {
@@ -19,7 +19,7 @@ export const shell = {
   errorLine: `${APP} could not load the numbers just now. Nothing is lost. Try again in a moment.`,
   tryAgain: 'Try again',
   loading: 'Loading the latest numbers',
-  // share cards (HANDOFF redraw 11)
+  // share cards
   shareH: 'Share this number',
   shareCopy: 'Copy the share link',
   shareCopied: 'Link copied',

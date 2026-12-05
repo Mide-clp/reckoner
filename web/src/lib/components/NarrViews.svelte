@@ -1,4 +1,4 @@
-<!-- The switch between the two Narratives views (HANDOFF 5 Dec 01:54): plain links, so it never reloads and the address says which. -->
+<!-- The switch between the two Narratives views: plain links, so it never reloads and the address says which. -->
 <script lang="ts">
   import { narratives as T } from '#lib/copy/narratives';
   let { solana }: { solana: boolean } = $props();

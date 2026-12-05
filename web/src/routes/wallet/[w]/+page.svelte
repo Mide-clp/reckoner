@@ -1,4 +1,4 @@
-<!-- The wallet result (A10a; HANDOFF redraw 9, 5 Dec 00:19): a pasted wallet's last 100 trades, each buy matched to a
+<!-- The wallet result: a pasted wallet's last 100 trades, each buy matched to a
      token that was on one of the recorded lists that UTC day. Reads GET /api/wallet/{w}/listed-buys. The address is
      not stored. ?view=narratives is the Narratives held tab (A10b): GET /api/wallet/{w}/narratives joined with
      /api/narratives/named for each narrative's stage and numbers. -->

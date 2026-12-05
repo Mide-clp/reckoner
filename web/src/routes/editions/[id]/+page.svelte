@@ -33,7 +33,7 @@
     const sealedOn = e.memo_block_time ? longDate(e.memo_block_time) : '';
     return { e, h, launches: e.launches ?? d.dataset?.launches ?? 0, sealed, sealedOn, short: `Week of ${date(e.week_of)}`, frozenOn: longDate(e.frozen_at), cite: W.cite(e.id, e.label, time(e.frozen_at), e.dataset_sha256, sealed ? e.memo_signature : null) };
   });
-  // three sections, one seal (PLAN-v3 redraw 10, A11): only when the edition's file holds Lists and Narratives
+  // three sections, one seal: only when the edition's file holds Lists and Narratives
   const three = $derived.by(() => {
     const ds = d?.dataset;
     if (!ds || (!ds.lists && !ds.narratives)) return null;
@@ -208,7 +208,7 @@
 {/if}
 
 <style>
-  /* Three sections, one seal (PLAN-v3 redraw 10; prototype edition.html) */
+  /* Three sections, one seal */
   .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0 32px; }
   .three section { padding: 18px 20px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 8px; }
   .three h2 { font: 600 18px/26px var(--serif); margin: 0; display: flex; gap: 6px; align-items: baseline; }

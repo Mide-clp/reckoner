@@ -1,4 +1,4 @@
-// Words for Launchpads (the old front page, PLAN-v3 redraw 5) and one launchpad. From the prototype (front.js, launchpads.js, launchpad.js,
+// Words for Launchpads and one launchpad. From the prototype (front.js, launchpads.js, launchpad.js,
 // padtable.js) with product review 1's wording table applied (rows 4 to 6, 28 to 30, 41, 64, 81) and WORDS.md.
 import type { Row } from '#lib/api';
 import { AGE_AFTER, AGE_LATER, AGE_OLD, AGE_WORD, FLOOR_N, longDate, n, oneIn, pct, points } from '#lib/format';
@@ -118,7 +118,7 @@ export const table = {
   keyRange: 'Pale band: where the true number probably is',
   keyWhat: (p: string) => `Tokens launched ${p}. Still trading means the pool holds $5,000 or more.`,
   pinnedHere: 'You are here',
-  /** One column per age (coordinator, 5 Dec): the ages already due with their count and range, the rest with their date. */
+  /** One column per age: the ages already due with their count and range, the rest with their date. */
   colAge: (age: string) => `After ${AGE_WORD[age]}`,
   due: (when: string) => `Due ${when}`,
   fewShort: (old: number) => `Too few to say (${n(old)} so far)`,

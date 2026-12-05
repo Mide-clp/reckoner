@@ -8,7 +8,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/app"
 )
 
-// Setup states (HANDOFF 5 Dec 13:34, setup.html): no key yet; a key was
+// Setup states: no key yet; a key was
 // found and is being tried; the key was not accepted.
 const (
 	SetupMissing  = "missing"

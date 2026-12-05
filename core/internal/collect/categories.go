@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// categoriesLoop reads Narratives' daily inputs (PLAN-v3).
+// categoriesLoop reads Narratives' daily inputs.
 const categoriesLoop = "categories"
 
 // Category settings.

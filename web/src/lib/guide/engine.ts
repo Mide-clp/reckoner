@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* The Guide's drawing engine (A tour of the app): the designer's guide.js (HANDOFF 5 Dec 05:18) ported to a module. The model is
+/* The Guide's drawing engine (A tour of the app): the designer's guide.js ported to a module. The model is
    drawn as isometric SVG, built part by part, then three journeys travel through it. Words come from #lib/copy/guide; the live
    figures and the report card's rows are handed in by the page. mountGuide() returns a function that takes everything down again.
    Params: ?step=0..31  ?view=assembled|exploded|plan  ?detail=<part>  ?zoom=0|1|2  ?layers=1 */

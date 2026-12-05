@@ -1,4 +1,4 @@
-// How it works (PLAN-v3 redraw 12; HANDOFF 5 Dec 00:21, 02:11 and 02:42; coordinator, 5 Dec: the coin rule).
+// How it works.
 // Every sentence matches what the app does today (core/internal/collect, detector, reportcard).
 import { APP } from './app';
 

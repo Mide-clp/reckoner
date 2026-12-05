@@ -1,4 +1,4 @@
-<!-- Share one number as a picture (PLAN-v3.1 Thu 10, HANDOFF redraw 11): the share link, which shows the card when pasted
+<!-- Share one number as a picture: the share link, which shows the card when pasted
      into a post or chat, and the picture itself. Shown only where the card exists. -->
 <script lang="ts">
   import { shell } from '#lib/copy/shell';

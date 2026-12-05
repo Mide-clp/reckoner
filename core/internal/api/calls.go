@@ -20,7 +20,7 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		Latest    *float64 `json:"latest"`
 		LatestDay *string  `json:"latest_day"`
 		Hit       bool     `json:"hit"`
-		// the first day the sign was hit (HANDOFF 5 Dec 01:34)
+		// the first day the sign was hit
 		HitOn *string `json:"hit_on"`
 	}
 	type point struct {

@@ -1,4 +1,4 @@
--- A3 (PLAN-v3.1): the comparison group. For each followed pool's first
+-- A3: the comparison group. For each followed pool's first
 -- appearance on a list, one pool drawn at random, within the hour, from the
 -- daily panel: of similar age and pool money, on no list that day. It is
 -- followed at 1, 6 and 24 hours like the listed one.

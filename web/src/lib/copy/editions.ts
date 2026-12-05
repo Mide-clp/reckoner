@@ -83,7 +83,7 @@ export const edition = {
   allLink: 'See all editions',
   loadError: `${APP} could not load this edition just now. Nothing is lost. Try again in a moment.`,
   title: (id: number) => `Weekly edition No. ${id} · ${APP}`,
-  /** PLAN-v3 redraw 10: three sections, one seal. Shown when the edition's file holds Lists and Narratives. */
+  /** Three sections, one seal. Shown when the edition's file holds Lists and Narratives. */
   promiseAll: (id: number) => `Weekly edition No. ${id}: Lists, Launchpads and Narratives, under one seal`,
   three: {
     lists: 'Lists',

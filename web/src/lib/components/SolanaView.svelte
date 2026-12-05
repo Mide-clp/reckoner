@@ -1,4 +1,4 @@
-<!-- Narratives, the Solana view (A9, HANDOFF 5 Dec 01:54 and 02:54): GeckoTerminal's busiest token groups through up to 20
+<!-- Narratives, the Solana view: GeckoTerminal's busiest token groups through up to 20
      of their Solana pools a day, against Bitcoin. Names nothing and keeps no record; before 12 Dec every stage is Too early. -->
 <script lang="ts">
   import { solanaView, type SolanaView, type NamedList } from '#lib/api';

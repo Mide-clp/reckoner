@@ -26,9 +26,9 @@ for line in env_lines:
     env_vars[k.strip()] = v.strip().strip('"')
 
 # the keys folders this copy may use: KEYS_DIR (environment or .env, relative
-# to the repo), the repo's own data/keys, and the hackathon's shared .keys
-# when this repo sits in it
-dirs = [root / "data" / "keys", root / "secrets", root.parent.parent / ".keys"]
+# to the repo), the repo's own data/keys, and a .keys folder in any folder
+# above the repo
+dirs = [root / "data" / "keys", root / "secrets"] + [p / ".keys" for p in root.parents]
 kd = os.environ.get("KEYS_DIR") or env_vars.get("KEYS_DIR")
 if kd:
     dirs.insert(0, (root / kd).resolve())

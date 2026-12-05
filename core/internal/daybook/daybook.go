@@ -1,4 +1,4 @@
-// Package daybook is the daily record (PLAN-v3, A5): once a UTC day is
+// Package daybook is the daily record: once a UTC day is
 // over, every list membership recorded that day is written to a file in a
 // fixed order, its SHA-256 is kept, and the hash goes to Solana as a memo,
 // one memo a day. Anyone holding the file can hash it and compare.

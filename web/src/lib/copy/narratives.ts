@@ -1,4 +1,4 @@
-// Narratives (PLAN-v3 A6 to A8; HANDOFF redraws 6 and 7, 5 Dec 00:16 and 01:34). Fixed text filled from the numbers.
+// Narratives. Fixed text filled from the numbers.
 // "Named", never "called"; "warning signs", never "conditions"; "its coins", never "the basket".
 import { APP } from './app';
 import { chg, n } from '#lib/format';
@@ -57,7 +57,7 @@ export const narratives = {
   thisWeek: (v: string) => `${v} this week`,
   of: (k: number, m: number) => `${n(k)} of ${n(m)}`,
   notYet: 'Not yet',
-  /** A number not ready yet names its day (HANDOFF 13:34 item 7; user audit 5 Dec). d: '6 Dec 2026' */
+  /** A number not ready yet names its day. d: '6 Dec 2026' */
   firstOn: (d: string) => `First on ${d}`,
   legend: { emerging: 'a first sign', building: 'more coins joining', fading: 'two signs hit, after building', ended: 'two signs hit, after emerging or fading', notHit: 'not hit', hit: 'hit' },
   legendCoins: 'Its coins are the ones in the group on the day it was named, each counted equally. Above 0% means they did better than Bitcoin.',
@@ -73,7 +73,7 @@ export const narratives = {
   loading: 'Reading the narratives…',
   error: 'The narratives could not be read just now.',
   tryAgain: 'Try again',
-  // the two views (HANDOFF 5 Dec 01:54)
+  // the two views
   views: { label: 'Which coins', all: 'All coins', allLong: ", from CoinGecko's groups", sol: 'Solana tokens', solLong: ", from GeckoTerminal's groups" },
   sol: {
     since: `${APP} has read GeckoTerminal's busiest token groups, Solana pools only, every day since 5 December 2026.`,
@@ -102,7 +102,7 @@ export const narratives = {
     showAll: (k: number) => `Show all ${n(k)} token groups`,
     error: 'The Solana token groups could not be read just now.',
   },
-  // the strip on the Lists home page (HANDOFF lists.js, deck 1: sentence first)
+  // the strip on the Lists home page
   strip: {
     h: 'Narratives.',
     line: (k: number) => `${APP} has named ${n(k)} ${k === 1 ? 'narrative' : 'narratives'} since 5 December 2026.`,

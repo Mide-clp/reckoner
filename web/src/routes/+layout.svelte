@@ -23,7 +23,7 @@
   setHelp({ ...help }, { markLabel: (l) => `About ${l}` });
 
   const NAV = [
-    // PLAN-v3 navigation: Lists, Launchpads, Narratives, Editions, Method; only built pages are shown
+    // navigation: Lists, Launchpads, Narratives, Editions, Method; only built pages are shown
     { href: '/', label: 'Lists', match: (p: string) => p === '/' || p.startsWith('/list') },
     { href: '/launchpads', label: 'Launchpads', match: (p: string) => p.startsWith('/launchpad') },
     { href: '/narratives', label: 'Narratives', match: (p: string) => p.startsWith('/narratives') },
@@ -43,7 +43,7 @@
   function onclick(e: MouseEvent) { if (navOpen && !(e.target as Element).closest('.np')) navOpen = false; }
 
   // the numbers are late when the tables have not changed for 90 minutes (they are counted every 30); the reader sees
-  // the time, never the cause (HANDOFF 5 Dec 13:34, item 2)
+  // the time, never the cause
   const late = (at: string | null | undefined) => !!at && Date.now() - new Date(at).getTime() > 90 * 60 * 1000;
   const clock = (at: string) => new Date(at).toISOString().slice(11, 16);
   // the badge: how old the figures are, in one fact (product review 1, finding 12)
@@ -59,7 +59,7 @@
 <header class="np" class:navopen={navOpen}>
   <div class="wrap">
     <a class="mark" href="/" aria-label="{APP}, Lists">
-      <!-- the mark (HANDOFF redraw 13): a dotted upright rule, the day something was listed, launched or called, and a line crossing it into what happened next, ending in the ember dot -->
+      <!-- the mark: a dotted upright rule, the day something was listed, launched or called, and a line crossing it into what happened next, ending in the ember dot -->
       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="var(--ink)" /><path d="M8.5 5V19" stroke="var(--bg)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="0.1 3.4" /><path d="M4 12.5H8.5L11.5 9L14.5 14.5L16.5 12.5" fill="none" stroke="var(--bg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /><circle cx="18" cy="12.5" r="1.9" fill="var(--accent)" /></svg>{APP}
     </a>
     <nav aria-label="Pages">

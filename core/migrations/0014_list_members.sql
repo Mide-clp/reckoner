@@ -1,4 +1,4 @@
--- A1 and A2 (PLAN-v3): who was on each of CoinGecko's lists, with rank, and
+-- A1 and A2: who was on each of CoinGecko's lists, with rank, and
 -- what happened to each token after its first appearance that day.
 create table if not exists list_members (
 	snapshot_id bigint not null references list_snapshots (id),

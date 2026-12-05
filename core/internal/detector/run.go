@@ -54,7 +54,7 @@ func Run(ctx context.Context, db *pgxpool.Pool, now time.Time, t Thresholds) err
 		return err
 	}
 	note := ""
-	// the coins no narrative counts must be known first (coordinator, 5 Dec)
+	// the coins no narrative counts must be known first
 	if out == 0 {
 		return ErrNotReady
 	}

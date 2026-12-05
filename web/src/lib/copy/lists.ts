@@ -1,4 +1,4 @@
-// Words for Lists, the planned first screen (PLAN-v3 2b), from the writer's copy deck of 4 December 2026, section 1.
+// Words for Lists, the planned first screen, from the writer's copy deck of 4 December 2026, section 1.
 // Not on screen yet: the page is built from Sun 6 (report card) to Tue 8 (home table). Do not rewrite the wording; a
 // line that cannot fit goes back to the writer.
 import { APP } from './app';
@@ -33,15 +33,14 @@ export const lists = {
     n: 'A token counts once per list per day, the first time it shows up.',
     change: 'The average price change from the moment a token first appeared on the list. Minus means buyers at that moment were losing.',
     range: `The true average is probably inside these two numbers. A wide gap means ${APP} has not seen enough tokens yet.`,
-    // the meaning of "gone" waits for the coordinator (copy deck bug 6)
     gone: "Gone means the token's pool fell under $1,000, or lost 90% of its money, within 24 hours. You could no longer sell for much.",
     random: `For each listed token, ${APP} picked a similar token that was not on the list, in the same hour. This row shows what happened to those.`,
   },
   rowLink: 'See every token on this list, day by day',
-  // HANDOFF 5 Dec 00:14: the strip says "1 in N", as the Launchpads page does, not the deck's "6 in 100"
+  // the strip says "1 in N", as the Launchpads page does, not the deck's "6 in 100"
   launchpads: (oneIn: number, best: string, bestPct: string, worst: string, worstPct: string) =>
     `Only 1 in ${n(oneIn)} tokens launched a week ago is still trading. Best: ${best}, ${bestPct}. Worst: ${worst}, ${worstPct}.`,
-  /** the strip's second sentence; the first is the Launchpads page's own (front.verdict.later), as HANDOFF 00:14 asks */
+  /** the strip's second sentence; the first is the Launchpads page's own (front.verdict.later) */
   launchpadsBest: (best: string, bestPct: string, worst: string, worstPct: string) => `Best: ${best}, ${bestPct}. Worst: ${worst}, ${worstPct}.`,
   launchpadsH: 'Launchpads.',
   launchpadsLink: 'Compare launchpads',
@@ -66,7 +65,7 @@ export const lists = {
     narrNote: `${APP} reads public balances only. You sign nothing.`,
     narrLead: `${APP} looks at the coins in your wallet and shows which of these narratives they belong to.`,
   },
-  /** The wallet result (HANDOFF redraw 9, 5 Dec 00:19). A pasted address is the reader's own, so it says "you". */
+  /** The wallet result. A pasted address is the reader's own, so it says "you". */
   w: {
     title: `Your buys of trending tokens · ${APP}`,
     titleNarr: `The narratives your coins are in · ${APP}`,
@@ -96,7 +95,7 @@ export const lists = {
     subOne: (dir: 'down' | 'up', pct: string) => `A day later you were ${dir} ${pct} on it.`,
     subNotYet: 'Their prices a day later are not in yet.',
     // the other buys are counted, not priced: a day-later price for each would cost a CoinGecko call
-    // HANDOFF 5 Dec 05:32: other buys are counted only (a day-later price for each would cost a call)
+    // other buys are counted only (a day-later price for each would cost a call)
     others: (m: number) => `${n(m)} other ${m === 1 ? 'buy was' : 'buys were'} on no list that day.`,
     othersNote: (m: number) => `Your ${n(m)} other ${m === 1 ? 'buy is' : 'buys are'} counted, but ${APP} does not check ${m === 1 ? 'its price' : 'their prices'} a day later.`,
     noneH: 'No buy was on a list that day.',
@@ -128,7 +127,7 @@ export const lists = {
       appeared: 'When the token first appeared on that list that day, and whether that was before or after the buy.',
     },
   },
-  /** One list (HANDOFF 5 Dec 00:14): the day table and the token table. The headline keeps the home page's shape
+  /** One list: the day table and the token table. The headline keeps the home page's shape
    *  with the list's own name (for the writer: "hit" is kept for every list). */
   one: {
     hit: { trending_pools: "Solana's trending list", trending_search_pools: 'the most searched list', search_trending: "CoinGecko's trending list", gainers: 'the biggest gainers list', losers: 'the biggest losers list', new_pools: 'the newly launched list' } as Record<string, string>,
@@ -137,14 +136,14 @@ export const lists = {
         : `If you bought a token when it hit ${where}, you were ${dir} ${size} a day later, on average.`,
     tooFew: (where: string, seen: number, need: number) => `Too few to say yet what happened after a token hit ${where}. ${APP} has seen ${n(seen)} so far, and needs ${n(need)}.`,
     firstDay: (where: string, firstLater: string) => `${APP} is saving ${where} every 15 minutes. The first day-later numbers arrive ${firstLater}.`,
-    // HANDOFF 5 Dec 00:43: Newly launched has no random tokens row
+    // Newly launched has no random tokens row
     noComparison: 'No comparison: Not needed',
     daysH: 'Day by day',
     dayCols: { day: 'Day', n: 'Tokens that appeared', written: 'Written to Solana' },
     writtenYes: 'Yes',
     writtenWait: 'Waiting to be sent',
     writtenToday: 'Tonight at 00:05 UTC, once the day is over',
-    // HANDOFF 5 Dec 01:16: a reading not taken yet is never a blank cell
+    // a reading not taken yet is never a blank cell
     due: (hhmm: string, tomorrow: boolean) => (tomorrow ? `Due tomorrow, ${hhmm}` : `Due ${hhmm}`),
     notRead: 'Not read',
     notYetKnown: 'Not yet known',
@@ -154,7 +153,7 @@ export const lists = {
     gecko: 'On GeckoTerminal',
     geckoCoin: 'On CoinGecko',
     open: 'Open',
-    /** the link's name for screen readers (HANDOFF 5 Dec 01:54): 'Open BB84 / SOL on GeckoTerminal' */
+    /** the link's name for screen readers: 'Open BB84 / SOL on GeckoTerminal' */
     openOn: (token: string, pool: boolean) => `Open ${token} on ${pool ? 'GeckoTerminal' : 'CoinGecko'}`,
     tokensH: (day: string) => `Every token on this list on ${day}`,
     tokensNone: 'No token first appeared on this list that day.',
@@ -163,9 +162,9 @@ export const lists = {
     written: 'Written to Solana',
     cols: { token: 'Token', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later', moneyThen: 'Pool money then', moneyDay: 'Pool money a day later' },
   },
-  // from the designer's Lists screen (HANDOFF 5 Dec 00:14, lists.js)
+  // from the designer's Lists screen
   tooFewHead: (seen: number, need: number) => `Too few to say yet what happened after a token hit Solana's trending list. ${APP} has seen ${n(seen)} so far, and needs ${n(need)}.`,
-  // HANDOFF 5 Dec 02:55: the box names the same moment as the headline
+  // the box names the same moment as the headline
   fillsH: (from: string, now = new Date()) => {
     const t = new Date(new Date(from).getTime() + 864e5), hm = t.toISOString().slice(11, 16);
     const today = now.toISOString().slice(0, 10) === t.toISOString().slice(0, 10);
@@ -176,7 +175,7 @@ export const lists = {
   ownRandom: `Picked at random by ${APP}, so it has no comparison`,
   defs: (gone: string) => `Each price is the average change from the moment a token first appeared on the list that day. Gone means ${gone}. Random tokens are compared with every list except Newly launched, which is already a random pick.`,
   worstFirst: 'worst first',
-  /** the first day-later numbers' day, or 'today at 10:08 UTC' on that day (HANDOFF 5 Dec 01:16) */
+  /** the first day-later numbers' day, or 'today at 10:08 UTC' on that day */
   /** when: 'on 5 December 2026', or 'today at 10:08 UTC' */
   whenLater: (from: string, now = new Date()) => {
     const t = new Date(new Date(from).getTime() + 864e5), today = now.toISOString().slice(0, 10) === t.toISOString().slice(0, 10);

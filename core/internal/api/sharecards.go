@@ -17,7 +17,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/sharecard/themes/reckoner"
 )
 
-// Share cards (PLAN-v3.1 Thu 10, HANDOFF redraw 11, platform v0.17): one
+// Share cards: one
 // number as a picture, for a list row and for a named narrative. Fixed text
 // filled from the same numbers the pages show; a card exists only once its
 // number does (a list with a day-later average from enough tokens, a

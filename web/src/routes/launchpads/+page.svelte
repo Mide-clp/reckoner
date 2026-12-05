@@ -1,4 +1,4 @@
-<!-- Launchpads (the old front page, moved by PLAN-v3 redraw 5). First read: promise, verdict in the shared grammar ("New
+<!-- Launchpads. First read: promise, verdict in the shared grammar ("New
      tokens launched … A week later, 1 in N still trades."), one card with one big number and a small chart, one action.
      Then Pick a launchpad: the launchpad table. Prototype launchpads.html and front.js; STAGES 1. -->
 <script lang="ts">

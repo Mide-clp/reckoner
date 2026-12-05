@@ -1,5 +1,5 @@
 
-/* The Guide's own styles (designer's guide.html, HANDOFF 5 Dec 05:18), loaded with the /guide route. Tokens are the app's (hl.css). */
+/* The Guide's own styles, loaded with the /guide route. Tokens are the app's (hl.css). */
 .gx, .gsec, .gsheet, .tpop, dialog.gwords {
   --g-ink: var(--ink); --g-soft: var(--soft); --g-faint: var(--faint); --g-line: var(--border); --g-card: var(--surface); --g-card2: var(--surface-2); --g-gone: var(--accent);
   --g-paper: oklch(0.972 0.018 84); --g-pencil: color-mix(in oklch, var(--soft) 78%, var(--surface));

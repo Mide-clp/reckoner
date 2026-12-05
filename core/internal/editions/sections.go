@@ -12,7 +12,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/reportcard"
 )
 
-// The combined edition (PLAN-v3 A11, redraw 10): beside Launchpads, the
+// The combined edition: beside Launchpads, the
 // week's Lists and Narratives go in the same data file, so the one
 // fingerprint in the memo seals all three. Both sections are left out of
 // an edition frozen before they existed, so older data files keep their

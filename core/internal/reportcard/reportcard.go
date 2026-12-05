@@ -1,4 +1,4 @@
-// Package reportcard builds a list's report card (PLAN-v3.1 A4): from each
+// Package reportcard builds a list's report card: from each
 // token's first appearance on a list and its readings 1, 6 and 24 hours
 // later, it gives the average price change at each horizon, a bootstrap
 // 95% range for the 24-hour average, and the share of tokens gone within

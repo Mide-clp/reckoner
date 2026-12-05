@@ -1,4 +1,4 @@
-<!-- How it works (PLAN-v3 redraw 12, prototype methodv3.js): one pattern for all three features, each in that grammar,
+<!-- How it works: one pattern for all three features, each in that grammar,
      then what is rebuilt from history and where the data comes from. -->
 <script lang="ts">
   import { listsCard } from '#lib/api';

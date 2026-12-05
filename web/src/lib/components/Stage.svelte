@@ -1,4 +1,4 @@
-<!-- A narrative's stage: a glyph plus a word, so it reads without colour; ember only for fading and ended (HANDOFF redraw 6). -->
+<!-- A narrative's stage: a glyph plus a word, so it reads without colour; ember only for fading and ended. -->
 <script lang="ts">
   import { STAGE } from '#lib/copy/narratives';
   let { stage }: { stage: string } = $props();

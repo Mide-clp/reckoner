@@ -1,4 +1,4 @@
--- Narratives (PLAN-v3.1): the categories screened on the first day, who
+-- Narratives: the categories screened on the first day, who
 -- was in each of them on each day (CoinGecko answers for now only, so a
 -- day not frozen is lost), and each member coin's daily history, read once,
 -- for the detector's baselines.

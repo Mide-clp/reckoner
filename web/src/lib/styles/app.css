@@ -1,4 +1,4 @@
-/* Half-Life web: the shared first-read parts (HANDOFF section 0 item 4, built once) and the bridge from the platform's
+/* Half-Life web: the shared first-read parts and the bridge from the platform's
    InfoTip tokens to Half-Life's own. Taken from the prototype's per-page style blocks (index, launchpad, launchpads,
    editions, edition). hl.css, the shell and table kit, is the prototype's own file. */
 
@@ -107,7 +107,7 @@ svg text.hero-endlab { font-size: 14px; font-weight: 650; fill: var(--accent-ink
   .latest dl > :nth-child(-n+2) { padding-top: 0; }
 }
 
-/* Narratives (HANDOFF redraws 6 and 7): stage glyph plus word, warning-sign pips, the word-sized line, the Bitcoin line */
+/* Narratives: stage glyph plus word, warning-sign pips, the word-sized line, the Bitcoin line */
 .stg { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; }
 .stg svg, .cst svg, .btcline svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .stg.building, .stg.emerging { color: var(--ink); } .stg.fading, .stg.ended { color: var(--accent-ink); } .stg.ended { font-weight: 400; }

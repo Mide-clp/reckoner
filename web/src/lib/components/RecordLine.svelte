@@ -1,4 +1,4 @@
-<!-- The record line (HANDOFF redraw 4, 5 Dec 00:53): a 7 px filled square, drawn not coloured, then one sentence. Matches
+<!-- The record line: a 7 px filled square, drawn not coloured, then one sentence. Matches
      the platform's RecordingSince mark; the sentence is the page's own. Never animated. -->
 <script lang="ts">
   let { text }: { text: string } = $props();
