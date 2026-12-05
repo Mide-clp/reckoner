@@ -14,6 +14,8 @@ export const help: Record<string, HelpEntry> = {
   'list-range': { text: lists.help.range },
   'list-gone': { text: lists.help.gone },
   'list-random': { text: lists.help.random },
+  'w-list': { text: lists.w.help.list },
+  'w-appeared': { text: lists.w.help.appeared },
   'list-written': { text: `Each day's list is written to Solana as a fingerprint the night after, so nobody can change it later.` },
   'list-money': { text: 'The money in the token\'s pool when it first appeared on the list. Coins listed by CoinGecko have no pool here.' },
   // Narratives (HANDOFF redraws 6 and 7, help-copy.js)

@@ -107,3 +107,23 @@ export const named = () => get<NamedList>('/api/narratives/named');
 export type SolanaGroup = { id: string; name: string; pools: number; counted: number; change: number | null; volume: number | null; top: { name: string; pool: string; change: number } | null; stage: string };
 export type SolanaView = { from: string; stages_from: string; min_pools: number; max_pools: number; as_of?: string; compared_with?: string; early?: boolean; total?: number; beating?: number; groups: SolanaGroup[] };
 export const solanaView = () => get<SolanaView>('/api/narratives/solana');
+
+/** A10a: a pasted wallet's buys of tokens that were on a list that UTC day. The wallet is never stored. */
+export type ListedBuy = {
+  mint: string; name: string; symbol: string; bought_at: string; paid_sol: number | null; paid_usd: number | null;
+  list: string; rank: number; appeared_at: string; appeared_before: boolean; lists: number;
+  change_24h: number | null; gone: boolean | null;
+};
+export type ListedBuys = {
+  trades: number; buys: number; tokens: number; other_buys: number; with_change: number; mean_24h?: number;
+  gone: number; gone_of: number; max_trades: number; lists_from?: string; read_at: string; listed: ListedBuy[];
+};
+/** Thrown with the core's own sentence (a bad address, a used allowance). */
+export class Refused extends Error { constructor(public status: number, msg: string) { super(msg); } }
+export async function listedBuys(w: string): Promise<ListedBuys> {
+  const r = await fetch(`/api/wallet/${encodeURIComponent(w)}/listed-buys`, { headers: { accept: 'application/json' } });
+  if (r.ok) return r.json();
+  const b = await r.json().catch(() => null);
+  if ((r.status === 400 || r.status === 409 || r.status === 429) && b?.error) throw new Refused(r.status, b.error);
+  throw new Error(`listed-buys: ${r.status}`);
+}

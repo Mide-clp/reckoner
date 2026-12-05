@@ -1,6 +1,6 @@
 <!-- Lists, the home page (PLAN-v3 2b; HANDOFF redraw 1, 5 Dec 00:14; copy deck section 1). The first plain page of
      the report card (Sun 6): the headline about the trending list, the record line, and one table of every list
-     against the random comparison, then the Launchpads and Narratives strips. The wallet box and the chart band come later. -->
+     against the random comparison, then the Launchpads and Narratives strips. The wallet box shows once the lists have a day; the chart band comes later. -->
 <script lang="ts">
   import { named, listsCard, meta as readMeta, weekPair, type CardPart, type ListsCard } from '#lib/api';
   import { firstReadAges, latest } from '#lib/week';
@@ -11,6 +11,7 @@
   import { lists as W } from '#lib/copy/lists';
   import { narratives as NT } from '#lib/copy/narratives';
     import Help from '#lib/components/Help.svelte';
+  import WalletPaste from '#lib/components/WalletPaste.svelte';
   import RecordLine from '#lib/components/RecordLine.svelte';
   import { goto } from '$app/navigation';
 
@@ -159,6 +160,8 @@
       <a class="btn quiet" href="/narratives">{NT.strip.link}</a>
     </section>
   {/if}
+  <!-- the wallet box stays hidden until the lists have a day (HANDOFF 5 Dec 02:55) -->
+  {#if v.any24}<WalletPaste h={W.wallet.h} lead={W.wallet.lead} />{/if}
 {/if}
 
 <style>
