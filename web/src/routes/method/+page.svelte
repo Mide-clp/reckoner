@@ -49,7 +49,7 @@
   <h2 id="m-src">{M.src.h}<Help key="m-sources" label={M.src.h} /></h2>
   <p class="lead">{M.src.lead}</p>
   <div class="src">
-    {#each M.src.parts as [name, paths] (name)}<div><b>{name}</b>{#each paths as x (x)}<code>{x}</code>{/each}</div>{/each}
+    {#each M.src.parts as [name, what] (name)}<div><b>{name}</b><span>{what}</span></div>{/each}
   </div>
 </section>
 
@@ -68,9 +68,9 @@
   .blk h2 { font: 600 18px/26px var(--serif); margin: 0 0 8px; }
   .lead { margin: 0 0 10px; color: var(--soft); }
   ul { margin: 8px 0 0; padding-left: 20px; } li { margin: 0 0 6px; }
-  .src { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .src { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .src div { display: flex; flex-direction: column; gap: 4px; }
   .src b { font: 600 14px/20px var(--sans); margin-bottom: 2px; }
-  code { font: 400 12.5px/18px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+  .src span { font: 400 14px/21px var(--sans); color: var(--soft); }
   @media (max-width: 1023px) { .three, .src { grid-template-columns: 1fr; } }
 </style>

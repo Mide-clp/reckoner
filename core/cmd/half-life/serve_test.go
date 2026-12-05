@@ -24,6 +24,7 @@ func TestSetupGoesLiveWhenTheKeyAppears(t *testing.T) {
 	t.Setenv("COINGECKO_API_KEY_FILE", "")
 	t.Setenv("HALFLIFE_ADMIN_TOKEN", "")
 	keyWatch = 200 * time.Millisecond
+	tryKey = func(context.Context, string) error { return nil } // nothing is called
 	cfg := loadConfig()
 	cfg.DatabaseURL = db.Config().ConnString()
 	cfg.Addr = "127.0.0.1:0"

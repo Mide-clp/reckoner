@@ -42,11 +42,15 @@
   function onkey(e: KeyboardEvent) { if (e.key === 'Escape' && navOpen) { navOpen = false; menuBtn?.focus(); } }
   function onclick(e: MouseEvent) { if (navOpen && !(e.target as Element).closest('.np')) navOpen = false; }
 
+  // the numbers are late when the tables have not changed for 90 minutes (they are counted every 30); the reader sees
+  // the time, never the cause (HANDOFF 5 Dec 13:34, item 2)
+  const late = (at: string | null | undefined) => !!at && Date.now() - new Date(at).getTime() > 90 * 60 * 1000;
+  const clock = (at: string) => new Date(at).toISOString().slice(11, 16);
   // the badge: how old the figures are, in one fact (product review 1, finding 12)
   const badge = $derived(
     !meta ? null
       : meta.paused ? { word: shell.paused, key: 'paused' }
-      : { word: shell.live, key: 'live' },
+      : { word: shell.updated(time(meta.read_at)), key: 'live' },
   );
 </script>
 
@@ -78,6 +82,9 @@
     <button type="button" class="contents" bind:this={menuBtn} aria-expanded={navOpen} onclick={(e) => { e.stopPropagation(); navOpen = !navOpen; }}>{navOpen ? shell.close : shell.menu}</button>
   </div>
 </header>
+{#if meta && !meta.paused && late(meta.read_at)}
+  <div class="wrap"><p class="erratum" role="alert"><b>{shell.lateH(clock(meta.read_at))}</b>{shell.lateLine}</p></div>
+{/if}
 {#if meta?.paused}
   <div class="banner" role="status"><div class="wrap"><span><b>{shell.pausedLine}</b> {meta.paused_at ? shell.pausedAt(time(meta.paused_at)) : ''}</span></div></div>
 {/if}

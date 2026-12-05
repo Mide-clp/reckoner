@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -190,29 +191,52 @@ func runServe(ctx context.Context, cfg Config) error {
 	return nil
 }
 
-// runSetup serves only the setup page until the CoinGecko key appears,
-// then returns ErrGoLive so main starts the app (no rebuild, no restart
-// by hand). The database is already migrated.
+// runSetup serves only the setup page until a CoinGecko key works, then
+// returns ErrGoLive so main starts the app (no rebuild, nothing to run by
+// hand). The database is already migrated. A new key is tried once with
+// one /key read; a key CoinGecko refuses shows "Not accepted" until the
+// key changes. A network failure is tried again on the next tick.
 func runSetup(ctx context.Context, cfg Config) error {
-	hs := &http.Server{Addr: cfg.Addr, Handler: api.Setup(), ReadHeaderTimeout: 10 * time.Second}
+	var mu sync.Mutex
+	state := api.SetupMissing
+	get := func() string { mu.Lock(); defer mu.Unlock(); return state }
+	set := func(s string) { mu.Lock(); state = s; mu.Unlock() }
+	hs := &http.Server{Addr: cfg.Addr, Handler: api.Setup(get), ReadHeaderTimeout: 10 * time.Second}
 	switched := false
 	go func() {
-		t := time.NewTicker(keyWatch)
-		defer t.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-			case <-t.C:
-				if !loadConfig().Live() {
-					continue
-				}
-				switched = true
-				log.Print(ErrGoLive)
-			}
+		defer func() {
 			sh, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			_ = hs.Shutdown(sh)
 			cancel()
-			return
+		}()
+		t := time.NewTicker(keyWatch)
+		defer t.Stop()
+		refused := ""
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+			key := loadConfig().CGKey()
+			switch {
+			case key == "":
+				set(api.SetupMissing)
+				continue
+			case key == refused:
+				continue
+			}
+			set(api.SetupChecking)
+			switch err := tryKey(ctx, key); {
+			case err == nil:
+				switched = true
+				log.Print(ErrGoLive)
+				return
+			case keyRefused(err):
+				refused = key
+				set(api.SetupRefused)
+				log.Printf("setup: the CoinGecko key was not accepted")
+			}
 		}
 	}()
 	log.Printf("%s: waiting for the CoinGecko key; the setup page is on %s", app.Name, cfg.Addr)
@@ -223,6 +247,22 @@ func runSetup(ctx context.Context, cfg Config) error {
 		return ErrGoLive
 	}
 	return nil
+}
+
+// tryKey is a test hook: one /key read with the key.
+var tryKey = func(ctx context.Context, key string) error {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	pc := clients.NewClients("")
+	pc.HTTP.UserAgent = app.UserAgent
+	_, err := clients.NewCoinGeckoPro(pc.HTTP, key).Key(ctx)
+	return err
+}
+
+// keyRefused says CoinGecko turned the key down (never its error text).
+func keyRefused(err error) bool {
+	s := err.Error()
+	return strings.Contains(s, "status 400") || strings.Contains(s, "status 401") || strings.Contains(s, "status 403")
 }
 
 func errText(err error) any {

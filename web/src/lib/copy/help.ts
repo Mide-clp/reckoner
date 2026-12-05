@@ -37,7 +37,7 @@ export const help: Record<string, HelpEntry> = {
   'tg-pools': { text: narratives.help.tgPools },
   'tg-top': { text: narratives.help.tgTop },
   // shell badges
-  live: { text: `These numbers are current. ${APP} checks new tokens around the clock and updates this page.` },
+  live: { text: `When this page last changed. ${APP} checks around the clock and updates each page as new numbers arrive.` },
   paused: { text: 'Updates are paused for now. The numbers stay as they were when they stopped.' },
 
   // first read
@@ -84,7 +84,7 @@ export const help: Record<string, HelpEntry> = {
   'w-narr-h': { text: "The coins in your wallet that are part of a named narrative's frozen coins." },
   'm-part': { text: `How ${APP} gets this part's numbers, step by step.` },
   'm-before': { text: `Some numbers need a past to compare with. Those are rebuilt from CoinGecko's own price history. Everything else ${APP} checked itself.` },
-  'm-sources': { text: `${APP} asks nothing else, apart from Solana for the nightly records and seals.` },
+  'm-sources': { text: `What each part of ${APP} reads. It asks nothing else, apart from Solana for the nightly records and seals.` },
   'tg-list': { text: "GeckoTerminal's busiest Solana token groups, and how their pools did against Bitcoin." },
   'wp-lists': { text: 'Paste a wallet address to see which of its buys were on a list. Nothing is signed, and the address is not kept.' },
   'wp-narr': { text: 'Paste a wallet address to see which named narratives its coins are in. Nothing is signed, and the address is not kept.' },

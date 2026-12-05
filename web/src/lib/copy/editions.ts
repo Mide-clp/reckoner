@@ -30,7 +30,7 @@ export const editions = {
   listH: 'Every weekly edition',
   cols: { no: 'No.', born: 'Tokens launched', still: 'Still trading a week after launch', frozen: 'Numbers fixed on', sealed: 'Sealed on Solana' },
   none: 'none',
-  empty: (when: string) => `There is no weekly edition yet. The first one comes out on ${when}, at 00:30 UTC.`,
+  empty: (when: string) => `First edition on ${when}.`,
   emptyMore: "Until then, Launchpads has this week's numbers so far.",
   seeWeek: 'See this week so far',
   basedOn: (k: number) => `from ${n(k)} tokens at least a week old`,

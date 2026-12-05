@@ -30,3 +30,21 @@ func TestNoWebBuild(t *testing.T) {
 		}
 	}
 }
+
+// The setup page: one page on every address, in its three states, never a
+// script; /api/ is a short refusal.
+func TestSetupPage(t *testing.T) {
+	for st, want := range map[string]string{SetupMissing: "needs a CoinGecko API key", SetupChecking: "Trying your key", SetupRefused: "Not accepted"} {
+		h := Setup(func() string { return st })
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "http://x/narratives", nil))
+		if b := rec.Body.String(); !strings.Contains(b, want) || strings.Contains(b, "<script") {
+			t.Errorf("%s: %.200s", st, b)
+		}
+	}
+	rec := httptest.NewRecorder()
+	Setup(func() string { return SetupMissing }).ServeHTTP(rec, httptest.NewRequest("GET", "http://x/api/meta", nil))
+	if rec.Code != 503 {
+		t.Errorf("/api/meta: %d", rec.Code)
+	}
+}

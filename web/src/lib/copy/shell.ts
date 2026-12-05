@@ -2,7 +2,9 @@
 import { APP } from './app';
 
 export const shell = {
-  live: 'Live',
+  updated: (t: string) => `Updated ${t}`,
+  lateH: (hm: string) => `Not updated since ${hm} UTC.`,
+  lateLine: `The numbers below are from then. ${APP} tries again every few minutes.`,
   paused: 'Paused',
   pausedLine: 'Updates are paused for now.',
   pausedAt: (t: string) => `The numbers below are from ${t}.`,

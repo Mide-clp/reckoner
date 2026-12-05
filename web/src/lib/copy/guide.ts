@@ -207,8 +207,8 @@ function make() {
       ['Fair use', 'A limit on how often one visitor may ask, so the app stays quick for everyone.'],
     ]],
     ['The app itself', [
-      ['Live', 'The numbers come from CoinGecko now.'],
-      ['Paused', 'Collecting has stopped for now. Figures are as of the pause, and every page says so.'],
+      ['Updated', 'When this page last changed. The numbers update as new ones arrive.'],
+      ['Paused', 'Updates are paused for now. Figures are as of the pause, and every page says so.'],
       ['Erratum', 'A note, marked with a dagger, that a source failed, how old the numbers are, and what still works.'],
       ['Share card', 'The image a link to {APP} shows on social sites.'],
     ]],

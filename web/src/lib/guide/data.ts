@@ -1,7 +1,7 @@
 // The live figures the Guide shows, read from the app's own API. Anything that cannot be read, or is based on too few
 // tokens, is left out (null or missing): the Guide then leaves that sentence out instead of printing a made-up figure.
 import { meta, lifeTables, listsCard, named, type CardPart } from '#lib/api';
-import { n, pct, longDate, chgSay } from '#lib/format';
+import { n, pct, chgSay, time } from '#lib/format';
 import { lists as W } from '#lib/copy/lists';
 
 export type GuideRow = { survival: number | null };
@@ -17,7 +17,7 @@ export async function loadGuideData(): Promise<GuideData> {
     meta().catch(() => null), lifeTables().catch(() => null), listsCard().catch(() => null), named().catch(() => null),
   ]);
   const live: Record<string, string> = {};
-  if (m) live.mode_line = m.paused ? 'Paused.' : 'Live.';
+  if (m) live.mode_line = m.paused ? 'Paused.' : `Updated ${time(m.read_at)}.`;
   if (m && m.followed_since_start > 0) live.launches_followed = n(m.followed_since_start);
 
   // the week's survival table (the launchpad chart, and the shares in the journey)

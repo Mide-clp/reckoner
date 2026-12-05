@@ -42,7 +42,7 @@ export const method = {
       ['Its coins', `The coins in the group on the day it was named, each counted equally. Coins added later never count, so they cannot make the record look better.`],
       ['Coins that never count', `Stablecoins and wrapped, bridged and staked coins are left out of every narrative's coins, so its coins measure the story, not cash parked in it. A coin is left out when it is among the largest in CoinGecko's stablecoin groups. So is a wrapped, bridged or staked copy of another coin, such as WETH or staked ETH. Each day's record names every coin left out and why.`],
       ['Warning signs', `3 to 5 signs, set by rule on the day it is named, that would say the move is over. ${APP} checks them every day. On a day two are hit, a building narrative is fading, and an emerging or fading one has ended. An ended narrative stays ended.`],
-      ['The record', 'Every named narrative is judged against Bitcoin 7 and 30 days after it was named, the ones that did badly too. Each day\'s narratives are written to Solana that night.'],
+      ['The record', 'Every named narrative is compared with Bitcoin 7 and 30 days after it was named, the ones that did badly too. Each day\'s narratives are written to Solana that night.'],
     ],
     go: 'See every narrative',
   },
@@ -54,13 +54,12 @@ export const method = {
   },
   src: {
     h: 'Where the data comes from',
-    lead: `Data by CoinGecko API. Solana holds the nightly lists and each edition's seal. These are the CoinGecko addresses each part of ${APP} asks:`,
+    lead: "Data by CoinGecko API. Solana holds the nightly lists and each edition's seal. What each part reads:",
     parts: [
-      ['Lists', ['/onchain/networks/solana/trending_pools', '/onchain/pools/trending_search', '/search/trending', '/coins/top_gainers_losers', '/onchain/networks/solana/new_pools', '/onchain/networks/solana/pools/multi', '/coins/list']],
-      ['Launchpads', ['/onchain/networks/solana/dexes', '/onchain/pools/megafilter', '/onchain/networks/solana/pools/multi', '/onchain/networks/solana/pools/{pool}/liquidity_events', '/onchain/networks/solana/tokens/{token}/info', '/coins/solana/market_chart']],
-      ['Your wallet', ['/onchain/networks/solana/wallets/{wallet}/trades', '/onchain/wallets/{wallet}/balances']],
-      ['Narratives', ['/coins/categories', '/global', '/global/market_cap_chart', '/coins/markets?category=', '/coins/{id}/market_chart', '/onchain/categories', '/onchain/categories/{id}/pools']],
-      ['Every part', ['/global/fear_and_greed_chart']],
-    ] as [string, string[]][],
+      ['Lists', "CoinGecko's six lists, then each token's price 1 hour, 6 hours and a day after it appeared, and the same for random new tokens."],
+      ['Launchpads', 'New Solana tokens on five launchpads, and whether each still trades as it ages.'],
+      ['Narratives', "CoinGecko's coin groups, each coin's price, market value and volume, and Bitcoin's price."],
+      ['A wallet you paste', 'Its last 100 trades and what it holds, read once and not kept.'],
+    ] as [string, string][],
   },
 };
