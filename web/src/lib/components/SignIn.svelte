@@ -140,7 +140,9 @@
           {#if step === 'signing'}<p role="status">{T.signing}</p>{/if}
         {:else if step === 'refused'}
           <p class="note-g" role="alert"><b>{T.refused}</b> {T.refusedLine}</p>
-        {:else if step === 'failed' || step === 'limit'}
+        {:else if step === 'limit'}
+          <p class="note-g" role="alert">{T.limit}</p>
+        {:else if step === 'failed'}
           <p class="note-g" role="alert">{why || T.refusedLine}</p>
         {/if}
         {#if step !== 'none' && step !== 'limit'}<p class="never">{T.never}</p>{/if}

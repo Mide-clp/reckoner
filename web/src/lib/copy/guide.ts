@@ -204,7 +204,6 @@ function make() {
       ['Early buy', 'A buy in a token\'s first hour.'],
       ['Group', 'Wallets counted together (the top tenth, the middle, the bottom tenth), so nobody is named.'],
       ['Listed', 'A wallet whose owner chose to print its address and row in public.'],
-      ['Fair use', 'A limit on how often one visitor may ask, so the app stays quick for everyone.'],
     ]],
     ['The app itself', [
       ['Updated', 'When this page last changed. The numbers update as new ones arrive.'],

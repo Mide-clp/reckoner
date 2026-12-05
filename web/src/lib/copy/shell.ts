@@ -59,7 +59,8 @@ export const signin = {
   refused: 'The wallet refused the message.',
   refusedLine: 'Nothing changed and nothing was stored.',
   failedH: 'The sign-in did not work',
-  limitH: 'Too many sign-in tries',
+  limitH: 'Please wait a moment',
+  limit: `Not just now. Try signing in again in a minute. Everything on ${APP} can be read without signing in.`,
   tryAgain: 'Try again',
   // the wallet page, for the signed-in wallet only
   signedAs: 'You are signed in with this wallet.',
