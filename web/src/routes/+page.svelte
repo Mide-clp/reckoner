@@ -41,7 +41,11 @@
   const v = $derived.by(() => {
     if (!card) return null;
     const rows = card.rows;
-    const T = rows.find((r) => r.id === 'trending_pools') ?? null;
+    // the headline's list (PLAN-v3.1 2b, Wed 9): Solana's trending list, as designed; when it has too few, the list
+    // with the largest sample that has enough (the plan's low case: "New pools carries the headline instead")
+    const trending = rows.find((r) => r.id === 'trending_pools') ?? null;
+    const enough = rows.filter((r) => !few(r)).sort((a, b) => b.at['24h'].n - a.at['24h'].n);
+    const T = trending && !few(trending) ? trending : (enough[0] ?? trending);
     const any24 = rows.some((r) => r.at['24h'].n > 0);
     const from = card.from ? card.from.slice(0, 10) : null;
     const span = from ? period(from, through(card), true) : '';
@@ -51,7 +55,7 @@
     // the first day-later numbers: a day after the recorder started
     const firstLater = card.from ? longDate(new Date(new Date(card.from).getTime() + 864e5).toISOString()) : '';
     const started = card.from ? `${longDate(card.from)} at ${card.from.slice(11, 16)} UTC` : '';
-    return { T, any24, from, span, sorted, firstLater, started };
+    return { T, trending, any24, from, span, sorted, firstLater, started };
   });
 </script>
 
@@ -82,7 +86,11 @@
       <h1 id="verdict">{W.tooFewHead(T.at['24h'].n, card.min_tokens)}</h1>
     {:else}
       {@const m = T.at['24h'].mean}
-      <h1 id="verdict">{clear(T) ? (m < 0 ? W.headline.down(said(m)) : W.headline.up(said(m))) : W.headline.level}</h1>
+      {#if T.id === 'trending_pools'}
+        <h1 id="verdict">{clear(T) ? (m < 0 ? W.headline.down(said(m)) : W.headline.up(said(m))) : W.headline.level}</h1>
+      {:else}
+        <h1 id="verdict">{W.one.headline(W.one.hit[T.id] ?? T.id, clear(T) ? (m < 0 ? 'down' : 'up') : 'level', said(m))}</h1>
+      {/if}
       {#if T.range_24h}<p class="def">{W.under(T.at['24h'].n, v.span, sizeSay(T.range_24h.lo), sizeSay(T.range_24h.hi))}</p>{/if}
     {/if}
     <RecordLine text={`${W.record(v.from ? longDate(card.from!) : '')} ${W.proof}`} />
@@ -111,12 +119,13 @@
                 {@render cells(r)}
               </tr>
             {/each}
-            {#if T}
-              <!-- the random comparison drawn for Trending on Solana, the headline's list -->
+            {#if v.trending}
+              {@const C = v.trending}
+              <!-- the random comparison drawn for Trending on Solana -->
               <tr class="cmp">
                 <td><b>{W.rows.random}</b><Help key="list-random" label={W.rows.random} tabbable={false} /></td>
-                <td class="r" data-label={W.cols.n}>{n(T.comparison.tokens)}</td>
-                {@render cells(T.comparison)}
+                <td class="r" data-label={W.cols.n}>{n(C.comparison.tokens)}</td>
+                {@render cells(C.comparison)}
               </tr>
             {/if}
           </tbody>
