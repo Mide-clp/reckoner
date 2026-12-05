@@ -33,6 +33,7 @@
     { href: '/narratives', label: 'Narratives', match: (p: string) => p.startsWith('/narratives') },
     { href: '/editions', label: 'Editions', match: (p: string) => p.startsWith('/editions') },
     { href: '/method', label: 'How it works', match: (p: string) => p.startsWith('/method') },
+    { href: '/guide', label: `A tour of ${APP}`, match: (p: string) => p.startsWith('/guide') },
   ];
 
   function setTheme(t: 'paper' | 'night') {

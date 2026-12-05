@@ -6,9 +6,11 @@ import { APP } from './app';
 import { lists } from './lists';
 import { narratives } from './narratives';
 import { method } from './method';
+import { guideHelp } from './guide';
 import { AGE_AFTER } from '#lib/format';
 
 export const help: Record<string, HelpEntry> = {
+  ...guideHelp,
   // Lists (words from the copy deck, section 1)
   'list-n': { text: lists.help.n },
   'list-change': { text: lists.help.change },

@@ -6,7 +6,7 @@
   import { shell } from '#lib/copy/shell';
   import { APP } from '#lib/copy/app';
 
-  const UNBUILT = ['guide', 'you', 'embed', 'buyers', 'collect', 'operator', 'pool', 'figure'];
+  const UNBUILT = ['you', 'embed', 'buyers', 'collect', 'operator', 'pool', 'figure'];
   const MOVED: Record<string, string> = { launchpad: '/launchpads', edition: '/editions' };
   const first = $derived(page.url.pathname.split('/').filter(Boolean)[0]?.replace(/\.html$/, '') ?? '');
   const to = $derived(MOVED[first] ?? (UNBUILT.includes(first) || first === 'index' ? '/' : null));
