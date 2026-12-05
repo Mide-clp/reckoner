@@ -197,7 +197,7 @@ func TestSamplerReaderBirths(t *testing.T) {
 	if n := count(t, d, `select count(*) from observations`); n != 36 {
 		t.Errorf("observations = %d, want 6 ages x 6 launches", n)
 	}
-	if n := count(t, d, `select count(*) from sample_slots where slot_start = '2026-12-01 10:00Z' and read_to_end`); n != 5 {
+	if n := count(t, d, `select count(*) from read_slots where slot_start = '2026-12-01 10:00Z' and read_to_end`); n != 5 {
 		t.Errorf("slots read to end at 10:00 = %d, want one per pad", n)
 	}
 	// the shared venue is told apart by the mint, with no token info call
@@ -490,7 +490,7 @@ func TestBusySlotIsSampledAcrossIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	var share float64
-	_ = d.DB.QueryRow(ctx, `select pools_taken::float8 / pools_estimated from sample_slots where launchpad_id = 'pump-fun' and slot_start = $1`, slot).Scan(&share)
+	_ = d.DB.QueryRow(ctx, `select pools_taken::float8 / pools_estimated from read_slots where launchpad_id = 'pump-fun' and slot_start = $1`, slot).Scan(&share)
 	if share < 0.07 || share > 0.1 {
 		t.Errorf("sampled share %.3f, about 50 of 600", share)
 	}

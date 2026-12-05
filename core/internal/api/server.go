@@ -52,11 +52,11 @@ type Hooks struct {
 	Anchor  func(ctx context.Context, id int) error
 	Ops     func(ctx context.Context, admin bool) (any, error) // admin: with keys and error text
 	Publish func(ctx context.Context) error                    // recount the tables now
-	// Bags reads a signed-in wallet's holdings (F21); nil in replay mode.
+	// Bags reads a signed-in wallet's holdings (F21); nil when not set.
 	Bags func(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error)
-	// Trades reads a pasted wallet's latest trades (A10a); nil in replay mode.
+	// Trades reads a pasted wallet's latest trades (A10a); nil when not set.
 	Trades func(ctx context.Context, wallet, visitor string) ([]cg.WalletTrade, time.Time, error)
-	// Holdings reads a pasted wallet's balances (A10b); nil in replay mode.
+	// Holdings reads a pasted wallet's balances (A10b); nil when not set.
 	Holdings func(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error)
 }
 

@@ -110,9 +110,8 @@ func joinNote(lines []string) string {
 }
 
 // Backlog freezes every edition whose freeze time has passed by asOf and
-// whose cohort week has launches, oldest first. Replay uses it once after
-// loading a recording; the live loop runs it daily, so a missed Monday is
-// frozen the next day.
+// whose cohort week has launches, oldest first. The live loop runs it daily,
+// so a missed Monday is frozen the next day.
 func Backlog(ctx context.Context, db *pgxpool.Pool, asOf time.Time, kind, dir string) ([]int, error) {
 	var first *time.Time
 	if err := db.QueryRow(ctx, `select min(born_at) from launches where born_at <= $1`, asOf).Scan(&first); err != nil || first == nil {

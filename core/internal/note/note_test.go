@@ -110,10 +110,7 @@ func TestNoteCappedAtSix(t *testing.T) {
 	}
 }
 
-func TestSourceLineKinds(t *testing.T) {
-	if s := SourceLine(asOf, "synthetic"); !strings.Contains(s, "synthetic data") {
-		t.Fatal(s)
-	}
+func TestSourceLine(t *testing.T) {
 	if s := SourceLine(asOf, "live"); s != "Half-Life, as read 9 December 2026. Data by CoinGecko API." {
 		t.Fatal(s)
 	}

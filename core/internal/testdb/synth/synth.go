@@ -1,8 +1,7 @@
-// Package synth makes the synthetic recording set: a made-up population
-// of Solana launches with readings, checks, sectors and context, in the
-// same format as a real recording. It is labelled "Synthetic data" on every
-// screen and is never presented as recorded or live. Every address in it is
-// random; none belongs to anyone.
+// Package synth makes the tests' input: a made-up population of Solana
+// launches with readings, checks, sectors and context, built in memory with
+// a fixed seed. Only tests use it. Every address in it is random; none
+// belongs to anyone.
 package synth
 
 import (
@@ -17,7 +16,7 @@ import (
 	"time"
 
 	"github.com/mide-clp/half-life/core/internal/lifetable"
-	"github.com/mide-clp/half-life/core/internal/store"
+	"github.com/mide-clp/half-life/core/internal/testdb/tableset"
 )
 
 // Config shapes a set.
@@ -117,7 +116,7 @@ func round(x float64, d int) float64 {
 }
 
 // Make builds the set's tables as JSON arrays keyed by table name.
-func Make(cfg Config) (map[string][]byte, store.Manifest) {
+func Make(cfg Config) (map[string][]byte, tableset.Manifest) {
 	g := &gen{r: rand.New(rand.NewPCG(cfg.Seed, cfg.Seed^0x9e3779b97f4a7c15)), cfg: cfg, resps: map[string]map[string]any{}}
 	asOf := cfg.AsOf.UTC()
 	start := asOf.Truncate(24*time.Hour).AddDate(0, 0, -7*cfg.Weeks)
@@ -197,7 +196,7 @@ func Make(cfg Config) (map[string][]byte, store.Manifest) {
 			if k > 0 && readToEnd {
 				oldest = births[k-1]
 			}
-			add("sample_slots", map[string]any{"launchpad_id": p.ID, "slot_start": slot, "source": "sampler", "pages_read": 1,
+			add("read_slots", map[string]any{"launchpad_id": p.ID, "slot_start": slot, "source": "sampler", "pages_read": 1,
 				"pools_taken": k, "read_to_end": readToEnd, "oldest_taken_at": oldest, "resp_hashes": []string{slotHash}, "read_at": slot.Add(70 * time.Minute)})
 			newPerDay[slot.Format("2006-01-02")] += k
 			for _, born := range births {
@@ -234,10 +233,10 @@ func Make(cfg Config) (map[string][]byte, store.Manifest) {
 	out["responses"] = rs
 
 	files := map[string][]byte{}
-	m := store.Manifest{Kind: "synthetic", RecordedOn: asOf.Format("2006-01-02"), AsOf: asOf,
-		Note: "Synthetic data made by `half-life synth` with a fixed seed. Not recorded from CoinGecko; every address is random.",
+	m := tableset.Manifest{Kind: "test", AsOf: asOf,
+		Note: "Made up for tests with a fixed seed; every address is random.",
 		Rows: map[string]int{}}
-	for _, t := range store.RecordedTables {
+	for _, t := range tableset.Tables {
 		rows := out[t.Name]
 		if rows == nil {
 			rows = []any{}

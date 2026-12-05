@@ -31,7 +31,7 @@ type noNetwork struct{ n atomic.Int64 }
 
 func (t *noNetwork) RoundTrip(r *http.Request) (*http.Response, error) {
 	t.n.Add(1)
-	return nil, errors.New("replay mode must not call out: " + r.URL.Host)
+	return nil, errors.New("the read API must not call out: " + r.URL.Host)
 }
 
 func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
@@ -81,11 +81,11 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	srv := api.New(db, api.Settings{EditionsDir: dir,
 		AdminToken: fakeToken, Cluster: "mainnet-beta", Secrets: []string{fakeKey, fakeToken}}, api.Hooks{
 		Ops: func(ctx context.Context, admin bool) (any, error) {
-			states, _, err := collect.States(ctx, db, nil, true)
+			states, _, err := collect.States(ctx, db, nil)
 			if !admin {
 				states = collect.ForReaders(states)
 			}
-			return map[string]any{"mode": "replay", "loops": states}, err
+			return map[string]any{"loops": states}, err
 		},
 	})
 	srv.SetResult(r, mc)
@@ -191,7 +191,7 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		}
 	}
 	if n := block.n.Load(); n != 0 {
-		t.Errorf("replay made %d outbound requests", n)
+		t.Errorf("the read API made %d outbound requests", n)
 	}
 
 	// the edition's files verify against its manifest, and the dataset

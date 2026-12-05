@@ -23,16 +23,8 @@ type Sentence struct {
 func (s Sentence) Copy() string { return s.Text + " " + s.SourceLine }
 
 // SourceLine is "Half-Life, as read 9 December 2026. Data by CoinGecko API."
-// Recorded and synthetic data say so.
-func SourceLine(asOf time.Time, kind string) string {
-	base := fmt.Sprintf("%s, as read %s.", app.Name, Date(asOf))
-	switch kind {
-	case "synthetic":
-		base = fmt.Sprintf("%s, synthetic data as of %s.", app.Name, Date(asOf))
-	case "recorded":
-		base = fmt.Sprintf("%s, recorded data as read %s.", app.Name, Date(asOf))
-	}
-	return base + " " + app.Attribution + "."
+func SourceLine(asOf time.Time, _ string) string {
+	return fmt.Sprintf("%s, as read %s. %s.", app.Name, Date(asOf), app.Attribution)
 }
 
 // fit enforces the length rule on one sentence: over MaxSentence runes it
@@ -164,7 +156,7 @@ type Survival struct {
 	HalfLife  string // "1h"... "over_30d" or ""
 	Due       *time.Time
 	AsOf      time.Time
-	Kind      string // live, recorded, synthetic
+	Kind      string // "live" in the app
 	FigureIDs []string
 }
 

@@ -156,7 +156,7 @@ type DayCell struct {
 // Result is everything published as of one time.
 type Result struct {
 	AsOf       time.Time
-	Kind       string // live, recorded, synthetic
+	Kind       string // "live" in the app
 	Cohort     Week
 	Weeks      []Week
 	Pads       []PadInfo

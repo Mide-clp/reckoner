@@ -90,7 +90,7 @@ type State struct {
 
 // States reads every loop's last run and today's calls. running says which
 // loops this process started.
-func States(ctx context.Context, db *pgxpool.Pool, running map[string]bool, replay bool) ([]State, int, error) {
+func States(ctx context.Context, db *pgxpool.Pool, running map[string]bool) ([]State, int, error) {
 	type row struct {
 		started, finished *time.Time
 		ok                *bool
@@ -130,8 +130,6 @@ func States(ctx context.Context, db *pgxpool.Pool, running map[string]bool, repl
 			CallsToday: calls[QuotaHost(l.Name)]}
 		total += st.CallsToday
 		switch {
-		case replay:
-			st.State = "not running"
 		case !st.Running:
 			st.State = "off"
 		case x.ok != nil && !*x.ok:

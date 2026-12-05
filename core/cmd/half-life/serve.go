@@ -67,7 +67,7 @@ func (c *core) publishNow(ctx context.Context) error {
 // the admin token, gets all of it. Nothing here calls out per request: the
 // publisher's balance is cached.
 func (c *core) ops(ctx context.Context, admin bool) (any, error) {
-	states, calls, err := collect.States(ctx, c.db, c.running, false)
+	states, calls, err := collect.States(ctx, c.db, c.running)
 	if err != nil {
 		return nil, err
 	}

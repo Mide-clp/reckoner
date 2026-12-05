@@ -2,8 +2,6 @@
 // background loops, the read API and the static web app. Subcommands:
 //
 //	half-life            serve (the default)
-//	half-life synth DIR  write the synthetic recording set
-//	half-life record DIR write a recording set from the database
 //	half-life memodrill  send one memo on a local test validator with a key made in memory
 //	half-life anchor ID  the operator's proof run: send edition ID's memo (or "pending")
 package main

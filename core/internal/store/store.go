@@ -1,5 +1,4 @@
-// Package store opens the database, applies Half-Life's migrations and
-// moves whole tables in and out as JSON (the recording format).
+// Package store opens the database and applies Half-Life's migrations.
 package store
 
 import (

@@ -47,11 +47,10 @@ func (Config) CGKey() string { return keys.Value("COINGECKO_API_KEY") }
 func (Config) RPC() string { return keys.Or("SOLANA_RPC_URL", PublicMainnetRPC) }
 
 // Live says whether this copy collects: the CoinGecko key has a value.
-// Without one the app serves the recording; a replay copy watches for the
-// key and switches itself to live when it appears.
+// Without one the app serves the setup page and watches for the key.
 func (c Config) Live() bool { return c.CGKey() != "" }
 
-// secrets are the values no response, log or recording may hold, as the
+// secrets are the values no response or log may hold, as the
 // key files hold them now.
 func (c Config) secrets() []string {
 	rpc := c.RPC()

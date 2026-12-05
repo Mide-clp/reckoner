@@ -222,7 +222,7 @@ func (d *Deps) Sample(ctx context.Context) error {
 func (d *Deps) slotDone(ctx context.Context, v Venue, slot time.Time) (bool, error) {
 	var n int
 	// a half-hour already read as part of an hour slot (before 3 Dec) is done
-	err := d.DB.QueryRow(ctx, `select count(distinct launchpad_id) from sample_slots where source = $2 and launchpad_id = any($3)
+	err := d.DB.QueryRow(ctx, `select count(distinct launchpad_id) from read_slots where source = $2 and launchpad_id = any($3)
 		and (slot_start = $1 or (slot_start = date_trunc('hour', $1::timestamptz) and coalesce(slot_minutes, 60) = 60))`,
 		slot, SampleSrc, padIDs(v)).Scan(&n)
 	return n >= len(v.Pads), err
@@ -365,9 +365,9 @@ func (d *Deps) saveSlot(ctx context.Context, sr *SlotRead, taken []Taken, capped
 		}
 		end := sr.ReadToEnd && !capped[pad.ID]
 		est := padEstimate(sr, pad.ID)
-		if _, err := tx.Exec(ctx, `insert into sample_slots (launchpad_id, slot_start, source, pages_read, pools_taken, read_to_end, oldest_taken_at, resp_hashes, read_at, pools_estimated, slot_minutes)
+		if _, err := tx.Exec(ctx, `insert into read_slots (launchpad_id, slot_start, source, pages_read, pools_taken, read_to_end, oldest_taken_at, resp_hashes, read_at, pools_estimated, slot_minutes)
 			values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-			on conflict (launchpad_id, slot_start, source) do update set pages_read = excluded.pages_read, pools_taken = sample_slots.pools_taken + excluded.pools_taken,
+			on conflict (launchpad_id, slot_start, source) do update set pages_read = excluded.pages_read, pools_taken = read_slots.pools_taken + excluded.pools_taken,
 				read_to_end = excluded.read_to_end, oldest_taken_at = excluded.oldest_taken_at, resp_hashes = excluded.resp_hashes, read_at = excluded.read_at,
 				pools_estimated = excluded.pools_estimated`,
 			pad.ID, sr.Start, SampleSrc, sr.Pages, n[pad.ID], end, old, orEmpty(sr.Hashes), at, est, int(SlotLen/time.Minute)); err != nil {

@@ -313,7 +313,7 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 	// The sampler's slots read by as_of; shares and births are counted per
 	// cohort in publish.
 	rows, err = q.Query(ctx, `select launchpad_id, slot_start, coalesce(slot_minutes, 60), pools_taken, pools_estimated, read_to_end, oldest_taken_at
-		from sample_slots where read_at <= $1 order by slot_start, launchpad_id`, asOf)
+		from read_slots where read_at <= $1 order by slot_start, launchpad_id`, asOf)
 	if err != nil {
 		return nil, err
 	}

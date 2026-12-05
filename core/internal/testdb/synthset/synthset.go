@@ -13,14 +13,14 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mide-clp/half-life/core/internal/store"
 	"github.com/mide-clp/half-life/core/internal/testdb/synth"
+	"github.com/mide-clp/half-life/core/internal/testdb/tableset"
 )
 
 // Set is the generated set: its folder and manifest.
 type Set struct {
 	Dir      string
-	Manifest store.Manifest
+	Manifest tableset.Manifest
 }
 
 var (
@@ -40,7 +40,7 @@ func Find() (Set, error) {
 		files, m := synth.Make(synth.Default)
 		m.Files = map[string]string{}
 		for name, rows := range files {
-			sum, e := store.WriteRows(dir, name, rows)
+			sum, e := tableset.WriteRows(dir, name, rows)
 			if e != nil {
 				err = e
 				return
@@ -59,10 +59,10 @@ func Find() (Set, error) {
 
 // Ensure loads the set unless the test database already holds it.
 func Ensure(ctx context.Context, db *pgxpool.Pool, s Set) (loaded bool, err error) {
-	if _, hash, ok := store.LoadedSet(ctx, db); ok && hash == s.Manifest.SetHash() {
+	if _, hash, ok := tableset.LoadedSet(ctx, db); ok && hash == s.Manifest.SetHash() {
 		return false, nil
 	}
-	if _, err := store.Load(ctx, db, s.Dir); err != nil {
+	if _, err := tableset.Load(ctx, db, s.Dir); err != nil {
 		return false, err
 	}
 	return true, nil
