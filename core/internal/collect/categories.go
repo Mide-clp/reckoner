@@ -20,6 +20,9 @@ const (
 	// OnchainCategoryPools is how many onchain categories, busiest by 24-hour
 	// volume, have their Solana pools read each day (one call each).
 	OnchainCategoryPools = 50
+	// OnchainCategorySolana is how many Solana pools a group's pools read
+	// aims for: a second page is read when the first holds fewer.
+	OnchainCategorySolana = 20
 )
 
 // Categories reads, once a UTC day: every coin category's totals, the
@@ -117,25 +120,57 @@ func (d *Deps) Categories(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// The pools endpoint has no network filter, so a page holds every
+	// network's busiest pools; a second page is read when the first holds
+	// fewer than OnchainCategorySolana Solana pools.
 	for _, id := range ids {
-		q := url.Values{"network": {"solana"}, "include": {"base_token"}}
-		if _, err := read("onchain_category_pools", id, "/onchain/categories/"+url.PathEscape(id)+"/pools", q, func(tx execer, b []byte) error {
-			for _, m := range ParseMembers(List{Kind: "pool", Page: 1}, b) {
-				if _, err := tx.Exec(ctx, `insert into onchain_category_pools (day, category_id, rank, pool, base_mint, name, price_usd, reserve_usd, volume_24h)
-					values ($1, $2, $3, $4, nullif($5, ''), nullif($6, ''), $7, $8, $9) on conflict do nothing`,
-					day, id, m.Rank, m.ID, m.BaseMint, m.Name, m.PriceUSD, m.ReserveUSD, m.Volume24h); err != nil {
+		for page := 1; page <= 2; page++ {
+			key := id
+			if page > 1 {
+				var sol, all int
+				if err := d.DB.QueryRow(ctx, `select count(*) filter (where network = 'solana'), count(*) from onchain_category_pools where day = $1 and category_id = $2`,
+					day, id).Scan(&sol, &all); err != nil {
 					return err
 				}
+				if sol >= OnchainCategorySolana || all < 20 {
+					break
+				}
+				key = fmt.Sprintf("%s/%d", id, page)
 			}
-			return nil
-		}); err != nil {
-			return err
+			q := url.Values{"include": {"base_token"}, "page": {strconv.Itoa(page)}}
+			if _, err := read("onchain_category_pools", key, "/onchain/categories/"+url.PathEscape(id)+"/pools", q, func(tx execer, b []byte) error {
+				for _, m := range ParseMembers(List{Kind: "pool", Page: page}, b) {
+					if _, err := tx.Exec(ctx, `insert into onchain_category_pools (day, category_id, rank, pool, base_mint, name, price_usd, reserve_usd, volume_24h, network)
+						values ($1, $2, $3, $4, nullif($5, ''), nullif($6, ''), $7, $8, $9, nullif($10, '')) on conflict do nothing`,
+						day, id, m.Rank, m.ID, m.BaseMint, m.Name, m.PriceUSD, m.ReserveUSD, m.Volume24h, poolNetwork(m)); err != nil {
+						return err
+					}
+				}
+				return nil
+			}); err != nil {
+				return err
+			}
 		}
 	}
 	if len(errs) > 0 {
 		return fmt.Errorf("%s", strings.Join(errs, "; "))
 	}
 	return nil
+}
+
+// poolNetwork is the network CoinGecko names for a pool, or, when it names
+// none, the base token's prefix (Solana mints are kept without theirs).
+func poolNetwork(m Member) string {
+	if m.Network != "" {
+		return m.Network
+	}
+	if i := strings.Index(m.BaseMint, "_"); i > 0 {
+		return m.BaseMint[:i]
+	}
+	if m.BaseMint != "" {
+		return "solana"
+	}
+	return ""
 }
 
 func (d *Deps) busiestOnchainCategories(ctx context.Context, day time.Time) ([]string, error) {

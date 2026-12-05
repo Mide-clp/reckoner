@@ -36,7 +36,7 @@ var Loops = []Loop{
 	{"narratives.prices", "Prices of named narratives' coins", "Daily, 00:35 UTC", 20, "A8: every coin frozen in a named narrative, 250 a call, so its result uses its own coins"},
 	{"narratives.detect", "Narrative detector", "Every 30 minutes until the day's run is done, once the day's members and histories are in (20:00 UTC at the latest)", 0, "A6 detector, A7 conditions: calls frozen with members and conditions; the day's record goes to Solana that night"},
 	{"controls", "Random tokens, for comparison", "Every 15 minutes: one similar pool from the daily panel for each pool listed in the last hour", 200, "A3 Comparison draws (pools/multi, 50 a call)"},
-	{"categories", "Categories and the whole market", "Daily, 00:10 UTC", 100, "Narratives inputs: category totals, /global, onchain categories and the Solana pools of the 50 busiest (about 55 calls)"},
+	{"categories", "Categories and the whole market", "Daily, 00:10 UTC", 160, "Narratives inputs: category totals, /global, onchain categories and the pools of the 50 busiest, a second page when the first holds under 20 Solana pools (about 100 calls)"},
 	{"narratives.members", "Who is in each narrative today", "Every 30 minutes until the day's members are read", 200, "Narratives: 60 screened categories, 25 largest members each, frozen daily (about 61 calls; about 130 on a day the screen is picked)"},
 	{"narratives.history", "Coin histories for the baselines", "Every 5 minutes, 150 coins a run, each coin once", 1200, "Narratives: /coins/{id}/market_chart?days=max once per member, Bitcoin and the whole market"},
 	{"sol.price", "SOL price", "Daily, 00:15 UTC", 2, "F6 Life tables"},
