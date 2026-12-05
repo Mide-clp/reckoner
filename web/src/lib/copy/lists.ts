@@ -92,7 +92,9 @@ export const lists = {
     subOne: (dir: 'down' | 'up', pct: string) => `A day later you were ${dir} ${pct} on it.`,
     subNotYet: 'Their prices a day later are not in yet.',
     // the other buys are counted, not priced: a day-later price for each would cost a CoinGecko call
-    others: (m: number) => `${n(m)} of your other buys ${m === 1 ? 'was' : 'were'} on no list that day.`,
+    // HANDOFF 5 Dec 05:32: other buys are counted only (a day-later price for each would cost a call)
+    others: (m: number) => `${n(m)} other ${m === 1 ? 'buy was' : 'buys were'} on no list that day.`,
+    othersNote: (m: number) => `Your ${n(m)} other ${m === 1 ? 'buy is' : 'buys are'} counted, but ${APP} does not check ${m === 1 ? 'its price' : 'their prices'} a day later.`,
     noneH: 'No buy was on a list that day.',
     none: (since: string) => `${APP} looked at this wallet's last 100 trades. Its lists start on ${since}.`,
     noneLink: 'See what happened to the tokens on each list',

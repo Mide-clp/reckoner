@@ -114,7 +114,7 @@
   {@const d = data}
   <section class="hb solo lh" aria-labelledby="verdict">
     {#if d.listed.length}
-      <h1 id="verdict">{T.head(d.tokens)} <span>{sub(d)}</span></h1>
+      <h1 id="verdict">{T.head(d.tokens)} <span>{sub(d)}{d.other_buys ? ' ' + T.others(d.other_buys) : ''}</span></h1>
     {:else}
       <h1 id="verdict">{L.wallet.none(d.lists_from ? longDate(d.lists_from) : '')}</h1>
     {/if}
@@ -163,8 +163,7 @@
           </tbody>
         </table>
       </div>
-      <p class="note2">{T.note}</p>
-      {#if d.other_buys}<p class="note2">{T.others(d.other_buys)}</p>{/if}
+      <p class="note2">{T.note}{d.other_buys ? ' ' + T.othersNote(d.other_buys) : ''}</p>
     </section>
   {/if}
   <p class="links"><a href={`/wallet/${addr}?view=narratives`}>{T.linkNarr}</a><a href="/">{T.linkLists}</a></p>
