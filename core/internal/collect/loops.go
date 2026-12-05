@@ -29,7 +29,7 @@ var Loops = []Loop{
 	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "Market mood"},
 	{"buyers", "Early buys", "Parked", 0, "Who buys the survivors (parked)"},
 	{"deaths", "Liquidity events", "Parked", 0, "Cause of death (parked: no page shows it)"},
-	{"lists", "CoinGecko's trending and new lists", "Every 15 minutes; top gainers and losers hourly", 1000, "List recorder (9 calls a run, 10 on the hour; about 890 a day)"},
+	{"lists", "CoinGecko's trending and new lists", "Every 15 minutes; top gainers and losers hourly", 1400, "List recorder (9 calls a run, 10 on the hour; about 890 a day)"},
 	{"lists.coins", "Which coins are on Solana", "Daily, 00:03 UTC", 3, "trending coins and top gainers and losers are counted for Solana ones only (1 call)"},
 	{"panel", "Every Solana pool with $25,000 or more", "Once a day from 00:45 UTC, read over a few runs every 30 minutes", 600, "Daily panel (about 405 pages)"},
 	{"followups", "What happened after a token was listed", "Every 5 minutes: 1, 6 and 24 hours after its first appearance that day", 400, "Follow-up readings"},

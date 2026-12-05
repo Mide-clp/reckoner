@@ -32,6 +32,18 @@ func (l *liveDeps) keyUsage() any { return l.usage.Snapshot() }
 func (c *core) every(ctx context.Context, name string, d time.Duration, fn func(ctx context.Context) error) {
 	c.running[name] = true
 	loops.Go(ctx, name, func(ctx context.Context) {
+		// a restart does not bring a run forward: the loop waits out what
+		// is left of its interval since the last run finished, so a day
+		// with restarts spends no more calls than a day without
+		if last, ok := loops.LastFinished(ctx, c.db, name); ok {
+			if left := d - time.Since(last); left > 0 && left <= d {
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(left):
+				}
+			}
+		}
 		t := time.NewTicker(d)
 		defer t.Stop()
 		for {
