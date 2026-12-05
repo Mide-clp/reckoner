@@ -1,5 +1,4 @@
-<!-- Any other address. A screen not in this build is not shown: its address goes to the home page, Lists (product review 1, rows
-     1 to 3), and the old singular addresses go to their lists. Anything else is a plain not-found page. -->
+<!-- Any other address. A screen not in this build is not shown: its address goes to the home page, Lists, and the old singular addresses go to their lists. Anything else is a plain not-found page. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';

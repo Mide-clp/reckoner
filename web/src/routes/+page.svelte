@@ -33,7 +33,7 @@
     const at = p.week.tables.map((t) => ({ name: t.name, r: t.rows.find((r) => r.age === last.age) }))
       .filter((x) => x.r && x.r.survival != null && x.r.at_risk >= FLOOR_N).sort((a, b) => b.r!.survival! - a.r!.survival!);
     strip = { line: verdict.later(last.row, last.age), best: at.length > 1 ? W.launchpadsBest(at[0].name, pct(at[0].r!.survival), at[at.length - 1].name, pct(at[at.length - 1].r!.survival)) : '' };
-    // before any token is a week old the strip says when the one-week number comes (design 14:21)
+    // before any token is a week old the strip says when the one-week number comes
     if (last.age !== '7d') strip.best = `${strip.best} ${front.weekDue(longDate(sevenDayDue(p.week.cohort.from, m)))}`.trim();
   }).catch(() => {});
 
@@ -54,7 +54,7 @@
     if (!card) return null;
     const rows = card.rows;
     // the headline's list: Solana's trending list, as designed; when it has too few, the list
-    // with the largest sample that has enough (the plan's low case: "New pools carries the headline instead")
+    // with the largest sample that has enough
     const trending = rows.find((r) => r.id === 'trending_pools') ?? null;
     const enough = rows.filter((r) => !few(r)).sort((a, b) => b.at['24h'].n - a.at['24h'].n);
     const T = trending && !few(trending) ? trending : (enough[0] ?? trending);
@@ -75,7 +75,7 @@
 
 <svelte:head><title>{APP}: what happened to trending tokens on Solana</title></svelte:head>
 
-<!-- each age stands alone (user audit 5 Dec): a list with enough tokens at 1 hour shows its 1-hour number even when
+<!-- each age stands alone: a list with enough tokens at 1 hour shows its 1-hour number even when
      the day-later one is not ready; a cell with too few says how many so far, or "Not yet" when none, never "0 of 0" -->
 {#snippet cell(p: CardPart, h: '1h' | '6h' | '24h', label: string)}
   {@const x = p.at[h]}

@@ -1,6 +1,6 @@
 <!-- The wallet result: a pasted wallet's last 100 trades, each buy matched to a
      token that was on one of the recorded lists that UTC day. Reads GET /api/wallet/{w}/listed-buys. The address is
-     not stored. ?view=narratives is the Narratives held tab (A10b): GET /api/wallet/{w}/narratives joined with
+     not stored. ?view=narratives is the Narratives held tab: GET /api/wallet/{w}/narratives joined with
      /api/narratives/named for each narrative's stage and numbers. -->
 <script lang="ts">
   import { page } from '$app/state';

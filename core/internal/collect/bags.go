@@ -13,7 +13,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/quota"
 )
 
-// F21 My bags: a signed-in reader's own balances, read through the
+// My bags: a signed-in reader's own balances, read through the
 // service's key under a per-wallet allowance and a service-wide ceiling.
 const (
 	BagsPerWallet  = 10 // reads a wallet a day
@@ -25,7 +25,7 @@ const (
 var ErrAllowance = errors.New("this wallet has used its 10 reads for today; the allowance resets at 00:00 UTC")
 
 // ErrVisitorAllowance is returned when one address has used its reads for
-// the day across wallets (review finding 12).
+// the day across wallets.
 var ErrVisitorAllowance = errors.New("your address has used its My bags reads for today; the allowance resets at 00:00 UTC")
 
 // Bags reads wallets' balances for their owners.
@@ -97,7 +97,7 @@ func (b *Bags) Read(ctx context.Context, wallet, visitor string) ([]cg.Holding, 
 	return h, now, nil
 }
 
-// A10a: a pasted wallet's latest trades, matched against the lists. Any
+// A pasted wallet's latest trades, matched against the lists. Any
 // wallet may be pasted, so the allowances are the same as My bags' but
 // counted apart; trades are kept only in memory for 10 minutes.
 var ErrTradesAllowance = errors.New("this wallet has been looked up 10 times today; try again after 00:00 UTC")
@@ -150,7 +150,7 @@ func (b *Bags) Trades(ctx context.Context, wallet, visitor string) ([]cg.WalletT
 	return t, now, nil
 }
 
-// A10b: a pasted wallet's balances, for the narratives its coins are in.
+// A pasted wallet's balances, for the narratives its coins are in.
 // Counted apart from My bags and from trade look-ups; kept in memory only.
 var ErrHoldingsAllowance = errors.New("this wallet has been looked up 10 times today; try again after 00:00 UTC")
 

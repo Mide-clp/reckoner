@@ -56,7 +56,7 @@ func (s *Server) pipeline(w http.ResponseWriter, r *http.Request) {
 	} else {
 		born.Note = "not known: no tokens picked yet"
 	}
-	// product review finding 2: name what it counts; it is the base of
+	// name what it counts: it is the base of
 	// the week's tables, cohort.n on every other route
 	tables := mk("tables", "Picked tokens, launched "+res.Cohort.Label())
 	tables.Count = res.Cohort.N

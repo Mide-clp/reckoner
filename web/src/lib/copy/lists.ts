@@ -1,6 +1,4 @@
-// Words for Lists, the planned first screen, from the writer's copy deck of 4 December 2026, section 1.
-// Not on screen yet: the page is built from Sun 6 (report card) to Tue 8 (home table). Do not rewrite the wording; a
-// line that cannot fit goes back to the writer.
+// Words for Lists, the first screen.
 import { APP } from './app';
 import { n } from '#lib/format';
 
@@ -16,11 +14,11 @@ export const lists = {
   /** "That is the average of 412 tokens that made the list from 4 to 13 December 2026. The true average is probably between 11% down and 3% down." */
   under: (k: number, period: string, lo: string, hi: string) =>
     `That is the average of the ${n(k)} tokens from ${period} that are a day old. The true average is probably between ${lo} and ${hi}.`,
-  /** One cell with too few tokens at that age (user audit 5 Dec): how many so far, or not yet. */
+  /** One cell with too few tokens at that age: how many so far, or not yet. */
   cellFew: (k: number) => (k === 0 ? 'Not yet' : `${n(k)} so far`),
   record: (since: string) => `${APP} has saved these lists every 15 minutes since ${since}.`,
   proof: "Each day's lists are written to Solana that night, so nobody can change them later.",
-  /** Until the first daily record is on Solana (audit 5 Dec, item 3): say what happens, not what has not happened yet. */
+  /** Until the first daily record is on Solana: say what happens, not what has not happened yet. */
   proofNot: "Each day's lists get a fingerprint that night, to be written to Solana. None is on Solana yet.",
   proofLink: "See yesterday's record",
   tableH: 'What happened to the tokens on each list',
@@ -128,7 +126,7 @@ export const lists = {
     },
   },
   /** One list: the day table and the token table. The headline keeps the home page's shape
-   *  with the list's own name (for the writer: "hit" is kept for every list). */
+   *  with the list's own name ("hit" is kept for every list). */
   one: {
     hit: { trending_pools: "Solana's trending list", trending_search_pools: 'the most searched list', search_trending: "CoinGecko's trending list", gainers: 'the biggest gainers list', losers: 'the biggest losers list', new_pools: 'the newly launched list' } as Record<string, string>,
     headline: (where: string, dir: 'down' | 'up' | 'level', size: string) =>
@@ -162,7 +160,7 @@ export const lists = {
     written: 'Written to Solana',
     cols: { token: 'Token', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later', moneyThen: 'Pool money then', moneyDay: 'Pool money a day later' },
   },
-  // from the designer's Lists screen
+  // the Lists screen
   tooFewHead: (seen: number, need: number) => `Too few to say yet what happened after a token hit Solana's trending list. ${APP} has seen ${n(seen)} so far, and needs ${n(need)}.`,
   // the box names the same moment as the headline
   fillsH: (from: string, now = new Date()) => {

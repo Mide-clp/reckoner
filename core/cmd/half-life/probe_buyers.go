@@ -17,7 +17,7 @@ import (
 )
 
 // runProbeBuyers finds wallets that bought a token on today's Trending on
-// Solana list, to try the wallet paste (A10a) on real ones: one trades call
+// Solana list, to try the wallet paste on real ones: one trades call
 // for each of the day's first two trending pools. The wallets are written to
 // a file only this container can read and never printed.
 func runProbeBuyers(ctx context.Context, cfg Config, out string) error {

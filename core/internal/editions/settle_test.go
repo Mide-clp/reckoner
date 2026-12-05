@@ -73,7 +73,7 @@ func (n *node) GetTransaction(_ context.Context, sig wallet.Signature) (*wallet.
 	return &wallet.TxMeta{Slot: 77, BlockTime: &bt, Message: &tx.Message, Err: json.RawMessage("null")}, nil
 }
 
-// TestSettleNeverSendsTwice covers review finding 6: a memo that was sent
+// TestSettleNeverSendsTwice covers this: a memo that was sent
 // but not recorded as confirmed (a crash, a timeout) is looked up on
 // Solana before anything is sent again. One that landed is recorded as
 // confirmed without a second send; one that expired is sent again.

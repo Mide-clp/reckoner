@@ -32,7 +32,7 @@ export type Edition = {
   headline: Headline | null; launches: number;
 };
 export type EditionFile = { name: string; rows: number | null; bytes: number; sha256: string; href: string };
-/** The week's Lists and Narratives in an edition (A11): in the same data file, so under the same seal. */
+/** The week's Lists and Narratives in an edition: in the same data file, so under the same seal. */
 export type EdListRow = { id?: string; tokens: number; n_24h: number; mean_24h: number | null; lo_24h: number | null; hi_24h: number | null; too_few: boolean; gone: number; gone_of: number; comparison?: EdListRow };
 export type EdDay = { day: string; kind: string; items: number; sha256: string };
 export type EdLists = { from: string; to: string; min_tokens: number; rows: EdListRow[]; days: EdDay[] };
@@ -81,7 +81,7 @@ export async function weekPair(): Promise<Pair> {
   return { week, prev, partial };
 }
 
-// The report card (A4): GET /api/lists/card
+// The report card: GET /api/lists/card
 export type CardHorizon = { n: number; mean: number; too_few: boolean };
 export type CardPart = { tokens: number; at: Record<'1h' | '6h' | '24h', CardHorizon>; gone: { n: number; of: number; share: number }; range_24h?: { lo: number; hi: number } };
 export type CardRow = CardPart & { id: string; comparison: CardPart; draws: Record<string, number>; diff_24h?: number };
@@ -99,7 +99,7 @@ export type ListDay = { day: string; tokens: number; sha256: string | null; memo
 export type OneList = { id: string; days: ListDay[]; day: string; tokens: ListToken[] };
 export const oneList = (id: string, day?: string) => get<OneList>(`/api/lists/${encodeURIComponent(id)}` + (day ? `?day=${encodeURIComponent(day)}` : ''));
 
-// Narratives (A6 to A8): every narrative the detector has named, newest first, with its coins as frozen that day
+// Narratives: every narrative the detector has named, newest first, with its coins as frozen that day
 export type Sign = { key: string; op: string; threshold: number; at_call: number; latest: number | null; latest_day: string | null; hit: boolean; hit_on: string | null };
 export type Named = {
   id: number; category_id: string; name: string; named_on: string; made_at: string; stage: string; stage_now: string; top_coin: string | null;
@@ -113,12 +113,12 @@ export type NarrativeRun = { day: string; categories: number; placed: number; na
 export type NamedList = { named: Named[]; runs: NarrativeRun[]; bitcoin: { day: string; from: number; to: number; change_30d: number } | null };
 export const named = () => get<NamedList>('/api/narratives/named');
 
-// Narratives, the Solana view (A9): GeckoTerminal's busiest token groups through their Solana pools
+// Narratives, the Solana view: GeckoTerminal's busiest token groups through their Solana pools
 export type SolanaGroup = { id: string; name: string; pools: number; counted: number; change: number | null; volume: number | null; top: { name: string; pool: string; change: number } | null; stage: string };
 export type SolanaView = { from: string; stages_from: string; min_pools: number; max_pools: number; as_of?: string; compared_with?: string; early?: boolean; total?: number; beating?: number; groups: SolanaGroup[] };
 export const solanaView = () => get<SolanaView>('/api/narratives/solana');
 
-/** A10a: a pasted wallet's buys of tokens that were on a list that UTC day. The wallet is never stored. */
+/** A pasted wallet's buys of tokens that were on a list that UTC day. The wallet is never stored. */
 export type ListedBuy = {
   mint: string; name: string; symbol: string; bought_at: string; paid_sol: number | null; paid_usd: number | null;
   list: string; rank: number; appeared_at: string; appeared_before: boolean; lists: number;
@@ -138,7 +138,7 @@ export async function listedBuys(w: string): Promise<ListedBuys> {
   throw new Error(`listed-buys: ${r.status}`);
 }
 
-/** A10b: the named narratives a pasted wallet's coins are in; the page takes each one's numbers from named(). */
+/** The named narratives a pasted wallet's coins are in; the page takes each one's numbers from named(). */
 export type WalletNarratives = {
   tokens: number; coins: number; coins_in: number; coins_out: number; not_coins: number; read_at: string;
   held: { call_id: number; worth_usd: number | null; coins: { coin: string; symbol: string; value_usd: number | null }[] }[];

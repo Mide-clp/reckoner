@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// calls is every narrative the detector has named (A6 to A8), newest
+// calls is every narrative the detector has named, newest
 // first: its stage then and now, its coins as frozen on the day, its
 // warning signs with their thresholds and the latest reading of each, and
 // the detector's runs. The outcome after 7 days is added once it is due.

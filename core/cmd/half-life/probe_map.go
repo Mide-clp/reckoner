@@ -734,10 +734,6 @@ func runProbeLists(ctx context.Context, cfg Config) error {
 	_ = db.QueryRow(ctx, `select (select count(*) from list_members where fetched_at > now() - interval '1 day'),
 		(select count(*) from list_appearances where day = (now() at time zone 'utc')::date)`).Scan(&m, &a)
 	fmt.Printf("members in the last day: %d; first appearances today: %d\n", m, a)
-	var hs, it int
-	_ = db.QueryRow(ctx, `select (select count(*) from information_schema.schemata where schema_name = 'harness_import'),
-		(select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'imports')`).Scan(&hs, &it)
-	fmt.Printf("harness import schema present: %v; imports table present: %v\n", hs > 0, it > 0)
 	pr, err := db.Query(ctx, `select r.day::text, r.pages, r.done, (select count(*) from panel_pools p where p.day = r.day) from panel_runs r order by r.day desc limit 3`)
 	if err == nil {
 		for pr.Next() {

@@ -28,9 +28,9 @@ type Deps struct {
 	// Chain reads accounts (the key each pool names on a shared venue),
 	// asked for again on every run like RPC; nil skips the reads
 	Chain func() *wallet.Client
-	Now func() time.Time
+	Now   func() time.Time
 	// DailyCalls bounds the whole app's CoinGecko calls a UTC day, across
-	// loops, on top of each loop's own ceiling (review finding 9); 0 for none
+	// loops, on top of each loop's own ceiling; 0 for none
 	DailyCalls int
 }
 

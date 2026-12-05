@@ -25,7 +25,7 @@ type Pool struct {
 	Volume24h  *float64
 	Swaps24h   *int // buys + sells over 24 h
 	// Launchpad details: whether the bonding curve completed and the pool
-	// it migrated to [VERIFY the field names on day 1].
+	// it migrated to.
 	Completed  *bool
 	MigratedTo string
 }

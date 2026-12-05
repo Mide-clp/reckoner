@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Refuse to publish a secret. Searches every commit (this repo has no remote, so the whole history is what
 would be pushed) and, when given, the files of a directory (gzip read through), for:
-  - the exact values of the keys in the hackathon key folder and in .env, and
+  - the exact values of the keys in the key folder and in .env, and
   - shapes that are secrets whatever their value: a Solana keypair (a JSON array of 64 numbers),
     a CoinGecko key header with a value, a PEM private key, an RPC URL carrying api-key=.
 Prints only file names and commit ids, never a value. Exit 1 on a hit.
-Carried from crypto-research-harness scripts/check-no-secrets.py; the key source and the shape checks are new.
 Usage: scripts/check-no-secrets.py [DIR ...]"""
 import gzip
 import pathlib

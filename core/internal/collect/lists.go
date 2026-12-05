@@ -48,7 +48,7 @@ var Lists = []List{
 	{Name: "top_gainers_losers", Path: "/coins/top_gainers_losers", Query: url.Values{"vs_currency": {"usd"}}, Kind: "coin", Hourly: true, Page: 1},
 }
 
-// Horizons are the follow-up readings after a first appearance (A2).
+// Horizons are the follow-up readings after a first appearance.
 var Horizons = []struct {
 	Key string
 	Dur time.Duration
@@ -163,7 +163,7 @@ func (d *Deps) saveSnapshot(ctx context.Context, l List, at time.Time, status in
 	return tx.Commit(ctx)
 }
 
-// NewPoolsCut is the new pools rule (A2): a new pool is followed when the
+// NewPoolsCut is the new pools rule: a new pool is followed when the
 // first byte of the SHA-256 of its address is under 71, about 500 of the
 // roughly 1,800 seen a day (measured 4 Dec). The rule knows nothing of the
 // pool, its time or its outcome, and anyone can recompute it.

@@ -101,7 +101,7 @@ func AgeWords(age string) string {
 }
 
 // HalfSpan prints a half-life read off the fixed checks as the span the
-// data supports (product review finding 7): "within 1 hour", "1 to 6
+// data supports: "within 1 hour", "1 to 6
 // hours", "6 hours to 1 day"; "over 30 days"; "" when it cannot be said.
 func HalfSpan(h string) string {
 	keys := []string{"1h", "6h", "24h", "3d", "7d", "30d"}

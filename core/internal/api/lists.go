@@ -27,7 +27,7 @@ type horizonJSON struct {
 	TooFew bool    `json:"too_few"`
 }
 
-// listsCardHandler is the report card (A4): for each list since the
+// listsCardHandler is the report card: for each list since the
 // recorder started, the tokens followed, the mean price change at 1, 6 and
 // 24 hours with the number behind each, the likely range at 24 hours, the
 // share gone, and the comparison group with its draws. Every mean carries
@@ -64,7 +64,7 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 		"gone_rule": "pool money under $1,000, or 90% of its pool money lost since it first appeared, at any check within 24 hours",
 		"rows":      []any{}}
 	// how many daily list records exist and how many are on Solana: the
-	// page says "written to Solana" only once one is (audit 5 Dec item 3)
+	// page says "written to Solana" only once one is
 	var made, onChain int
 	if err := s.DB.QueryRow(ctx, `select count(*), count(*) filter (where memo_status = 'confirmed') from day_records where kind = 'lists'`).Scan(&made, &onChain); err == nil {
 		out["records"] = map[string]int{"made": made, "on_solana": onChain}

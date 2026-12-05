@@ -7,7 +7,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/model"
 )
 
-// TestFirstSampled covers review finding 5: a week whose sampling began on
+// TestFirstSampled covers this: a week whose sampling began on
 // Thursday is frozen, and says it covers Thursday to Sunday only.
 func TestFirstSampled(t *testing.T) {
 	week := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)

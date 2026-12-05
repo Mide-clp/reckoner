@@ -1,12 +1,11 @@
-// Words for Launchpads and one launchpad. From the prototype (front.js, launchpads.js, launchpad.js,
-// padtable.js).
+// Words for Launchpads and one launchpad.
 import type { Row } from '#lib/api';
 import { AGE_AFTER, AGE_LATER, AGE_OLD, AGE_WORD, FLOOR_N, longDate, n, oneIn, pct, points } from '#lib/format';
 import { APP } from './app';
 
 export const promise = 'How long do new tokens last on each launchpad?';
 
-/** How many were gone within the first hour, as the percent the page already has (copy deck bug 3). */
+/** How many were gone within the first hour, as the percent the page already has. */
 export function goneWithinHour(r1: Row | undefined): string | null {
   if (!r1 || r1.survival == null) return null;
   return `${pct(1 - r1.survival)} were gone within the first hour.`;
@@ -20,7 +19,7 @@ export function stillLater(r: Row, age: string): string {
   return o ? `About ${o} is still trading ${AGE_LATER[age]}.` : `${pct(r.survival)} are still trading ${AGE_LATER[age]}.`;
 }
 
-/** The big sentence: the answer first, then the dates on a smaller line (copy deck 4 Dec, section 2).
+/** The big sentence: the answer first, then the dates on a smaller line.
  *  "Only 1 in 47 new Solana tokens was still trading a day after launch." + "These tokens launched 23 to 29 November 2026." */
 export const verdict = {
   /** A full week names its days; a week still running names its first launch "until today" (bug 1). */
@@ -71,7 +70,7 @@ export const launchpads = {
 export const launchpad = {
   crumb: 'Launchpads',
   pickLabel: 'Launchpad',
-  // the verdict (copy deck 4 Dec, section 4): two sentences, then the rank as its own short sentence
+  // the verdict: two sentences, then the rank as its own short sentence
   how: (rank: 'fastest' | 'longest' | 'faster' | 'longer' | null) =>
     rank === 'fastest' ? "No launchpad's tokens went faster this week." : rank === 'longest' ? "No launchpad's tokens lasted longer this week."
       : rank === 'faster' ? 'That is worse than all launchpads together.' : rank === 'longer' ? 'That is better than all launchpads together.' : '',

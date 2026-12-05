@@ -14,7 +14,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/cg"
 )
 
-// runProbeBackfill answers F5's question with our own pools: can launches from days ago be found again without bias? It takes
+// runProbeBackfill asks, with Half-Life's own pools: can launches from days ago be found again without bias? It takes
 // a pump.fun half-hour our sampler followed live (2 Dec 20:30 to 21:00 UTC,
 // 100 pools, 97 gone by a day), reads the megafilter for the same
 // half-hour page by page (up to 40 pages), and counts how many of our
@@ -26,7 +26,7 @@ import (
 // came back: all 3 still trading, but only 77 of the 97 gone. pools/multi
 // answered for 30 of 30 gone pools, so a pool can be looked up by address
 // but not found again by its launch time. A backfill would miss about a
-// fifth of the dead and overstate survival: F5 stays off.
+// fifth of the dead and overstate survival: the backfill stays off.
 func runProbeBackfill(ctx context.Context, cfg Config) error {
 	if cfg.CGKey() == "" {
 		return fmt.Errorf("the CoinGecko key file is empty or missing")

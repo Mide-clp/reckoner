@@ -1,7 +1,6 @@
 -- Half-Life's schema. Runs on an empty database. Half-Life does not apply
--- platform/migrations (they assume the research core's tables); it creates
--- loop_runs and api_calls itself, in the shape platform/go/loops and the
--- harness quota package read and write.
+-- platform/migrations; it creates loop_runs and api_calls itself, in the
+-- shape platform/go/loops and the quota package read and write.
 
 -- Housekeeping ------------------------------------------------------------
 

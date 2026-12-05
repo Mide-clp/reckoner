@@ -88,7 +88,7 @@ export function period(from: string, to: string, long = false): string {
 // ---- ages ----
 export const AGE_WORD: Record<string, string> = { '1h': '1 hour', '6h': '6 hours', '24h': '1 day', '3d': '3 days', '7d': '7 days', '30d': '30 days' };
 export const AGE_TICK: Record<string, string> = { '1h': '1 hour', '6h': '6 hours', '24h': '1 day', '3d': '3 days', '7d': '7 days', '30d': '30 days' };
-/** "at least a week old": the tokens a number counts (copy deck 4 Dec) */
+/** "at least a week old": the tokens a number counts */
 export const AGE_OLD: Record<string, string> = { '1h': 'at least an hour old', '6h': 'at least 6 hours old', '24h': 'at least a day old', '3d': 'at least 3 days old', '7d': 'at least a week old', '30d': 'at least 30 days old' };
 /** "a day" in "still trading a day after launch" */
 export const AGE_AFTER: Record<string, string> = { '1h': 'an hour', '6h': '6 hours', '24h': 'a day', '3d': '3 days', '7d': 'a week', '30d': 'a month' };

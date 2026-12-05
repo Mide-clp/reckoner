@@ -89,7 +89,7 @@ type Caller struct {
 	c    *Client
 	loop string
 	// private calls carry a reader's wallet in the URL: they are not
-	// recorded in responses (F21, personal data)
+	// recorded in responses (personal data)
 	private bool
 }
 

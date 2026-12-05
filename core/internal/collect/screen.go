@@ -553,7 +553,7 @@ func (d *Deps) saveHistory(ctx context.Context, id string, status int, points []
 }
 
 // pricesLoop reads, once a UTC day, the price of every coin frozen in a
-// named narrative (A8), so its result can be worked out from its own coins
+// named narrative, so its result can be worked out from its own coins
 // even when they leave the category's largest 25.
 const pricesLoop = "narratives.prices"
 

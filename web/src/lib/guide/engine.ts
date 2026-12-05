@@ -1,5 +1,5 @@
 // @ts-nocheck
-/* The Guide's drawing engine (A tour of the app): the designer's guide.js ported to a module. The model is
+/* The Guide's drawing engine (A tour of the app), as a module. The model is
    drawn as isometric SVG, built part by part, then three journeys travel through it. Words come from #lib/copy/guide; the live
    figures and the report card's rows are handed in by the page. mountGuide() returns a function that takes everything down again.
    Params: ?step=0..31  ?view=assembled|exploded|plan  ?detail=<part>  ?zoom=0|1|2  ?layers=1 */
@@ -337,7 +337,7 @@ export function mountGuide(root, data) {
     if (fresh && L.parts && built && vis(PT[built - 1])) { const p = PT[built - 1], b = p.bb, o = p.ex.map(v => v * fr.e), z = Math.max(0, b[2]) + o[2] + .5; g.push(poly([[b[0], b[1]], [b[3], b[1]], [b[3], b[4]], [b[0], b[4]]].map(q => P.s(q[0] + o[0], q[1] + o[1], z)), 'guide-l don', ' pathLength="1"')); }
     if (L.parts) order.forEach(p => { const body = partSVG(p, P, fr);
       g.push(mini ? body : `<g class="pk${fr.sel === p.n ? ' sel' : ''}${fresh && p.n === built ? ' rise' : ''}" data-pick="${p.n}" tabindex="0" role="button" aria-label="${esc(PARTS[p.n - 1].name)}, ${esc(G.kinds[PARTS[p.n - 1].kind].toLowerCase())}. Open its card">${body}</g>`); });
-    // pipe names, in the plan
+    // pipe names, in the Plan view
     plab.forEach(q => { const mx = (q.a[0] + q.b[0]) / 2, my = (q.a[1] + q.b[1]) / 2, vert = Math.abs(q.b[0] - q.a[0]) < Math.abs(q.b[1] - q.a[1]);
       g.push(`<text x="${f1(mx + (vert ? (q.left ? -8 : 8) : 0))}" y="${f1(my + (vert ? 3 : -8))}" text-anchor="${vert ? (q.left ? 'end' : 'start') : 'middle'}" class="t-pipe">${esc(q.s)}</text>`); });
     // Verify: the browser reads the memo back from Solana, through the air

@@ -1,5 +1,5 @@
 // Package proof writes an edition's fingerprint to Solana as one SPL Memo
-// and reads it back (F13). The transaction holds the memo and nothing
+// and reads it back. The transaction holds the memo and nothing
 // else; the platform's inspector checks that before it is signed, and the
 // RPC simulates it before it is sent.
 //

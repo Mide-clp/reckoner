@@ -9,7 +9,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/cg"
 )
 
-// Birth check settings (F17).
+// Birth check settings.
 const (
 	birthLoop    = "birth"
 	CheckSubPct  = 35 // the share of launches whose safety checks are read
@@ -19,8 +19,7 @@ const (
 )
 
 // riskyExtensions are the Token-2022 extensions that let someone other
-// than the holder move, freeze or tax tokens. Carried from
-// crypto-research-harness core/internal/safety/safety.go L270.
+// than the holder move, freeze or tax tokens.
 var riskyExtensions = map[string]bool{
 	"permanentDelegate": true, "transferHook": true, "transferFeeConfig": true,
 	"defaultAccountState": true, "nonTransferable": true,
@@ -184,7 +183,7 @@ func saveInfo(ctx context.Context, d *Deps, id int64, info *cg.TokenInfo, at tim
 	return err
 }
 
-// Revisit settings (review finding 7): CoinGecko lists a token days after
+// Revisit settings: CoinGecko lists a token days after
 // its launch, if ever, and its categories come later still, so token info
 // read at birth is mostly empty. Launches still alive at their 7-day
 // reading (a few percent of the sample) are read once more.

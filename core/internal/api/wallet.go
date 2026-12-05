@@ -10,7 +10,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 )
 
-// A10a, the wallet paste on Lists: a wallet's last 100 trades (one call),
+// The wallet paste on Lists: a wallet's last 100 trades (one call),
 // each buy matched to a token on one of the recorded lists that UTC day,
 // with the token's price change in the day after it appeared there and
 // whether it was gone, both as the report card counts them. The wallet is
@@ -218,7 +218,7 @@ func (s *Server) matchBuys(r *http.Request, ts []cg.WalletTrade) (map[string]any
 	return out, nil
 }
 
-// walletNarratives is A10b: which named narratives a pasted wallet's coins
+// walletNarratives is which named narratives a pasted wallet's coins
 // are in. One balances call (never recorded, kept 10 minutes in memory).
 // A coin is in a narrative when it is among the coins frozen on the day the
 // narrative was named; CoinGecko's coin id comes with the balance, or from

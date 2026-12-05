@@ -349,7 +349,7 @@ func TestPauseAndCeilingStopCalls(t *testing.T) {
 	if u := quota.Used(ctx, d.DB, "coingecko-test"); u != 2 {
 		t.Errorf("used = %d", u)
 	}
-	// the app's own ceiling binds across loops (review finding 9)
+	// the app's own ceiling binds across loops
 	d.DailyCalls = 3
 	if _, err := d.DB.Exec(ctx, `insert into api_calls (day, host, calls) values ((now() at time zone 'utc')::date, $1, 3)`, AppHost); err != nil {
 		t.Fatal(err)
@@ -409,7 +409,7 @@ func TestBagsAllowanceCacheAndNoStorage(t *testing.T) {
 	if _, _, err := b.Read(ctx, "WalletTwo", "203.0.113.1"); err != nil {
 		t.Errorf("another wallet was limited: %v", err)
 	}
-	// one address cycling wallets stops at its own allowance (review finding 12)
+	// one address cycling wallets stops at its own allowance
 	for i := 0; i < BagsPerVisitor; i++ {
 		*now = now.Add(BagsCache + time.Minute)
 		_, _, err = b.Read(ctx, fmt.Sprintf("Fresh%d", i), "203.0.113.1")
@@ -513,7 +513,7 @@ func TestPageAt(t *testing.T) {
 // TestOneHourReadingsOnTime walks the clock in one-minute ticks with the
 // live cadence (sampler every 5 minutes, reader every 2) over launches born
 // one a minute, and counts how many 1-hour readings are inside their
-// window (review finding 2).
+// window.
 func TestOneHourReadingsOnTime(t *testing.T) {
 	d, f, now := setup(t)
 	ctx := context.Background()
@@ -566,7 +566,7 @@ func TestVenueAssignBySuffixThenCategory(t *testing.T) {
 
 // TestNoAnswerIsNotDeath: an answer with none of the pools asked is a
 // failed read, and a graduation whose new pool CoinGecko has not indexed
-// keeps the old pool's reading (review finding 3).
+// keeps the old pool's reading.
 func TestNoAnswerIsNotDeath(t *testing.T) {
 	d, f, now := setup(t)
 	ctx := context.Background()
@@ -604,7 +604,7 @@ func TestNoAnswerIsNotDeath(t *testing.T) {
 	}
 }
 
-// TestRevisitAtSevenDays covers review finding 7: a launch alive at its
+// TestRevisitAtSevenDays covers this: a launch alive at its
 // 7-day reading has its token info read again, and the listing and sectors
 // found then count only from that time on; a launch dead at 7 days is not
 // read again.
@@ -666,13 +666,13 @@ func TestRevisitAtSevenDays(t *testing.T) {
 	}
 }
 
-// TestEventsReadAfterDeaths covers review finding 10: events are read for
+// TestEventsReadAfterDeaths covers this: events are read for
 // covered pools with a reading under the highest floor since their last
 // read, each read is logged, and a pool is not read again until it has a
 // new such reading.
 func TestEventsReadAfterDeaths(t *testing.T) {
 	if Ceiling(deathsLoop) == 0 {
-		t.Skip("the deaths loop is parked (audit 5 Dec): Events is not scheduled and has no calls")
+		t.Skip("the deaths loop is parked: Events is not scheduled and has no calls")
 	}
 	d, f, now := setup(t)
 	ctx := context.Background()

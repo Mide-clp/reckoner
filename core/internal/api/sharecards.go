@@ -37,8 +37,7 @@ var cards struct {
 	err  error
 }
 
-// renderer is the theme drawn with the designer's mark under the app's
-// current name (Reckoner's theme, named Half-Life until the rename).
+// renderer is the theme drawn with the app's mark under its current name.
 func (s *Server) renderer() (*sharecard.Renderer, error) {
 	cards.once.Do(func() {
 		t := reckoner.Theme()
@@ -266,7 +265,7 @@ func (s *Server) cardEnd(ctx context.Context) (time.Time, bool) {
 }
 
 // listSource says the lists are on Solana only once a daily record is
-// (the page says the same; user audit 5 Dec).
+// (the page says the same).
 func listSource(card map[string]any) string {
 	if r, ok := card["records"].(map[string]int); ok && r["on_solana"] > 0 {
 		return "Each day's list written to Solana · Data by CoinGecko API"

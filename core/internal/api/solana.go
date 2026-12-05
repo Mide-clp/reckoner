@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// The Solana view of narratives (A9): GeckoTerminal's busiest token groups,
+// The Solana view of narratives: GeckoTerminal's busiest token groups,
 // each through up to 20 of its busiest Solana pools as read once a day from
 // 5 Dec, every pool counted equally, against Bitcoin. CoinGecko keeps no
 // past of which pools were in a group, so nothing is looked back on: until

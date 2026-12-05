@@ -1,4 +1,4 @@
-<!-- LaunchpadTable (prototype padtable.js): every launchpad's 7 day share for one week of births, on one shared scale,
+<!-- LaunchpadTable: every launchpad's 7 day share for one week of births, on one shared scale,
      with the count each share is based on beside it, half gone by as the span the checks support, and the change
      from the week before. The All launchpads row is weighted by launchpad, so it says "based on N", never k of n.
      Sorting changes the URL in place (?sort, ?dir); a row opens its launchpad without reloading the page. -->
@@ -10,7 +10,7 @@
   import { table as W } from '#lib/copy/front';
   import Help from './Help.svelte';
 
-  // age: the age the share column counts; 7 days, or the big number's age while the week still runs (copy deck bug 2)
+  // age: the age the share column counts; 7 days, or the big number's age while the week still runs
   let { week, prev, current = null, label, age = '7d' }: { week: LifeTables; prev: LifeTables | null; current?: string | null; label: string; age?: string } = $props();
 
   type Key = 'name' | 'n' | 'v' | 'half' | 'delta';

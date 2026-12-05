@@ -1,4 +1,4 @@
-/* Half-Life prototype: tokens, shell, stage frame. Light-first product app, built to BoardUI's level of craft.
+/* Half-Life: tokens, shell, stage frame. Light-first product app, built to BoardUI's level of craft.
    Half-Life's own identity: warm white, warm ink, ember for "gone" and for the one primary action; Source Serif 4 for headlines and the lede, Inter for everything you operate. */
 @font-face { font-family: "Source Serif 4"; src: url(/fonts/SourceSerif4-var.ttf) format("truetype"); font-weight: 200 900; font-style: normal; font-display: swap; }
 @font-face { font-family: "Source Serif 4"; src: url(/fonts/SourceSerif4-Italic-var.ttf) format("truetype"); font-weight: 200 900; font-style: italic; font-display: swap; }
@@ -366,7 +366,7 @@ svg text.lb { font-size: 12px; font-weight: 600; fill: var(--ink); }
 .pt-rg.open::after { display: none; } .pt-rg.open { mask-image: linear-gradient(90deg, #000 70%, transparent); }
 .pt-avg { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--accent); border-radius: 1px; }
 .pt-pct { font: 600 15px/20px var(--sans); color: var(--ink); text-align: right; }
-.pt-base { display: block; margin-top: 2px; font: 400 12px/16px var(--sans); color: var(--soft); text-align: right; } /* the share's real base sits under it (product review 1, finding 2) */
+.pt-base { display: block; margin-top: 2px; font: 400 12px/16px var(--sans); color: var(--soft); text-align: right; } /* the share's real base sits under it */
 .pt-ch { display: inline-flex; align-items: center; gap: 4px; font: 500 13px/18px var(--sans); white-space: nowrap; }
 .pt-ch svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pt-ch.up, .pt-ch.down { color: var(--ink); } .pt-ch svg { color: var(--soft); } .pt-ch.same, .pt-ch.none, .pt-ch.unclear { color: var(--soft); font-weight: 400; }

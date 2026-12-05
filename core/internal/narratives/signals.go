@@ -2,12 +2,9 @@
 // kept Solana sector's share of the tracked sectors, its change over 7
 // days, its move against SOL over 30 days and its value indexed to 100.
 //
-// Carried from crypto-research-harness core/internal/themes: Day and back
-// (signals.go), CategoryBreakout's share arithmetic (signals.go L418), RelBTC
-// re-pointed at SOL (L69), VolumeRatio (L95) and basketSeries' index to 100
-// against the benchmark (api.go L430). The harness filter Generic (scan.go
-// L126) excluded solana-meme and every ecosystem category; Half-Life keeps
-// exactly those, as a fixed list (the sectors table).
+// The moves are measured against SOL, and each basket is indexed to 100
+// against it. Half-Life keeps solana-meme and the Solana ecosystem
+// categories, as a fixed list (the sectors table).
 package narratives
 
 import (

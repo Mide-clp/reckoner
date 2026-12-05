@@ -47,7 +47,7 @@
   // the time, never the cause
   const late = (at: string | null | undefined) => !!at && Date.now() - new Date(at).getTime() > 90 * 60 * 1000;
   const clock = (at: string) => new Date(at).toISOString().slice(11, 16);
-  // the badge: how old the figures are, in one fact (product review 1, finding 12)
+  // the badge: how old the figures are, in one fact
   const badge = $derived(
     !meta ? null
       : meta.paused ? { word: shell.paused, key: 'paused' }

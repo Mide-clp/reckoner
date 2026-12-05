@@ -10,7 +10,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/model"
 )
 
-// TestBandsAreTestedOutOfSample covers review finding 17: wallets ranked
+// TestBandsAreTestedOutOfSample covers this: wallets ranked
 // on earlier launches are reported on later ones. Here the earlier record
 // differs by wallet but every wallet's later launches are alive half the
 // time, so every band must come out about as the base, not above it.

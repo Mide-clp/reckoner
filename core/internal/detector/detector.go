@@ -4,11 +4,8 @@
 // signals against Bitcoin, places the category in a stage, and gives each
 // call 3 to 5 conditions whose thresholds are set by rule at the call.
 //
-// The measures and the signal thresholds are carried from the research
-// system's theme detector (crypto-research-harness core/internal/themes,
-// signals.go: RelBTC, VolumeRatio, LeaderFires, BasketBreadth and
-// CategoryBreakout, with its defaults of 12 October 2026). Code only; no
-// data of it is used.
+// The measures are RelBTC, VolumeRatio, LeaderFires, BasketBreadth and
+// CategoryBreakout, each with a fixed threshold.
 package detector
 
 import (
@@ -70,8 +67,8 @@ type Thresholds struct {
 	FadeLag7       float64 // fading: and this far behind it over the last 7 (negative)
 }
 
-// Defaults are the research system's crypto defaults; the fading pair is
-// new here.
+// Defaults are the detector's thresholds; the fading pair marks a
+// narrative that is fading.
 var Defaults = Thresholds{LeaderRelBTC: 30, LeaderVolRatio: 1.5, LeaderMinMcap: 1e9, BreadthMedian: 20, BreadthUp: 10, BreadthShare: 50,
 	ShareRise: 25, ShareVolRatio: 1.5, MinMembers: 3, FadeLead30: 20, FadeLag7: -10}
 

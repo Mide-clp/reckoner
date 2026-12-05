@@ -10,7 +10,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/testdb/synthset"
 )
 
-// TestLoadReadsNothingAfterAsOf (review finding 19): read as of a day
+// TestLoadReadsNothingAfterAsOf: read as of a day
 // earlier, no reading, check, event, event read or buy stored after that
 // time is seen, and the same as-of gives the same data twice.
 func TestLoadReadsNothingAfterAsOf(t *testing.T) {

@@ -68,7 +68,7 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		t.Fatalf("editions: %v %v", ids, err)
 	}
 
-	// a stored leak, so the test can fail (review finding 19): the fake key
+	// a stored leak, so the test can fail: the fake key
 	// in a stored answer's URL and in a loop's last error
 	if _, err := db.Exec(ctx, `insert into responses (hash, url, fetched_at, bytes) values ('leak', $1, now(), 1)`,
 		"https://pro-api.coingecko.com/api/v3/x?x_cg_pro_api_key="+fakeKey); err != nil {
@@ -116,8 +116,8 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	}
 	routes := []string{"/healthz", "/api/meta", "/api/life-tables", "/api/lists/card", "/api/lists/trending_pools", "/api/narratives/named", "/api/narratives/solana",
 		"/api/editions", "/api/editions/1", "/api/editions/1/dataset.json", "/api/editions/1/memo"}
-	// the operator's status needs the admin token (audit 5 Dec, item 12)
-	// the routes no page read are gone (audit 5 Dec, item 22)
+	// the operator's status needs the admin token
+	// the routes no page read are gone
 	for _, p := range []string{"/api/launchpads", "/api/launchpads/" + pad, "/api/figures/" + fig, "/api/buyers", "/api/mood", "/api/deaths"} {
 		if code, _ := get(p); code == 200 {
 			t.Errorf("%s still answers", p)

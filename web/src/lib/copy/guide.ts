@@ -1,5 +1,5 @@
-// Every word of the Guide (A tour of {APP}), from the designer's guide-content.js. The app's name is
-// written {APP} here and put in by guideCopy(), so the rename on Fri 11 December changes one line (#lib/copy/app).
+// Every word of the Guide (A tour of {APP}). The app's name is written {APP} here and put in by guideCopy(), so a
+// rename changes one line (#lib/copy/app).
 // A value in {braces} is a live figure read by the page; one that is not available yet leaves its sentence out.
 /* eslint-disable */
 // @ts-nocheck
@@ -67,7 +67,7 @@ function make() {
   ];
   // Old part ids still open the nearest part
   G.alias = { postgres: 'record', api: 'card', sampler: 'checks', spots: 'checks', reader: 'checks', counts: 'tables', screen: 'card', sites: 'card', edition: 'solana', chain: 'solana', key: 'wallet', meter: 'coingecko' };
-  // Paths, [from, to, what moves] (the plan view names them)
+  // Paths, [from, to, what moves] (the Plan view names them)
   G.joins = [[1, 2, 'the lists, every 15 minutes'], [2, 3, 'each day\'s lists'], [3, 4, 'written each night'], [1, 5, 'prices'], [2, 5, 'each token, as it appears'], [5, 6, '1, 6 and 24 hours later'],
     [7, 8, 'new tokens'], [8, 9, 'each check'], [9, 10, 'the week\'s curve'], [1, 11, 'coin groups, each day'], [11, 3, 'its coins and warning signs'], [11, 12, 'against Bitcoin, each day'], [13, 6, 'your buys, if you paste a wallet']];
 
@@ -220,7 +220,7 @@ function make() {
     reading: 'check', cohort: 'tokens-born-that-week', 'life-table': 'survival-table', sample: 'followed', sampled: 'followed', 'sampled-share': 'share-followed',
     n: 'based-on', range: 'likely-range', '90-range': 'likely-range', 'too-few-launches': 'too-few-tokens', launch: 'token', launches: 'token',
     sector: 'theme', 'sector-share': 'theme-share', 'not-in-the-sample': 'not-followed',
-    // product review 1: one name per thing
+    // one name per thing
     'half-life': 'half-gone-by', graduation: 'moved-to-an-open-pool', mint: 'token-address', 'proof-on-solana': 'sealed',
     band: 'group', recorded: 'numbers-from-a-date', 'creator-can-still-mint': 'creator-cannot-make-more-of-it', 'creator-can-freeze': 'creator-cannot-freeze-holders',
     'ten-largest-holders': 'ten-largest-holders-own-under-30-', 'could-not-run': 'not-read-safety-check-',
@@ -248,7 +248,7 @@ export const slug = (w: string) => w.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 export const guide: any = named(make());
 
-// the help marks on the parts list and the headings (designer's help-copy.js, "guide-use", "guide-whole", "part", "for-you", "where")
+// the help marks on the parts list and the headings ("guide-use", "guide-whole", "part", "for-you", "where")
 export const guideHelp = {
   'guide-use': { text: 'Each card opens the screen where you do that thing.' },
   'guide-whole': { text: 'The finished model in three views; pick one to load it above.' },

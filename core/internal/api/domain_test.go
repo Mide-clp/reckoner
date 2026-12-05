@@ -15,7 +15,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/testdb"
 )
 
-// TestSignInDomain covers review finding 11: the message names
+// TestSignInDomain covers this: the message names
 // HALFLIFE_DOMAIN, or this machine's own name; a Host header naming any
 // other site gets no sign-in.
 func TestSignInDomain(t *testing.T) {

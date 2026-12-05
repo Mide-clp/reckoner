@@ -1,5 +1,5 @@
-<!-- The seal: an edition's fingerprint drawn as n by n squares, one hex character each, in 16 densities of ink
-     (prototype editions.js). Hollow when the edition was never sealed on Solana. Decorative: the fingerprint is printed
+<!-- The seal: an edition's fingerprint drawn as n by n squares, one hex character each, in 16 densities of ink.
+     Hollow when the edition was never sealed on Solana. Decorative: the fingerprint is printed
      beside it in words. -->
 <script lang="ts">
   let { hex, n = 4, cell = 16, hollow = false }: { hex: string; n?: number; cell?: number; hollow?: boolean } = $props();

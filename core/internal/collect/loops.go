@@ -15,36 +15,36 @@ type Loop struct {
 	Label    string `json:"label"`
 	Schedule string `json:"schedule"`
 	Ceiling  int    `json:"ceiling"`           // CoinGecko calls a day; 0 for none
-	Feature  string `json:"feature,omitempty"` // plan codes: shown to the operator only
+	Feature  string `json:"feature,omitempty"` // what the loop serves: shown to the operator only
 }
 
 // Loops are every loop, in the order the collection page lists them.
 var Loops = []Loop{
-	{"launchpads.map", "Launchpad map", "Daily, 00:05 UTC", 40, "F2 Launchpad map"},
-	{"sampler", "Following new tokens", "Every 5 minutes, half-hour slots", 6000, "F3 Sampler"},
-	{"reader", "Checks as a token ages", "Every 2 minutes", 3000, "F4 Readings as a pool ages"},
-	{"backfill", "Older weeks", "Off: CoinGecko no longer lists a fifth of the dead pools from days ago, so a backfill would overstate survival (checked 5 Dec 2026)", 0, "F5 Older weeks on day one"},
-	{"birth", "Token info and safety checks; token info again at 7 days for tokens still trading", "Every 10 minutes", 5000, "F17 Did the safety checks predict death?"},
-	{"narratives", "Themes", "Daily, 00:20 UTC", 10, "F22 Narratives"},
-	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "F23 Market mood"},
-	{"buyers", "Early buys", "Parked", 0, "F27 Who buys the survivors (parked)"},
-	{"deaths", "Liquidity events", "Parked", 0, "F18 Cause of death (parked: no page shows it)"},
-	{"lists", "CoinGecko's trending and new lists", "Every 15 minutes; top gainers and losers hourly", 1000, "A1 List recorder (9 calls a run, 10 on the hour; about 890 a day)"},
-	{"lists.coins", "Which coins are on Solana", "Daily, 00:03 UTC", 3, "A4: trending coins and top gainers and losers are counted for Solana ones only (1 call)"},
+	{"launchpads.map", "Launchpad map", "Daily, 00:05 UTC", 40, "Launchpad map"},
+	{"sampler", "Following new tokens", "Every 5 minutes, half-hour slots", 6000, "Sampler"},
+	{"reader", "Checks as a token ages", "Every 2 minutes", 3000, "Readings as a pool ages"},
+	{"backfill", "Older weeks", "Off: CoinGecko no longer lists a fifth of the dead pools from days ago, so a backfill would overstate survival (checked 5 Dec 2026)", 0, "Older weeks on day one"},
+	{"birth", "Token info and safety checks; token info again at 7 days for tokens still trading", "Every 10 minutes", 5000, "Did the safety checks predict death?"},
+	{"narratives", "Themes", "Daily, 00:20 UTC", 10, "Narratives"},
+	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "Market mood"},
+	{"buyers", "Early buys", "Parked", 0, "Who buys the survivors (parked)"},
+	{"deaths", "Liquidity events", "Parked", 0, "Cause of death (parked: no page shows it)"},
+	{"lists", "CoinGecko's trending and new lists", "Every 15 minutes; top gainers and losers hourly", 1000, "List recorder (9 calls a run, 10 on the hour; about 890 a day)"},
+	{"lists.coins", "Which coins are on Solana", "Daily, 00:03 UTC", 3, "trending coins and top gainers and losers are counted for Solana ones only (1 call)"},
 	{"panel", "Every Solana pool with $25,000 or more", "Once a day from 00:45 UTC, read over a few runs every 30 minutes", 600, "Daily panel (about 405 pages)"},
-	{"followups", "What happened after a token was listed", "Every 5 minutes: 1, 6 and 24 hours after its first appearance that day", 400, "A2 Follow-up readings"},
-	{"narratives.prices", "Prices of named narratives' coins", "Daily, 00:35 UTC", 20, "A8: every coin frozen in a named narrative, 250 a call, so its result uses its own coins"},
-	{"narratives.detect", "Narrative detector", "Every 30 minutes until the day's run is done, once the day's members and histories are in (20:00 UTC at the latest)", 0, "A6 detector, A7 conditions: calls frozen with members and conditions; the day's record goes to Solana that night"},
-	{"controls", "Random tokens, for comparison", "Every 15 minutes: one similar pool from the daily panel for each pool listed in the last hour", 200, "A3 Comparison draws (pools/multi, 50 a call)"},
+	{"followups", "What happened after a token was listed", "Every 5 minutes: 1, 6 and 24 hours after its first appearance that day", 400, "Follow-up readings"},
+	{"narratives.prices", "Prices of named narratives' coins", "Daily, 00:35 UTC", 20, "every coin frozen in a named narrative, 250 a call, so its result uses its own coins"},
+	{"narratives.detect", "Narrative detector", "Every 30 minutes until the day's run is done, once the day's members and histories are in (20:00 UTC at the latest)", 0, "detector and conditions: calls frozen with members and conditions; the day's record goes to Solana that night"},
+	{"controls", "Random tokens, for comparison", "Every 15 minutes: one similar pool from the daily panel for each pool listed in the last hour", 200, "Comparison draws (pools/multi, 50 a call)"},
 	{"categories", "Categories and the whole market", "Daily, 00:10 UTC", 160, "Narratives inputs: category totals, /global, onchain categories and the pools of the 50 busiest. A second page is read when the first holds under 20 Solana pools (about 100 calls)"},
 	{"narratives.members", "Who is in each narrative today", "Every 30 minutes until the day's members are read", 200, "Narratives: 60 screened categories, 25 largest members each, frozen daily, and 11 groups of coins no narrative counts (about 72 calls; about 140 on a day the screen is picked)"},
 	{"narratives.history", "Coin histories for the baselines", "Every 5 minutes, 150 coins a run, each coin once", 1200, "Narratives: /coins/{id}/market_chart?days=max once per member, Bitcoin and the whole market"},
-	{"sol.price", "SOL price", "Daily, 00:15 UTC", 2, "F6 Life tables"},
-	{"tables", "Life tables", "Every 30 minutes", 0, "F6 Life tables"},
-	{"edition", "Edition press", "Mondays, 00:30 UTC", 0, "F12 Editions"},
-	{"usage", "Usage reading", "Every 15 minutes", 100, "F1 CoinGecko connection and call meter"},
-	{"bags", "My bags", "When a signed-in reader asks", 2000, "F21 My bags (10 reads a wallet a day)"},
-	{"wallet", "Wallet look-ups", "When a reader pastes a wallet", 500, "A10: a pasted wallet's last 100 trades for the lists, and its balances for the narratives. Each is read 10 times a wallet a day at most"},
+	{"sol.price", "SOL price", "Daily, 00:15 UTC", 2, "Life tables"},
+	{"tables", "Life tables", "Every 30 minutes", 0, "Life tables"},
+	{"edition", "Edition press", "Mondays, 00:30 UTC", 0, "Editions"},
+	{"usage", "Usage reading", "Every 15 minutes", 100, "CoinGecko connection and call meter"},
+	{"bags", "My bags", "When a signed-in reader asks", 2000, "My bags (10 reads a wallet a day)"},
+	{"wallet", "Wallet look-ups", "When a reader pastes a wallet", 500, "a pasted wallet's last 100 trades for the lists, and its balances for the narratives. Each is read 10 times a wallet a day at most"},
 	{"retention", "Retention", "Daily, 00:40 UTC", 0, "Early buys older than 45 days are deleted"},
 }
 
@@ -145,7 +145,7 @@ func States(ctx context.Context, db *pgxpool.Pool, running map[string]bool) ([]S
 }
 
 // ForReaders strips what only the operator sees from loop states: error
-// text (it can carry a provider's message) and plan codes.
+// text (it can carry a provider's message) and what each loop serves.
 func ForReaders(states []State) []State {
 	out := make([]State, len(states))
 	for i, st := range states {

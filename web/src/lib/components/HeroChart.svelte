@@ -1,5 +1,4 @@
-<!-- The first read's small chart: share still trading from birth through each check, as steps (prototype front.js and
-     launchpad.js heroChart). One line in ink; an optional grey dashed line for all launchpads. Only checks with a share
+<!-- The first read's small chart: share still trading from birth through each check, as steps. One line in ink; an optional grey dashed line for all launchpads. Only checks with a share
      are drawn; a check with too few tokens ends the line there, and the label says so. -->
 <script lang="ts">
   import type { Row } from '#lib/api';
@@ -34,7 +33,7 @@
   const pa = $derived(compare ? path(compare) : null);
   const points = $derived(ages.map((a, i) => ({ a, i: i + 1, r: rows.find((x) => x.age === a) })).filter((x) => x.r && x.r.survival != null));
   const hi = $derived(half ? ages.indexOf(half) + 1 : -1);
-  // far more than half gone at the first check: the percent says it, a "half" label would undersell it (copy deck bug 3)
+  // far more than half gone at the first check: the percent says it, a "half" label would undersell it
   const farGone = $derived(hi === 1 && (rows.find((r) => r.age === ages[0])?.survival ?? 1) < 0.25);
   // under its step when there is room; above the low line, clear of the share labels, when the step is near the floor
   const halfY = $derived.by(() => { const s = rows.find((r) => r.age === half)?.survival ?? 0.5; return s < 0.3 ? Y(0.5) - 8 : Math.min(Y(s) + 20, Y(0) - 6); });

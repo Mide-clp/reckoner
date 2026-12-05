@@ -8,8 +8,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/cg"
 )
 
-// SOLPrice stores SOL's daily price for the last 90 days (F6 reserve in SOL,
-// F22 relative moves, F23 mood).
+// SOLPrice stores SOL's daily price for the last 90 days.
 func (d *Deps) SOLPrice(ctx context.Context) error {
 	ps, r, err := d.CG.For("sol.price").SOLDaily(ctx, 90)
 	if err != nil {
@@ -29,7 +28,7 @@ func (d *Deps) SOLPrice(ctx context.Context) error {
 }
 
 // Narratives snapshots the market value and volume of the kept sectors'
-// categories (F22).
+// categories.
 func (d *Deps) Narratives(ctx context.Context) error {
 	cats, r, err := d.CG.For("narratives").Categories(ctx)
 	if err != nil {
@@ -57,9 +56,9 @@ func (d *Deps) Narratives(ctx context.Context) error {
 	return nil
 }
 
-// Mood stores the day's market mood (F23): Fear and Greed, SOL's price and
+// Mood stores the day's market mood: Fear and Greed, SOL's price and
 // its 7-day change, and how many pools the sampler took the day before.
-// Fear and Greed may be off the plan [VERIFY]; the row is written without it.
+// Fear and Greed may be missing from the key's plan; the row is written without it.
 func (d *Deps) Mood(ctx context.Context) error {
 	at := d.now()
 	day := at.Truncate(24 * time.Hour)

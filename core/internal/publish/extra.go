@@ -134,7 +134,7 @@ func (r *Result) computeDeaths() {
 	}
 }
 
-// CheckLabels name the five safety checks carried from the harness, with
+// CheckLabels name the five safety checks, with
 // their glossary entries in the Guide's All words list.
 var CheckLabels = []struct{ ID, Label, Term string }{
 	{"mint_authority", "Creator can still mint", "creator-can-still-mint"},
@@ -265,12 +265,10 @@ func (r *Result) computeSectors() {
 // BuyerMin is the fewest early buys a wallet needs to be listed.
 const BuyerMin = 30
 
-// BuyerK is the pull toward the average for small samples, carried from
-// the harness wallet scores (ShrunkScore, k = 20).
+// BuyerK is the pull toward the average for small samples (ShrunkScore, k = 20).
 const BuyerK = 20.0
 
-// ShrunkScore is (n·mean + k·base)/(n+k), carried from
-// meme/core/internal/model/wallet.go.
+// ShrunkScore is (n·mean + k·base)/(n+k).
 func ShrunkScore(n int, mean, base, k float64) float64 {
 	if n <= 0 {
 		return base
@@ -345,7 +343,7 @@ func (r *Result) computeBuyers() {
 }
 
 // computeBands ranks wallets on launches born before the cohort week and
-// reports each tenth on launches born from it on (review finding 17): the
+// reports each tenth on launches born from it on: the
 // top of a ranking always beats the average of what it was ranked on, so
 // the bands are tested on launches the ranking never saw. The base is the
 // later launches with a recorded early buy, not all launches.

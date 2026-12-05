@@ -1,10 +1,7 @@
 // Package note writes the plain sentence under every chart, from stored
 // figures, by filling fixed templates. There is no model call and no guess.
 //
-// Carried from crypto-research-harness core/internal/narrate (format.go:
-// FormatUSDCompact, FormatDuration, ClockOrDate, FormatRelative, countWord,
-// plural, trimFloat; narrate.go: MaxSentence and the length rule of
-// assemble). The ledger, roles and events imports are cut.
+// Number, money, duration and date formats, and a cap on sentence length.
 package note
 
 import (

@@ -86,7 +86,7 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 		"app":   app.Name,
 		"as_of": res.AsOf, "read_at": res.AsOf, "paused": p.Paused, "paused_at": p.At,
 		"cohort": cohortOf(res.Cohort), "sampled_share": res.SampledShare,
-		// every count names its population (design review finding 6): the
+		// every count names its population: the
 		// cohort's followed tokens are cohort.n, its estimated births
 		// born_estimate; followed_since_start is every week together
 		"born_estimate": res.BornEstimate, "followed_since_start": len(res.Data.Launches),
@@ -103,8 +103,7 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 // firstFigures is, for each age, when its first figure can be printed:
 // when the MinSample-th sampled launch reaches it ("from <date>").
 // agesOut is the reading ages, each saying whether any week has a figure
-// at it yet: a screen draws only those (design review finding 6, five
-// ages or six).
+// at it yet: a screen draws only those.
 func agesOut(res *publish.Result) []map[string]any {
 	has := map[string]bool{}
 	for _, t := range res.Tables {
@@ -169,7 +168,7 @@ type tableJSON struct {
 	Launchpad string `json:"launchpad"`
 	Name      string `json:"name"`
 	N         int    `json:"n"` // tokens followed in the week
-	// the period the table is of (product review finding 10): every
+	// the period the table is of: every
 	// figure says which tokens it counts
 	From    string `json:"from"`
 	To      string `json:"to"`

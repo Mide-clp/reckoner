@@ -1,6 +1,6 @@
 /* Half-Life web: the shared first-read parts and the bridge from the platform's
-   InfoTip tokens to Half-Life's own. Taken from the prototype's per-page style blocks (index, launchpad, launchpads,
-   editions, edition). hl.css, the shell and table kit, is the prototype's own file. */
+   InfoTip tokens to Half-Life's own, for the pages (index, launchpad, launchpads, editions, edition). hl.css holds the
+   shell and table kit. */
 
 :root {
   --fg: var(--ink); --fg-muted: var(--soft); --ring: var(--ink);

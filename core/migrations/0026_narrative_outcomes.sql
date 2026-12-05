@@ -1,4 +1,4 @@
--- A8: each named narrative's result 7 and 30 days after it was
+-- Each named narrative's result 7 and 30 days after it was
 -- named, from its coins as frozen that day, against Bitcoin.
 create table if not exists narrative_outcomes (
 	call_id     bigint not null references narrative_calls (id),

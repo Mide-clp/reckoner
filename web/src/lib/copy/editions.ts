@@ -1,6 +1,5 @@
-// Words for Weekly editions and One edition. From the prototype (editions.js, edition.js) with product review 1's
-// wording table applied: one verb for proof, verify (rows 31 to 36); frozen and sealed defined where they first meet
-// (finding 8); the base under the headline (row 7); one form per table cell (rows 9 and 10).
+// Words for Weekly editions and One edition: one verb for proof, verify; frozen and sealed defined where they first
+// meet; the base under the headline; one form per table cell.
 import { n, chg, chgSay, dayDate } from '#lib/format';
 import { APP } from './app';
 

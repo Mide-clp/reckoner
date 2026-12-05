@@ -18,7 +18,7 @@ func fake(t *testing.T, h http.HandlerFunc) *Client {
 	return NewTest(srv.URL)
 }
 
-// F3 check 2: no sampler request sorts or filters by volume, liquidity,
+// No sampler request sorts or filters by volume, liquidity,
 // trend or score.
 func TestWindowQueryOnlyTimeVenueAndPage(t *testing.T) {
 	w := Window{Dex: "pump-fun", From: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC), To: time.Date(2026, 12, 1, 11, 0, 0, 0, time.UTC), Page: 2}

@@ -63,7 +63,7 @@ export const method = {
       ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask and kept 10 minutes in memory only.'],
     ] as [string, string][],
   },
-  /** What the app holds about a reader (design 13:47, #privacy). No limits or counts: those stay in the server. */
+  /** What the app holds about a reader. No limits or counts: those stay in the server. */
   privacy: {
     h: `What ${APP} holds about a reader`,
     meta: 'reading and verifying need no account',

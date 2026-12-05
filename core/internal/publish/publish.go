@@ -30,7 +30,7 @@ type Week struct {
 	To   time.Time `json:"to"` // the Sunday, for print; the week ends at From+7d
 	N    int       `json:"n"`
 	// First is the earliest launch in the week (zero when none), so a week
-	// still running names the days it really has (copy deck bug 1).
+	// still running names the days it really has.
 	First time.Time `json:"first,omitempty"`
 	// Partial marks the week still in progress: listed so a reader can see
 	// how its tokens are doing so far, never the cohort, never an edition.
@@ -73,8 +73,7 @@ type PadInfo struct {
 	SampledShare *float64 `json:"sampled_share"`
 	// BornEstimate is how many tokens the launchpad's venues made in the
 	// cohort week, estimated from the sampled share; N is how many of them
-	// Half-Life followed (design review finding 6: "tokens made" is this,
-	// never N).
+	// Half-Life followed.
 	BornEstimate *int `json:"born_estimate"`
 }
 
@@ -277,7 +276,7 @@ func ComputeFor(d *model.Data, kind string, cohort time.Time) *Result {
 	}
 
 	// The all-launchpads tables are the launchpads' tables weighted by
-	// their estimated births (review finding 4).
+	// their estimated births.
 	for _, w := range r.Weeks {
 		for _, def := range lifetable.Definitions {
 			var parts []lifetable.Table

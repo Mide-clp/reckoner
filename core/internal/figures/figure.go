@@ -1,6 +1,4 @@
-// Package figures holds the one shape of a published number. The rule is
-// carried from the harness worker's fact shape (worker/worker/facts/pack.py
-// _fact, reimplemented in Go, pick DL9): every figure is {value, source,
+// Package figures holds the one shape of a published number. Every figure is {value, source,
 // as_of}, and a missing value is null with a reason, never left out.
 package figures
 

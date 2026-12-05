@@ -14,7 +14,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/quota"
 )
 
-// Fair use (F36): per-visitor token buckets. Readers share the service;
+// Fair use: per-visitor token buckets. Readers share the service;
 // one visitor's burst never takes it from the others. Nothing a reader
 // asks for calls CoinGecko or the RPC, so the buckets guard the server,
 // not the keys.
@@ -30,7 +30,7 @@ var Rates = map[string]Rate{
 	"read": {PerMinute: 120, Burst: 60}, // pages, tables, figures, embeds
 	"file": {PerMinute: 20, Burst: 10},  // edition files and datasets
 	"auth": {PerMinute: 10, Burst: 10},  // sign-in and account changes
-	"bags": {PerMinute: 6, Burst: 10},   // My bags and wallet look-ups (user audit 5 Dec: two wallets and both tabs must fit); the daily per-visitor limit is the real guard
+	"bags": {PerMinute: 6, Burst: 10},   // My bags and wallet look-ups; the daily per-visitor limit is the real guard
 }
 
 type bucket struct {

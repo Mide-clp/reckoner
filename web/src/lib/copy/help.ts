@@ -1,6 +1,5 @@
-// Every help sentence the reader app shows, by key. From the designer's help-copy.js, with product review 1's wording
-// table applied (rows 30, 36, 59 and 60; "verify" for editions, "check" for tokens only; "sealed", not "stamped";
-// "points"). One plain sentence each. No glossary links yet: the Guide (Words) is not part of this build.
+// Every help sentence the reader app shows, by key: "verify" for editions, "check" for tokens only; "sealed", not
+// "stamped"; "points". One plain sentence each.
 import type { HelpEntry } from '$platform/context/help.svelte';
 import { APP } from './app';
 import { FLOOR_N } from '../format';
@@ -12,7 +11,7 @@ import { AGE_AFTER } from '#lib/format';
 
 export const help: Record<string, HelpEntry> = {
   ...guideHelp,
-  // Lists (words from the copy deck, section 1)
+  // Lists
   'list-n': { text: lists.help.n },
   'list-change': { text: lists.help.change },
   'list-range': { text: lists.help.range },

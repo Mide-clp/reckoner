@@ -17,8 +17,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/testdb"
 )
 
-// TestPublicStatusCallsOutAtMostOnce is F36 check 3 for live mode (review
-// findings 16 and 19): the status page shows the publisher's balance, but
+// TestPublicStatusCallsOutAtMostOnce checks live mode: the status page shows the publisher's balance, but
 // many reader requests make one RPC call at most, from the cache.
 func TestPublicStatusCallsOutAtMostOnce(t *testing.T) {
 	var calls atomic.Int32

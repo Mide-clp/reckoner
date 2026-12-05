@@ -123,8 +123,7 @@ type LiquidityEvent struct {
 
 // LiquidityEvents reads a pool's latest liquidity adds and removals (one
 // page of 50). CoinGecko documents the endpoint for PumpSwap and Meteora
-// DAMM v2 pools only. The event time field is [VERIFY]: the platform's
-// shape carries none, so the time is read from block_timestamp in the body.
+// DAMM v2 pools only. The platform's shape carries no event time field, so the time is read from block_timestamp in the body.
 func (k *Caller) LiquidityEvents(ctx context.Context, pool string) ([]LiquidityEvent, *clients.Resp, error) {
 	var l *clients.CGLiquidityEvents
 	r, err := k.do(ctx, "liquidity events", func(ctx context.Context) (r *clients.Resp, err error) {

@@ -1,8 +1,6 @@
 // Package links builds the outside links on a pool page.
 //
-// Carried from crypto-research-harness core/internal/identity/links.go
-// (Link, the chain table's Solana row, TokenLinks, PairLinks, CoinLinks,
-// CleanURL), cut to Solana and to Solscan, GeckoTerminal and CoinGecko:
+// Links to Solscan, GeckoTerminal and CoinGecko:
 // Half-Life does not rate or trade, so the RugCheck, Jupiter, Birdeye and
 // DexScreener links are left out, as are CoinMarketCap, stocks and DefiLlama.
 package links

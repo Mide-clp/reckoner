@@ -2,7 +2,7 @@ package collect
 
 import "testing"
 
-// TestNoSharedBirthVenue (review finding 21): a capped launchpad on a
+// TestNoSharedBirthVenue: a capped launchpad on a
 // shared birth venue would keep only its newest pools of the slot and lose
 // the spread across it. Today every launchpad has a birth venue of its own;
 // this fails if a map change brings sharing back, so the cap is revisited

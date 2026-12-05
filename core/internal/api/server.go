@@ -52,9 +52,9 @@ type Hooks struct {
 	Anchor  func(ctx context.Context, id int) error
 	Ops     func(ctx context.Context, admin bool) (any, error) // admin: with keys and error text
 	Publish func(ctx context.Context) error                    // recount the tables now
-	// Trades reads a pasted wallet's latest trades (A10a); nil when not set.
+	// Trades reads a pasted wallet's latest trades; nil when not set.
 	Trades func(ctx context.Context, wallet, visitor string) ([]cg.WalletTrade, time.Time, error)
-	// Holdings reads a pasted wallet's balances (A10b); nil when not set.
+	// Holdings reads a pasted wallet's balances; nil when not set.
 	Holdings func(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error)
 }
 
@@ -119,7 +119,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/editions/{id}/files/{name}", s.editionFile)
 	m.HandleFunc("GET /api/editions/{id}/memo", s.editionMemo)
 	m.HandleFunc("GET /api/pipeline", s.write(s.ready(s.pipeline)))
-	// the operator's status: loops, calls and the publisher, with the admin token only (audit 5 Dec, item 12)
+	// the operator's status: loops, calls and the publisher, with the admin token only
 	m.HandleFunc("GET /api/ops", s.write(s.ops))
 	m.HandleFunc("POST /api/editions", s.write(s.freeze))
 	m.HandleFunc("POST /api/editions/{id}/anchor", s.write(s.anchor))
@@ -195,8 +195,7 @@ func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte("ok\n"))
 }
 
-// JSON writing, carried from crypto-research-harness core/internal/api
-// (server.go writeJSON and writeErr, redact.go redactJSON).
+// JSON writing: writeJSON, writeErr and redactJSON.
 
 func (s *Server) writeJSON(w http.ResponseWriter, code int, v any) {
 	b, err := json.Marshal(v)

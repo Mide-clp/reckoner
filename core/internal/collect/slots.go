@@ -15,7 +15,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/lifetable"
 )
 
-// Sampler settings (F3).
+// Sampler settings.
 const (
 	PerPad   = 100 // pools kept per launchpad per hour
 	MaxPages = 10  // pages read per venue per slot at most

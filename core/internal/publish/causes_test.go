@@ -8,7 +8,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/model"
 )
 
-// TestCauseNotReadYet covers review finding 10: a death on a covered venue
+// TestCauseNotReadYet covers this: a death on a covered venue
 // is "not read yet" until the pool's events are read after it, then
 // "faded" or "liquidity removed" from what was read.
 func TestCauseNotReadYet(t *testing.T) {

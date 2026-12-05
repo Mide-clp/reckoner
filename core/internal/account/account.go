@@ -1,8 +1,7 @@
-// Package account is sign-in with a Solana wallet (F34): a nonce, a plain
+// Package account is sign-in with a Solana wallet: a nonce, a plain
 // message the wallet signs, an ed25519 check, and a session cookie that is
 // HttpOnly and SameSite=Strict, of which only the SHA-256 is stored. It
-// also deletes a wallet's data on request. Requested for platform/go/auth
-// (requests/half-life.md item 6); carried here until it lands.
+// also deletes a wallet's data on request.
 package account
 
 import (
@@ -209,7 +208,7 @@ func (s *Store) Retention(ctx context.Context, keep time.Duration) (int64, error
 	if _, err := s.DB.Exec(ctx, `delete from wallet_sessions where expires_at < $1`, now); err != nil {
 		return 0, err
 	}
-	// per-wallet allowance counters (F21) are kept two days
+	// per-wallet allowance counters are kept two days
 	if _, err := s.DB.Exec(ctx, `delete from api_calls where host like 'bags:%' and day < ($1::timestamptz at time zone 'utc')::date - 2`, now); err != nil {
 		return 0, err
 	}

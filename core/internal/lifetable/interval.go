@@ -2,8 +2,7 @@ package lifetable
 
 import "math"
 
-// Carried from crypto-research-harness: meme/core/internal/memegate/score/wilson.go
-// (Wilson, Z90) and meme/core/internal/model/retro.go (Interval, MinSample).
+// Wilson intervals for a share, and the smallest sample a share is shown for.
 
 // Z90 is the normal quantile of a two-sided 90% interval.
 const Z90 = 1.6449

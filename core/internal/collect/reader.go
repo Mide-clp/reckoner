@@ -9,7 +9,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/lifetable"
 )
 
-// Reader settings (F4).
+// Reader settings.
 const (
 	readerLoop   = "reader"
 	ReadBatches  = 40   // pools/multi calls per run at most

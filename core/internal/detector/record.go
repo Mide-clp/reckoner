@@ -2,7 +2,7 @@ package detector
 
 import "time"
 
-// Outcome is one call's result after a horizon (A8): its coins as frozen
+// Outcome is one call's result after a horizon: its coins as frozen
 // on the day of the call, counted equally, against Bitcoin.
 type Outcome struct {
 	Days     int     `json:"days"`

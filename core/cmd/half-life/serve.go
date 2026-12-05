@@ -63,7 +63,7 @@ func (c *core) publishNow(ctx context.Context) error {
 }
 
 // ops is the collection page's status. A reader gets no key presence,
-// no error text and no plan codes (review finding 16); the operator, with
+// no error text and no loop codes; the operator, with
 // the admin token, gets all of it. Nothing here calls out per request: the
 // publisher's balance is cached.
 func (c *core) ops(ctx context.Context, admin bool) (any, error) {

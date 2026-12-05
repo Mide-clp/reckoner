@@ -2,10 +2,7 @@
 // it, exports its files with a manifest, and anchors the fingerprint on
 // Solana when a publisher key is loaded.
 //
-// Carried from crypto-research-harness: meme/core/internal/digest (the
-// reader bounded by as_of, Doc.Sum over canonical JSON, and the clock test)
-// and meme/core/internal/archive (export, manifest, verify), cut to one
-// export per edition with no encryption. No code in this package reads the
+// One export per edition, with a manifest and a verify step. No code in this package reads the
 // clock: every query is bounded by the edition's as_of.
 package editions
 
@@ -83,7 +80,7 @@ type Dataset struct {
 	Figures       map[string]FigureValue      `json:"figures"`
 	Mood          []model.MoodDay             `json:"mood"`
 	Sources       Sources                     `json:"sources"`
-	// the week's Lists and Narratives, under the same seal (A11)
+	// the week's Lists and Narratives, under the same seal
 	Lists      *ListsSection `json:"lists,omitempty"`
 	Narratives *NarrSection  `json:"narratives,omitempty"`
 }
@@ -204,8 +201,7 @@ func Sum(b []byte) string {
 	return hex.EncodeToString(h[:])
 }
 
-// canonicalJSON re-encodes JSON with sorted keys and no spaces (carried
-// from meme/core/internal/digest/digest.go canonicalJSON).
+// canonicalJSON re-encodes JSON with sorted keys and no spaces.
 func canonicalJSON(b []byte) ([]byte, error) {
 	var v any
 	dec := json.NewDecoder(strings.NewReader(string(b)))

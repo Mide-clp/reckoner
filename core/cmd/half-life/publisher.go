@@ -23,7 +23,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/proof"
 )
 
-// publisher is the loaded memo signer (F13), or nil.
+// publisher is the loaded memo signer, or nil.
 type publisher struct {
 	pub     *proof.Publisher
 	rpc     *wallet.Client

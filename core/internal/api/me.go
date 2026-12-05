@@ -23,8 +23,7 @@ type walletKey struct{}
 // when it is not set, the request's Host only if that names this machine
 // (localhost, 127.0.0.1, ::1). A copy served under any other name without
 // HALFLIFE_DOMAIN has no sign-in: a Host header is the caller's to choose,
-// and a message signed for another site must never be accepted here
-// (review finding 11).
+// and a message signed for another site must never be accepted here.
 func (s *Server) domain(r *http.Request) (string, bool) {
 	if s.S.Domain != "" {
 		return s.S.Domain, true

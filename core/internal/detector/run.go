@@ -319,7 +319,7 @@ func join(xs []string) string {
 	return b.String()
 }
 
-// Horizons a named narrative is judged at (A8), in days.
+// Horizons a named narrative is judged at, in days.
 var Horizons = []int{7, 30}
 
 // Outcomes works out each named narrative's result once its horizon has

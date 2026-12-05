@@ -39,7 +39,7 @@ var Tables = []Table{
 	{Name: "category_snapshots", Order: "day, category_id"},
 	{Name: "market_mood", Order: "day"},
 	{Name: "event_reads", Order: "pool_address, read_at"},
-	// Lists (A1 to A4): the lists as read, without CoinGecko's raw answer
+	// Lists: the lists as read, without CoinGecko's raw answer
 	{Name: "list_snapshots", Order: "id", Drop: []string{"body"}},
 	{Name: "list_members", Order: "snapshot_id, side, rank"},
 	{Name: "list_appearances", Order: "id"},
@@ -51,7 +51,7 @@ var Tables = []Table{
 	{Name: "coin_platforms", Order: "day, coin_id", Where: "coin_id in (select member from list_appearances where kind = 'coin')"},
 	// the publisher's address and its signatures stay out: no address of ours ships in a set
 	{Name: "day_records", Order: "kind, day", Drop: []string{"publisher", "memo_signature"}},
-	// Narratives (A6 to A9)
+	// Narratives
 	{Name: "narrative_runs", Order: "day"},
 	{Name: "narrative_measures", Order: "day, category_id"},
 	{Name: "narrative_calls", Order: "id"},

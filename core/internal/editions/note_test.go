@@ -17,7 +17,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/testdb/synthset"
 )
 
-// TestEveryNoteNumberHasAFigure is F12 check 4 (review finding 15): a
+// TestEveryNoteNumberHasAFigure checks that a
 // number in an edition's note that no frozen figure prints fails. Small
 // whole numbers (ages, days of the month) and the floors are words of the
 // definitions, not figures.
@@ -74,7 +74,7 @@ func TestEveryNoteNumberHasAFigure(t *testing.T) {
 }
 
 // TestSourcesFile: sources.txt hashes to the dataset's list_sha256, and
-// launches.csv.gz names each launch's mint and pool (review finding 15).
+// launches.csv.gz names each launch's mint and pool.
 func TestSourcesFile(t *testing.T) {
 	ctx := context.Background()
 	db := testdb.Open(t)

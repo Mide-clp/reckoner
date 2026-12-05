@@ -19,7 +19,7 @@ import (
 
 // runProbe makes one call per CoinGecko endpoint Half-Life reads (about
 // twenty in all) and prints what its parsers made of each answer, plus the
-// answer's field names (never values), so the day-one [VERIFY] items can
+// answer's field names (never values), so each parser can
 // be checked before the loops write anything. It needs no database.
 func runProbe(ctx context.Context, cfg Config) error {
 	if cfg.CGKey() == "" {

@@ -1,6 +1,4 @@
-// Package clocktest checks that a package never reads the clock (carried
-// from crypto-research-harness meme/core/internal/digest/digest_test.go
-// TestNoClockInQueries): no time.Now, Since or Until in Go, and no now(),
+// Package clocktest checks that a package never reads the clock: no time.Now, Since or Until in Go, and no now(),
 // current_timestamp or similar in any SQL string.
 package clocktest
 

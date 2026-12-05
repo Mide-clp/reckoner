@@ -7,7 +7,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/publish"
 )
 
-// Liquidity event and early buy settings (F18, F27).
+// Liquidity event and early buy settings.
 const (
 	deathsLoop   = "deaths"
 	buyersLoop   = "buyers"
@@ -23,7 +23,7 @@ const (
 // eight days old and that have had a reading under the highest floor, or
 // gone missing, since their events were last read: the deaths a cause is
 // needed for, oldest first. Each read is logged in event_reads, so a death
-// on a pool not read since is "not read yet" (review finding 10).
+// on a pool not read since is "not read yet".
 func (d *Deps) Events(ctx context.Context) error {
 	now := d.now()
 	var dexes []string
@@ -78,7 +78,7 @@ func (d *Deps) Events(ctx context.Context) error {
 }
 
 // Buys reads the first hour's buys of launches in the fixed subsample once
-// they are past an hour old (F27), from the trades range endpoint: one
+// they are past an hour old, from the trades range endpoint: one
 // page of at most 300 trades, so a busy pool's first hour may be cut
 // short; that is said on the page.
 func (d *Deps) Buys(ctx context.Context) error {

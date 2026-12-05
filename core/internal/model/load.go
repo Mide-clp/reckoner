@@ -1,6 +1,5 @@
 // Package model reads what Half-Life stored, as of a time. Every query is
-// bounded by the as_of parameter; none reads the clock (pick K4 Point-in-time
-// reads, carried from meme/core/internal/digest). The same reader feeds the
+// bounded by the as_of parameter; none reads the clock. The same reader feeds the
 // live tables and the frozen editions, so an edition rebuilt from the same
 // database gives the same bytes.
 package model
@@ -41,7 +40,7 @@ type Check struct {
 	Claim     string   `json:"claim"`
 	Source    string   `json:"source"`
 	// ReadAt is when the check was read: when the launch was sampled, from
-	// ten minutes to two hours after its birth (review finding 18)
+	// ten minutes to two hours after its birth
 	ReadAt time.Time `json:"read_at"`
 }
 

@@ -1,9 +1,7 @@
 // Package labels gives a launch its plain labels.
 //
-// Carried from crypto-research-harness core/internal/labels/labels.go (the
-// fixed label list with Help, the CoinGecko category mapping CGCategory and
-// the launchpad-mint test isLaunchpadMint), trimmed to labels a Solana
-// launch can have.
+// A fixed label list with help text, the CoinGecko category mapping and the
+// launchpad-mint test, for the labels a Solana launch can have.
 package labels
 
 import "strings"
@@ -43,8 +41,7 @@ var Help = map[string]string{
 
 var terms = map[string]string{Graduated: "graduation", OnCurve: "bonding-curve", Listed: "listed", NotListed: "listed", Meme: "theme"}
 
-// sectorLabel maps a kept sector id to a label (the harness's CGCategory,
-// cut to Solana sectors).
+// sectorLabel maps a kept sector id to a label (Solana sectors only).
 var sectorLabel = map[string]string{
 	"solana-meme": Meme, "pumpfun-ecosystem": Meme, "ai-agents": AI, "defi": DeFi, "gaming": Gaming, "depin": DePIN,
 }

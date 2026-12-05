@@ -11,7 +11,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/cg"
 )
 
-// followLoop takes the readings after a first appearance on a list (A2).
+// followLoop takes the readings after a first appearance on a list.
 const followLoop = "followups"
 
 // CoinsPerCall is how many coin ids one simple price call carries.
@@ -30,7 +30,7 @@ func (d *Deps) FollowUps(ctx context.Context) error {
 			return err
 		}
 	}
-	// listed tokens' readings, and their comparison pools' (A3)
+	// listed tokens' readings, and their comparison pools'
 	rows, err := d.DB.Query(ctx, `select * from (
 		select 'followups' t, f.appearance_id, f.horizon, f.due_at, a.kind, a.member from followups f
 			join list_appearances a on a.id = f.appearance_id where f.status = 'due' and f.due_at <= $1

@@ -13,7 +13,7 @@ import (
 )
 
 // runProbeCard prints the recorder's measured first-appearance rate since
-// it started and the report card so far (A4), from the database only; no
+// it started and the report card so far, from the database only; no
 // CoinGecko call. Prices are not printed for any single token.
 func runProbeCard(ctx context.Context, cfg Config) error {
 	db, err := pgxpool.New(ctx, cfg.DatabaseURL)

@@ -19,8 +19,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/publish"
 )
 
-// FileInfo is one file in the manifest (the harness archive's FileInfo,
-// cut to what a public download needs).
+// FileInfo is one file in the manifest: what a public download needs.
 type FileInfo struct {
 	Name   string `json:"name"`
 	Rows   *int   `json:"rows"`
@@ -172,8 +171,7 @@ func Write(dir string, id int, files map[string][]byte) error {
 	return nil
 }
 
-// Verify re-counts and re-hashes the files against the manifest (the
-// harness archive's verify step).
+// Verify re-counts and re-hashes the files against the manifest.
 func Verify(files map[string][]byte, m Manifest) error {
 	for _, f := range m.Files {
 		b, ok := files[f.Name]

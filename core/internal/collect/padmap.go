@@ -26,7 +26,7 @@ type Pad struct {
 	Other bool
 }
 
-// Pads is the launchpad map (F2). The venue ids were checked against
+// Pads is the launchpad map. The venue ids were checked against
 // CoinGecko's Solana dex list on 3 Dec 2026: there is no "raydium-cpmm";
 // Raydium's CPMM pools, where LaunchLab tokens graduate, are listed under
 // "raydium". LetsBonk launches on its own "letsbonk-fun" venue (its mints
@@ -41,7 +41,7 @@ var Pads = []Pad{
 	{"moonshot", "Moonshot", []string{"moonshot"}, nil, "", true, "", nil, false},
 }
 
-// Sector is one kept Solana sector (F22).
+// Sector is one kept Solana sector.
 type Sector struct {
 	ID, Name string
 	Cats     []string
@@ -151,7 +151,7 @@ func GradVenue(padID string) string {
 
 // MapLaunchpads reads CoinGecko's Solana venues and onchain categories and
 // stamps the map with the answer; a configured venue CoinGecko does not
-// list fails the run by name (F2).
+// list fails the run by name.
 func (d *Deps) MapLaunchpads(ctx context.Context) error {
 	c := d.CG.For("launchpads.map")
 	known := map[string]bool{}

@@ -2,9 +2,7 @@ package lifetable
 
 import "time"
 
-// Runners, carried in method from the harness's missed-runners review and
-// meme/core/internal/fastlane/detect.go (Rule.Holds, the hold test as a
-// model): a runner is measured from the first price, must hold over two
+// Runners: a runner is measured from the first price, must hold over two
 // readings in a row, and must be exitable.
 
 // RunnerMultiple is how many times its first reading a price must stand.

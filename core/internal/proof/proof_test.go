@@ -124,7 +124,7 @@ func TestRefusals(t *testing.T) {
 	}
 }
 
-// TestRecheck settles a memo sent earlier (review finding 6): on chain,
+// TestRecheck settles a memo sent earlier: on chain,
 // still in flight while its blockhash is valid, dropped after it expired,
 // and never dropped when the last valid height is unknown.
 func TestRecheck(t *testing.T) {

@@ -188,7 +188,7 @@ func TestDefinitionFor(t *testing.T) {
 	}
 }
 
-// TestRevivedAndFunnel covers review finding 7: a launch under the floor at
+// TestRevivedAndFunnel covers this: a launch under the floor at
 // 1 hour and back above it at 7 days stays dead in the table (dead is
 // final) but is counted as revived, and the funnel's "liquid at 7 days"
 // reads the 7-day reading itself.
