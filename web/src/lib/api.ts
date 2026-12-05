@@ -85,7 +85,7 @@ export async function weekPair(): Promise<Pair> {
 export type CardHorizon = { n: number; mean: number; too_few: boolean };
 export type CardPart = { tokens: number; at: Record<'1h' | '6h' | '24h', CardHorizon>; gone: { n: number; of: number; share: number }; range_24h?: { lo: number; hi: number } };
 export type CardRow = CardPart & { id: string; comparison: CardPart; draws: Record<string, number>; diff_24h?: number };
-export type ListsCard = { from: string | null; to: string; min_tokens: number; gone_rule: string; rows: CardRow[] };
+export type ListsCard = { from: string | null; to: string; min_tokens: number; gone_rule: string; rows: CardRow[]; records?: { made: number; on_solana: number } };
 export const listsCard = () => get<ListsCard>('/api/lists/card');
 
 // One list (Mon 7): GET /api/lists/{id}?day=

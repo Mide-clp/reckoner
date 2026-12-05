@@ -18,6 +18,8 @@ export const lists = {
     `That is the average of ${n(k)} tokens that made the list ${period.includes(' to ') ? 'from' : 'on'} ${period}. The true average is probably between ${lo} and ${hi}.`,
   record: (since: string) => `${APP} has saved these lists every 15 minutes since ${since}.`,
   proof: "Each day's lists are written to Solana that night, so nobody can change them later.",
+  /** Until the first daily record is on Solana (audit 5 Dec, item 3): say what happens, not what has not happened yet. */
+  proofNot: "Each day's lists get a fingerprint that night, to be written to Solana. None is on Solana yet.",
   proofLink: "See yesterday's record",
   tableH: 'What happened to the tokens on each list',
   cols: { list: 'List', n: 'Tokens that appeared', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later (likely between)', gone: 'Gone within a day' },

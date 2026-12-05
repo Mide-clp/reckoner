@@ -28,7 +28,7 @@ var Loops = []Loop{
 	{"narratives", "Themes", "Daily, 00:20 UTC", 10, "F22 Narratives"},
 	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "F23 Market mood"},
 	{"buyers", "Early buys", "Parked (PLAN-v3)", 0, "F27 Who buys the survivors (parked)"},
-	{"deaths", "Liquidity events", "Every 30 minutes", 1000, "F18 Cause of death"},
+	{"deaths", "Liquidity events", "Parked (PLAN-v3)", 0, "F18 Cause of death (parked: no page shows it)"},
 	{"lists", "CoinGecko's trending and new lists", "Every 15 minutes; top gainers and losers hourly", 1000, "A1 List recorder (9 calls a run, 10 on the hour; about 890 a day)"},
 	{"lists.coins", "Which coins are on Solana", "Daily, 00:03 UTC", 3, "A4: trending coins and top gainers and losers are counted for Solana ones only (1 call)"},
 	{"panel", "Every Solana pool with $25,000 or more", "Once a day from 00:45 UTC, read over a few runs every 30 minutes", 600, "Daily panel (about 405 pages)"},

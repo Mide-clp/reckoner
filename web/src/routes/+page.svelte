@@ -103,7 +103,7 @@
       {/if}
       {#if T.range_24h}<p class="def">{W.under(T.at['24h'].n, v.span, sizeSay(T.range_24h.lo), sizeSay(T.range_24h.hi))}</p>{/if}
     {/if}
-    <RecordLine text={`${W.record(v.from ? longDate(card.from!) : '')} ${W.proof}`} />
+    <RecordLine text={`${W.record(v.from ? longDate(card.from!) : '')} ${card.records?.on_solana ? W.proof : W.proofNot}`} />
   </section>
 
   <section class="sec" aria-labelledby="rc-h">

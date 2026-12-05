@@ -671,6 +671,9 @@ func TestRevisitAtSevenDays(t *testing.T) {
 // read, each read is logged, and a pool is not read again until it has a
 // new such reading.
 func TestEventsReadAfterDeaths(t *testing.T) {
+	if Ceiling(deathsLoop) == 0 {
+		t.Skip("the deaths loop is parked (audit 5 Dec): Events is not scheduled and has no calls")
+	}
 	d, f, now := setup(t)
 	ctx := context.Background()
 	if err := d.MapLaunchpads(ctx); err != nil {

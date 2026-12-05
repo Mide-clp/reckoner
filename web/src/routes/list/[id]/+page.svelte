@@ -80,7 +80,7 @@
       {#if row.range_24h && card?.from}<p class="def">{L.under(row.at['24h'].n, period(card.from.slice(0, 10), new Date(new Date(card.to).getTime() - 864e5).toISOString().slice(0, 10), true), sizeSay(row.range_24h.lo), sizeSay(row.range_24h.hi))}</p>{/if}
     {/if}
     {#if id === 'new_pools'}<p class="def">{L.one.noComparison}. {L.ownRandom}.</p>{/if}
-    {#if card?.from}<RecordLine text={`${L.record(longDate(card.from))} ${L.proof}`} />{/if}
+    {#if card?.from}<RecordLine text={`${L.record(longDate(card.from))} ${card.records?.on_solana ? L.proof : L.proofNot}`} />{/if}
     <!-- the card exists once the day-later average does (HANDOFF redraw 11) -->
     {#if row && row.at['24h'].n >= (card?.min_tokens ?? 30) && row.range_24h}<ShareCard kind="list" id={id} label={shell.shareH} />{/if}
   </section>

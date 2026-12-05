@@ -63,6 +63,12 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 	out := map[string]any{"from": nil, "to": now, "min_tokens": reportcard.MinTokens, "resamples": reportcard.Resamples,
 		"gone_rule": "pool money under $1,000, or 90% of its pool money lost since it first appeared, at any check within 24 hours",
 		"rows":      []any{}}
+	// how many daily list records exist and how many are on Solana: the
+	// page says "written to Solana" only once one is (audit 5 Dec item 3)
+	var made, onChain int
+	if err := s.DB.QueryRow(ctx, `select count(*), count(*) filter (where memo_status = 'confirmed') from day_records where kind = 'lists'`).Scan(&made, &onChain); err == nil {
+		out["records"] = map[string]int{"made": made, "on_solana": onChain}
+	}
 	if from != nil {
 		in, err := reportcard.Load(ctx, s.DB, *from, now)
 		if err != nil {

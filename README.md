@@ -89,6 +89,13 @@ docker compose exec -T db pg_restore -U halflife -d halflife --clean --if-exists
 docker compose up -d
 ```
 
+## How Solana is used
+
+- **The data is Solana's.** Every list, pool, launch and wallet is a Solana one, read through CoinGecko's on-chain API.
+- **The record is on Solana.** Each day's lists and narratives, and each weekly edition, get a SHA-256 fingerprint written in a Solana memo, so nobody can change them later without it showing. Memos are signed by the app's own publisher key and need a little SOL; until it is funded, records are kept with status "unsigned" and the pages say none is on Solana yet.
+- **Your browser checks it.** One edition's page reads the memo from a public Solana RPC and compares it with the file, with no account and nothing sent to the app.
+- **Wallets are only read.** A pasted address is used to read its trades and balances. Nothing is signed and no transaction is made.
+
 ## Editions and proof on Solana
 
 Each Monday at 00:30 UTC, Half-Life freezes the cohort week whose launches have all reached their 7-day reading. A missed Monday is frozen the next day. One data file holds the week's Launchpads, Lists and Narratives, so its one SHA-256 fingerprint seals all three. Beside it:
@@ -136,6 +143,6 @@ Every answer carries the line **Data by CoinGecko API**.
 - Data by CoinGecko API.
 - Built from parts of `crypto-research-harness` and its shared platform kit.
 - Apache License 2.0; see `LICENSE`.
-- Fonts: Source Serif 4, Inter and JetBrains Mono, each under the SIL Open Font License 1.1 (`web/static/fonts/OFL-SourceSerif4.txt`).
+- Fonts: Source Serif 4, Inter and JetBrains Mono, each under the SIL Open Font License 1.1 (`web/static/fonts/OFL-*.txt`).
 
 Half-Life is a record of what happened. It is not advice.

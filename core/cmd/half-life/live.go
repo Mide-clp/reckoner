@@ -103,7 +103,8 @@ func (c *core) startLive(ctx context.Context) error {
 	})
 	c.every(ctx, "panel", 30*time.Minute, d.Panel)
 	// early buys are parked (PLAN-v3): d.Buys is not run
-	c.every(ctx, "deaths", 30*time.Minute, d.Events)
+	// cause of death is parked too (PLAN-v3 cut; audit 5 Dec item 7): no page
+	// shows it, and it took its whole 1,000 calls a day
 	c.every(ctx, "usage", 15*time.Minute, func(ctx context.Context) error { return c.live.usage.Read(ctx, d) })
 	c.every(ctx, "tables", 30*time.Minute, c.publishNow)
 	acct := &account.Store{DB: c.db}
