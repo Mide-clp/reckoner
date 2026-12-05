@@ -39,7 +39,7 @@ export const front = {
   firstDue: (when: string) => `The first numbers arrive on ${when}.`,
   /** before any token is an hour old: the card and the line in place of the table */
   firstCard: (day: string) => `UTC, ${day}: the first results, how many new tokens are still trading 1 hour after launch`,
-  noTable: (when: string) => `No launchpad has a number yet. The table fills in ${when ? `from ${when}` : 'soon'}, one row for each of the five launchpads.`,
+  noTable: (when: string) => `No launchpad has a number yet. The table fills in ${when ? `from ${when}` : 'soon'}, one row for each launchpad.`,
   partialTag: 'This week is not over, so these numbers will change.',
   stillAfter: (age: string) => `new tokens still trading ${AGE_WORD[age]} after launch`,
   /** "Counted from 3,543 tokens at least a day old." or "36 of 1,830 tokens at least a day old." */

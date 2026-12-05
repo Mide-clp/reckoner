@@ -75,7 +75,7 @@ function make() {
     title: '{APP}',
     // The opening view: the report card, drawn with nothing in it yet. The build fills it.
     chart: { title: 'What happened to the tokens on each list', sub: 'Price a day after a token first appeared, on average', empty: 'Empty until you build it', go: 'Build {APP}' },
-    alt: '{APP} drawn as a model in three rows. At the back, a board of data from CoinGecko. Row one, Lists: a machine saves the lists every 15 minutes, and a second machine checks each token\'s price 1, 6 and 24 hours later. A screen shows the report card. Behind it, a stack holds each day\'s record, and an arm writes it to Solana, a chain of blocks with a seal, each night. Row two, Narratives: a machine names groups of coins once a day and sends their coins and warning signs to the day\'s record. A screen shows each against Bitcoin. Row three, Launchpads: five launchpads outside on the left send new tokens to a machine that checks each at five ages. A stack keeps one layer per age, and a screen shows this week\'s chart. In front, your wallet, joined to the report card by a dashed line, only if you paste it.',
+    alt: '{APP} drawn as a model in three rows. At the back, a board of data from CoinGecko. Row one, Lists: a machine saves the lists every 15 minutes, and a second machine checks each token\'s price 1, 6 and 24 hours later. A screen shows the report card. Behind it, a stack holds each day\'s record, and an arm writes it to Solana, a chain of blocks with a seal, each night. Row two, Narratives: a machine names groups of coins once a day and sends their coins and warning signs to the day\'s record. A screen shows each against Bitcoin. Row three, Launchpads: launchpads outside on the left send new tokens to a machine that checks each at five ages. A stack keeps one layer per age, and a screen shows this week\'s chart. In front, your wallet, joined to the report card by a dashed line, only if you paste it.',
     altEmpty: 'The report card, empty: one row for each of six lists and the random tokens, and a price axis from 40% down to 40% up. Nothing is drawn yet.',
     done: '{APP} is built. Next, follow a token on a list, a launchpad\'s new token, and a narrative through it.',
   };
@@ -167,7 +167,7 @@ function make() {
       ['Survival', 'The share of tokens launched that week still trading at an age.'],
       ['Survival table', 'A table that says, for each age, how many tokens reached it, how many were gone, and the share still trading.'],
       ['Half gone by', 'The first check by which half of a group\'s tokens were gone, written as a span: "within 1 hour", "1 to 6 hours".'],
-      ['Followed', 'The tokens {APP} follows: about 1 in 5 new tokens on these five launchpads, chosen by the hour they were launched.'],
+      ['Followed', 'The tokens {APP} follows: about 1 in 5 new tokens on the launchpads it has found, chosen by the hour they were launched.'],
       ['Share checked', 'The part of all new tokens on these launchpads that {APP} follows.'],
       ['Based on', 'How many tokens a number is based on, as in "based on 841 tokens".'],
       ['Likely range', 'The span the true share probably lies in, 9 times in 10. Fewer tokens give a wider range.'],

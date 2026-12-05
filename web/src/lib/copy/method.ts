@@ -58,7 +58,7 @@ export const method = {
     lead: "Data by CoinGecko API. Solana holds the nightly lists and each edition's seal. What each part reads:",
     parts: [
       ['Lists', "CoinGecko's six lists, then each token's price 1 hour, 6 hours and a day after it appeared, and the same for random new tokens."],
-      ['Launchpads', 'New Solana tokens on five launchpads, and whether each still trades as it ages.'],
+      ['Launchpads', 'New Solana tokens on every launchpad found, and whether each still trades as it ages.'],
       ['Narratives', "CoinGecko's coin groups, each coin's price, market value and volume, and Bitcoin's price."],
       ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask and kept 10 minutes in memory only.'],
     ] as [string, string][],
@@ -77,7 +77,7 @@ export const method = {
     delOut: 'appears here once you sign in.',
     foot: `${APP} never stores a wallet's trades or balances. No page shows a wallet address except to the person who pasted it.`,
   },
-  /** Every launchpad followed (launchpads-all, 5 Dec): found on CoinGecko's venue list or told apart on Solana. */
+  /** Every launchpad followed: found on CoinGecko's venue list or told apart on Solana. */
   found: {
     h: 'Launchpads found',
     lead: `${APP} reads CoinGecko's list of Solana venues every day and adds each new launchpad by itself. Some launchpads share one venue. ${APP} tells them apart by the account each new pool names on Solana.`,
