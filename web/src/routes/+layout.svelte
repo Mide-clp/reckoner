@@ -43,6 +43,8 @@
   function onkey(e: KeyboardEvent) { if (e.key === 'Escape' && navOpen) { navOpen = false; menuBtn?.focus(); } }
   function onclick(e: MouseEvent) { if (navOpen && !(e.target as Element).closest('.np')) navOpen = false; }
 
+  // made-up sample data (no keys): the footer says so too (clean-clone-2, item 3)
+  const sample = $derived(meta?.mode === 'replay' && meta?.data_kind === 'synthetic');
   // the badge: how old the figures are, in one fact (product review 1, finding 12)
   const badge = $derived(
     !meta ? null
@@ -88,10 +90,10 @@
   {@render children()}
   <footer class="colophon">
     <span>
-      {#if meta}<a href={meta.attribution_url} rel="noopener"><b>{meta.attribution}</b></a>. {shell.asRead(time(meta.read_at))}{:else}<b>Data by CoinGecko API</b>{/if}
+      {#if meta}<a href={meta.attribution_url} rel="noopener"><b>{meta.attribution}</b></a>. {sample ? shell.sampleRead(time(meta.read_at)) : shell.asRead(time(meta.read_at))}{:else}<b>Data by CoinGecko API</b>{/if}
     </span>
     {#if meta?.last_edition}
-      <span><a href={`/editions/${meta.last_edition.id}`}>{shell.latestEdition(date(meta.last_edition.week_of))}</a></span>
+      <span><a href={`/editions/${meta.last_edition.id}`}>{sample ? shell.sampleEdition(date(meta.last_edition.week_of)) : shell.latestEdition(date(meta.last_edition.week_of))}</a></span>
     {/if}
   </footer>
 </main>

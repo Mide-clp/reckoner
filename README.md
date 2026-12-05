@@ -2,7 +2,7 @@
 
 How long new Solana tokens survive, by launchpad, every week.
 
-Half-Life answers one question: of the new tokens made on Solana, how many are still trading after an hour, a day, a week? It picks tokens by when they were born, so the ones that are gone are counted too. It checks each one at fixed ages: 1 hour, 6 hours, 1 day, 3 days and 7 days, and at 30 days once its tokens are that old.
+Half-Life answers one question: of the new tokens made on Solana, how many are still trading after an hour, a day, a week? It picks tokens by when they were launched, so the ones that are gone are counted too. It checks each one at fixed ages: 1 hour, 6 hours, 1 day, 3 days and 7 days, and at 30 days once its tokens are that old.
 
 "Still trading" means the token's pool still holds $5,000 or more at a check. A token that falls under that line counts as gone from then on. The full chart can move the line to $1,000 or $25,000, or use the other test, "traded that day": at least one trade in the day before the check.
 
@@ -92,7 +92,7 @@ All market and pool data comes from the CoinGecko API.
 
 | What Half-Life needs | CoinGecko call |
 | --- | --- |
-| Newborn pools by time of birth | `/onchain/pools/megafilter` |
+| New pools by time of launch | `/onchain/pools/megafilter` |
 | A pool's liquidity and trading at each age | `/onchain/networks/solana/pools/multi/{addresses}` |
 | What a token is: name, listing, categories, holders | `/onchain/networks/solana/tokens/{address}/info` |
 | Liquidity added and removed (cause of death) | `/onchain/networks/solana/pools/{address}/liquidity_events` |
