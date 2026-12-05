@@ -125,7 +125,7 @@ func agree(t *testing.T, get func(string) (int, string)) {
 		if d.Name == "" || d.Says == "" || d.Means == "" {
 			t.Errorf("definition %s has no words: %+v", d.Key, d)
 		}
-		// WORDS.md: "still trading" is a pool holding the line's amount; the
+		// "still trading" is a pool holding the line's amount; the
 		// swap test is only ever "traded that day"; nothing is "alive"
 		if d.Trading && (strings.Contains(d.Name+d.Says+d.Means, "still trading") || !strings.Contains(d.Name, "traded that day")) {
 			t.Errorf("the swap test is worded %q, %q, %q", d.Name, d.Says, d.Means)

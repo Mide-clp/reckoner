@@ -1,4 +1,4 @@
--- Accounts exist only for what is a reader's own (PRODUCT-PRINCIPLES.md):
+-- Accounts exist only for what is a reader's own:
 -- sign in with a Solana wallet, follow launchpads, see, publish or delete
 -- your own early-buy record. Only the session cookie's SHA-256 is stored.
 create table if not exists auth_nonces (

@@ -1,5 +1,5 @@
 // Words for Launchpads and one launchpad. From the prototype (front.js, launchpads.js, launchpad.js,
-// padtable.js) with product review 1's wording table applied (rows 4 to 6, 28 to 30, 41, 64, 81) and WORDS.md.
+// padtable.js).
 import type { Row } from '#lib/api';
 import { AGE_AFTER, AGE_LATER, AGE_OLD, AGE_WORD, FLOOR_N, longDate, n, oneIn, pct, points } from '#lib/format';
 import { APP } from './app';
