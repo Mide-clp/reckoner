@@ -8,7 +8,7 @@
   import Help from '#lib/components/Help.svelte';
 
   // the "gone" rule is the report card's own words, so the page and the numbers never disagree
-  let gone = $state('pool money under $1,000, or down 90% from first appearance, at any check within 24 hours');
+  let gone = $state('pool money under $1,000, or 90% of its pool money lost since it first appeared, at any check within 24 hours');
   listsCard().then((c) => { if (c.gone_rule) gone = c.gone_rule; }).catch(() => {});
   let mt = $state<Meter | null>(null);
   meter().then((x) => (mt = x)).catch(() => {});

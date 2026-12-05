@@ -56,7 +56,7 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 	cmps := map[string]reportcard.Comparison{}
 	now := time.Now().UTC()
 	out := map[string]any{"from": nil, "to": now, "min_tokens": reportcard.MinTokens, "resamples": reportcard.Resamples,
-		"gone_rule": "pool money under $1,000, or down 90% from first appearance, at any reading within 24 hours",
+		"gone_rule": "pool money under $1,000, or 90% of its pool money lost since it first appeared, at any check within 24 hours",
 		"rows":      []any{}}
 	if from != nil {
 		in, err := reportcard.Load(ctx, s.DB, *from, now)
