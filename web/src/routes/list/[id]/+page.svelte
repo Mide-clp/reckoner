@@ -3,7 +3,7 @@
      price then, its price 1 hour, 6 hours and a day later, and its pool money then and a day later. -->
 <script lang="ts">
   import { page } from '$app/state';
-  import { listsCard, oneList, NotFound, type ListsCard, type OneList, type ListReading } from '#lib/api';
+  import { listsCard, oneList, NotFound, type ListsCard, type OneList, type ListToken } from '#lib/api';
   import { chg, n, said, sizeSay, longDate, date, period, usd } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { lists as L } from '#lib/copy/lists';
@@ -30,8 +30,29 @@
   const row = $derived(card?.rows.find((r) => r.id === id) ?? null);
   const today = new Date().toISOString().slice(0, 10);
   const written = (d: { day: string; memo_status: string | null }) => (d.memo_status === 'confirmed' ? L.one.writtenYes : d.day >= today ? L.one.writtenToday : L.one.writtenWait);
-  const cell = (r: ListReading | undefined) => (r?.change != null ? chg(r.change) : '');
-  const money = (v: number | null | undefined) => (v == null ? '' : usd(v));
+  // HANDOFF 5 Dec 01:16: never a blank cell. A reading not taken yet says when it is due; one that failed says so.
+  const HRS = { '1h': 1, '6h': 6, '24h': 24 } as const;
+  const due = (t: ListToken, h: keyof typeof HRS) => {
+    const at = new Date(new Date(t.first_seen_at).getTime() + HRS[h] * 36e5);
+    return L.one.due(at.toISOString().slice(11, 16), at.toISOString().slice(0, 10) > new Date().toISOString().slice(0, 10));
+  };
+  const cell = (t: ListToken, h: keyof typeof HRS) => {
+    const r = t.at[h];
+    if (!r) return { text: L.one.notYetKnown, soft: true };
+    if (r.status === 'due') return { text: due(t, h), soft: true };
+    return r.change != null ? { text: chg(r.change), soft: false } : { text: L.one.notRead, soft: true };
+  };
+  const moneyDay = (t: ListToken) => {
+    const r = t.at['24h'];
+    if (r?.status === 'due') return { text: due(t, '24h'), soft: true };
+    return r?.money != null && r.money > 0 ? { text: usd(r.money), soft: false } : { text: r ? L.one.notRead : L.one.notYetKnown, soft: true };
+  };
+  const money = (v: number | null | undefined) => (v != null && v > 0 ? { text: usd(v), soft: false } : { text: L.one.notRead, soft: true });
+  const CAP = 30;
+  let all = $state(false);
+  $effect(() => { void id; void day; all = false; });
+  const shown = $derived(data ? (all ? data.tokens : data.tokens.slice(0, CAP)) : []);
+  const link = (t: ListToken) => (t.kind === 'pool' ? `https://www.geckoterminal.com/solana/pools/${t.member}` : `https://www.coingecko.com/en/coins/${t.member}`);
   const short = (a: string) => (a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a);
 </script>
 
@@ -47,7 +68,7 @@
   <section class="hb solo" aria-labelledby="verdict">
     <p class="promise"><a href="/">{L.one.back}</a> · {name}</p>
     {#if !row || row.at['24h'].n === 0}
-      <h1 id="verdict">{L.one.firstDay(where, card?.from ? longDate(new Date(new Date(card.from).getTime() + 864e5).toISOString()) : '')}</h1>
+      <h1 id="verdict">{L.one.firstDay(where, card?.from ? L.whenLater(card.from) : '')}</h1>
     {:else if row.at['24h'].n < (card?.min_tokens ?? 30)}
       <h1 id="verdict">{L.one.tooFew(where, row.at['24h'].n, card?.min_tokens ?? 30)}</h1>
     {:else}
@@ -68,8 +89,8 @@
         <tbody>
           {#each data.days as d (d.day)}
             <tr aria-selected={d.day === data.day}>
-              <td><a href={`/list/${id}?day=${d.day}`} data-sveltekit-noscroll>{date(d.day)}</a></td>
-              <td class="r" data-label={L.one.dayCols.n}>{n(d.tokens)}</td>
+              <td><a href={`/list/${id}?day=${d.day}`} data-sveltekit-noscroll>{d.day === today ? L.one.today(date(d.day)) : date(d.day)}</a></td>
+              <td class="r" data-label={L.one.dayCols.n}>{d.day === today ? L.one.soFar(d.tokens) : n(d.tokens)}</td>
               <td data-label={L.one.written}>{written(d)}</td>
             </tr>
           {/each}
@@ -92,21 +113,31 @@
             <th scope="col" class="r">{L.one.cols.d1}<Help key="list-change" label={L.one.cols.d1} tabbable={false} /></th>
             <th scope="col" class="r">{L.one.cols.moneyThen}<Help key="list-money" label={L.one.cols.moneyThen} tabbable={false} /></th>
             <th scope="col" class="r">{L.one.cols.moneyDay}<Help key="list-gone" label={L.one.cols.moneyDay} tabbable={false} /></th>
+            <th scope="col">{L.one.gecko}</th>
           </tr></thead>
           <tbody>
-            {#each data.tokens as t (t.member)}
+            {#each shown as t (t.member)}
+              {@const m0 = money(t.money_then)}
+              {@const m1 = moneyDay(t)}
               <tr>
                 <td>{t.name ?? t.symbol ?? t.member}<small>{t.kind === 'pool' ? short(t.member) : t.member} · {data.day === t.first_seen_at.slice(0, 10) ? t.first_seen_at.slice(11, 16) + ' UTC' : ''}</small></td>
-                <td class="r" data-label={L.one.cols.h1}>{cell(t.at['1h'])}</td>
-                <td class="r" data-label={L.one.cols.h6}>{cell(t.at['6h'])}</td>
-                <td class="r" data-label={L.one.cols.d1}>{cell(t.at['24h'])}</td>
-                <td class="r" data-label={L.one.cols.moneyThen}>{money(t.money_then)}</td>
-                <td class="r" data-label={L.one.cols.moneyDay}>{money(t.at['24h']?.money)}</td>
+                {#each ['1h', '6h', '24h'] as const as h (h)}
+                  {@const c = cell(t, h)}
+                  <td class="r" class:soft={c.soft} data-label={L.one.cols[h === '1h' ? 'h1' : h === '6h' ? 'h6' : 'd1']}>{c.text}</td>
+                {/each}
+                <td class="r" class:soft={m0.soft} data-label={L.one.cols.moneyThen}>{m0.text}</td>
+                <td class="r" class:soft={m1.soft} data-label={L.one.cols.moneyDay}>{m1.text}</td>
+                <td data-label={L.one.gecko}><a href={link(t)} rel="noopener" target="_blank">{t.kind === 'pool' ? L.one.open : L.one.geckoCoin}</a></td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
+      {#if !all && data.tokens.length > CAP}<p><button class="btn quiet" onclick={() => (all = true)}>{L.one.showAll(data.tokens.length)}</button></p>{/if}
     {/if}
   </section>
 {/if}
+
+<style>
+  td.soft { color: var(--soft); }
+</style>

@@ -53,7 +53,7 @@
     const ok = rows.filter((r) => !few(r)).sort((a, b) => a.at['24h'].mean - b.at['24h'].mean);
     const sorted = [...ok, ...rows.filter(few)];
     // the first day-later numbers: a day after the recorder started
-    const firstLater = card.from ? longDate(new Date(new Date(card.from).getTime() + 864e5).toISOString()) : '';
+    const firstLater = card.from ? W.whenLater(card.from) : '';
     const started = card.from ? `${longDate(card.from)} at ${card.from.slice(11, 16)} UTC` : '';
     return { T, trending, any24, from, span, sorted, firstLater, started };
   });

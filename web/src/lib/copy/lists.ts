@@ -64,14 +64,24 @@ export const lists = {
       dir === 'level' ? `If you bought a token when it hit ${where}, you were about level a day later. Some days up, some days down.`
         : `If you bought a token when it hit ${where}, you were ${dir} ${size} a day later, on average.`,
     tooFew: (where: string, seen: number, need: number) => `Too few to say yet what happened after a token hit ${where}. ${APP} has seen ${n(seen)} so far, and needs ${n(need)}.`,
-    firstDay: (where: string, firstLater: string) => `${APP} is saving ${where} every 15 minutes. The first day-later numbers arrive on ${firstLater}.`,
+    firstDay: (where: string, firstLater: string) => `${APP} is saving ${where} every 15 minutes. The first day-later numbers arrive ${firstLater}.`,
     // HANDOFF 5 Dec 00:43: Newly launched has no random tokens row
     noComparison: 'No comparison: Not needed',
     daysH: 'Day by day',
     dayCols: { day: 'Day', n: 'Tokens that appeared', written: 'Written to Solana' },
     writtenYes: 'Yes',
     writtenWait: 'Waiting to be sent',
-    writtenToday: 'Tonight, once the day is over',
+    writtenToday: 'Tonight at 00:05 UTC, once the day is over',
+    // HANDOFF 5 Dec 01:16: a reading not taken yet is never a blank cell
+    due: (hhmm: string, tomorrow: boolean) => (tomorrow ? `Due tomorrow, ${hhmm}` : `Due ${hhmm}`),
+    notRead: 'Not read',
+    notYetKnown: 'Not yet known',
+    today: (d: string) => `Today, ${d}`,
+    soFar: (k: number) => `${n(k)} so far`,
+    showAll: (k: number) => `Show all ${n(k)} tokens`,
+    gecko: 'On GeckoTerminal',
+    geckoCoin: 'On CoinGecko',
+    open: 'Open',
     tokensH: (day: string) => `Every token on this list on ${day}`,
     tokensNone: 'No token first appeared on this list that day.',
     back: 'All lists',
@@ -86,7 +96,13 @@ export const lists = {
   ownRandom: `Picked at random by ${APP}, so it has no comparison`,
   defs: (gone: string) => `Each price is the average change from the moment a token first appeared on the list that day. Gone means ${gone}. Random tokens are compared with every list except Newly launched, which is already a random pick.`,
   worstFirst: 'worst first',
-  firstDay: (started: string, firstDayLater: string) => `${APP} started saving trending lists on ${started}. The first day-later numbers arrive on ${firstDayLater}.`,
+  /** the first day-later numbers' day, or 'today at 10:08 UTC' on that day (HANDOFF 5 Dec 01:16) */
+  /** when: 'on 5 December 2026', or 'today at 10:08 UTC' */
+  whenLater: (from: string, now = new Date()) => {
+    const t = new Date(new Date(from).getTime() + 864e5), today = now.toISOString().slice(0, 10) === t.toISOString().slice(0, 10);
+    return today ? `today at ${t.toISOString().slice(11, 16)} UTC` : `on ${t.getUTCDate()} ${['January','February','March','April','May','June','July','August','September','October','November','December'][t.getUTCMonth()]} ${t.getUTCFullYear()}`;
+  },
+  firstDay: (started: string, firstDayLater: string) => `${APP} started saving trending lists on ${started}. The first day-later numbers arrive ${firstDayLater}.`,
   loading: 'Loading the latest numbers.',
   error: `${APP} could not load the numbers just now. Nothing is lost. Try again in a moment.`,
   tryAgain: 'Try again',

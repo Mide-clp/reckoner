@@ -20,6 +20,8 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		Latest    *float64 `json:"latest"`
 		LatestDay *string  `json:"latest_day"`
 		Hit       bool     `json:"hit"`
+		// the first day the sign was hit (HANDOFF 5 Dec 01:34)
+		HitOn *string `json:"hit_on"`
 	}
 	type member struct {
 		Rank      int      `json:"rank"`
@@ -69,14 +71,15 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		}
 		mrows.Close()
 	}
-	crows, err := s.DB.Query(ctx, `select k.call_id, k.key, k.op, k.threshold::float8, k.at_call::float8, c.value::float8, c.day::text, coalesce(c.read and not c.holds, false)
+	crows, err := s.DB.Query(ctx, `select k.call_id, k.key, k.op, k.threshold::float8, k.at_call::float8, c.value::float8, c.day::text, coalesce(c.read and not c.holds, false),
+			(select min(y.day)::text from narrative_checks y where y.call_id = k.call_id and y.key = k.key and y.read and not y.holds)
 		from narrative_call_conditions k left join lateral (select * from narrative_checks x where x.call_id = k.call_id and x.key = k.key order by day desc limit 1) c on true
 		order by k.call_id, k.key`)
 	if err == nil {
 		for crows.Next() {
 			var id int64
 			var c cond
-			if crows.Scan(&id, &c.Key, &c.Op, &c.Threshold, &c.AtCall, &c.Latest, &c.LatestDay, &c.Hit) == nil && by[id] != nil {
+			if crows.Scan(&id, &c.Key, &c.Op, &c.Threshold, &c.AtCall, &c.Latest, &c.LatestDay, &c.Hit, &c.HitOn) == nil && by[id] != nil {
 				by[id].Conditions = append(by[id].Conditions, c)
 			}
 		}
