@@ -233,3 +233,19 @@ func Percentile(xs []float64, p float64) float64 {
 	}
 	return xs[i] + (h-float64(i))*(xs[i+1]-xs[i])
 }
+
+// Change is the token's price change at horizon h, as the card counts it.
+func (t Token) Change(h string) (float64, bool) {
+	ch := changes([]Token{t}, h)
+	if len(ch) == 0 {
+		return 0, false
+	}
+	return ch[0], true
+}
+
+// Gone says whether the token is gone within 24 hours, as the card counts
+// it; known is false when the card would leave it out.
+func (t Token) Gone() (isGone, known bool) {
+	n, of := gone([]Token{t})
+	return n > 0, of > 0
+}

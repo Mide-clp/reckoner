@@ -33,9 +33,10 @@ type Bags struct {
 	D *Deps
 	// Salt keys the allowance counters' hashes, so a wallet or address
 	// cannot be found from them by hashing guesses; secret to this install
-	Salt  string
-	mu    sync.Mutex
-	cache map[string]bagsEntry
+	Salt   string
+	mu     sync.Mutex
+	cache  map[string]bagsEntry
+	trades map[string]tradesEntry
 }
 
 type bagsEntry struct {
@@ -93,4 +94,57 @@ func (b *Bags) Read(ctx context.Context, wallet, visitor string) ([]cg.Holding, 
 	b.cache[wallet] = bagsEntry{at: now, h: h}
 	b.mu.Unlock()
 	return h, now, nil
+}
+
+// A10a: a pasted wallet's latest trades, matched against the lists. Any
+// wallet may be pasted, so the allowances are the same as My bags' but
+// counted apart; trades are kept only in memory for 10 minutes.
+var ErrTradesAllowance = errors.New("this wallet has been looked up 10 times today; try again after 00:00 UTC")
+var ErrTradesVisitor = errors.New("you have looked up 30 wallets today; try again after 00:00 UTC")
+
+type tradesEntry struct {
+	at time.Time
+	t  []cg.WalletTrade
+}
+
+// Trades answers wallet's latest trades for a reader at address visitor.
+func (b *Bags) Trades(ctx context.Context, wallet, visitor string) ([]cg.WalletTrade, time.Time, error) {
+	now := b.D.now()
+	b.mu.Lock()
+	if b.trades == nil {
+		b.trades = map[string]tradesEntry{}
+	}
+	for k, e := range b.trades {
+		if now.Sub(e.at) > BagsCache {
+			delete(b.trades, k)
+		}
+	}
+	if e, ok := b.trades[wallet]; ok {
+		b.mu.Unlock()
+		return e.t, e.at, nil
+	}
+	b.mu.Unlock()
+	wh, vh := b.allowanceHost("tw", wallet), b.allowanceHost("tv", visitor)
+	if quota.Used(ctx, b.D.DB, wh) >= BagsPerWallet {
+		return nil, now, ErrTradesAllowance
+	}
+	if quota.Used(ctx, b.D.DB, vh) >= BagsPerVisitor {
+		return nil, now, ErrTradesVisitor
+	}
+	t, _, err := b.D.CG.For("wallet").WalletTrades(ctx, wallet)
+	if err != nil {
+		return nil, now, err
+	}
+	for _, x := range []struct {
+		host string
+		max  int
+	}{{wh, BagsPerWallet}, {vh, BagsPerVisitor}} {
+		if _, _, err := quota.Take(ctx, b.D.DB, x.host, x.max); err != nil {
+			return nil, now, err
+		}
+	}
+	b.mu.Lock()
+	b.trades[wallet] = tradesEntry{at: now, t: t}
+	b.mu.Unlock()
+	return t, now, nil
 }

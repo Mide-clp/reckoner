@@ -44,6 +44,7 @@ var Loops = []Loop{
 	{"edition", "Edition press", "Mondays, 00:30 UTC", 0, "F12 Editions"},
 	{"usage", "Usage reading", "Every 15 minutes", 100, "F1 CoinGecko connection and call meter"},
 	{"bags", "My bags", "When a signed-in reader asks", 2000, "F21 My bags (10 reads a wallet a day)"},
+	{"wallet", "Wallet look-ups", "When a reader pastes a wallet", 500, "A10 a pasted wallet's last 100 trades, matched to the lists (10 look-ups a wallet a day)"},
 	{"retention", "Retention", "Daily, 00:40 UTC", 0, "Early buys older than 45 days are deleted"},
 	{"recording", "Recording", "Mondays, 01:30 UTC", 0, "A recording of the live data, wallets masked, into the data folder"},
 }

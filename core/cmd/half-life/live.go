@@ -66,6 +66,7 @@ func (c *core) startLive(ctx context.Context) error {
 	}
 	bags := &collect.Bags{D: d, Salt: c.cfg.AdminToken}
 	c.srv.Hooks.Bags = bags.Read
+	c.srv.Hooks.Trades = bags.Trades
 	if err := d.Seed(ctx); err != nil {
 		return err
 	}

@@ -26,7 +26,7 @@ var Rates = map[string]Rate{
 	"read": {PerMinute: 120, Burst: 60}, // pages, tables, figures, embeds
 	"file": {PerMinute: 20, Burst: 10},  // edition files and datasets
 	"auth": {PerMinute: 10, Burst: 10},  // sign-in and account changes
-	"bags": {PerMinute: 2, Burst: 5},    // My bags: each uncached answer spends a shared CoinGecko call
+	"bags": {PerMinute: 2, Burst: 5},    // My bags and wallet look-ups: each uncached answer spends a shared CoinGecko call
 }
 
 type bucket struct {
@@ -104,7 +104,7 @@ func classOf(r *http.Request) string {
 	switch {
 	case p == "/healthz":
 		return ""
-	case p == "/api/me/bags":
+	case p == "/api/me/bags" || strings.HasPrefix(p, "/api/wallet/"):
 		return "bags"
 	case strings.HasPrefix(p, "/api/auth/") || strings.HasPrefix(p, "/api/me") && r.Method != http.MethodGet:
 		return "auth"
