@@ -209,3 +209,29 @@ func TestPercentile(t *testing.T) {
 	near(t, "one", Percentile([]float64{7}, 0.5), 7)
 	near(t, "empty", Percentile(nil, 0.5), 0)
 }
+
+// Hand-worked: a pool drained to $5 at 1 hour reads 27,000 times its start;
+// it counts -100% at 1 hour and at 24 hours (gone from then on), and its 6
+// hour reading is missing, so it is not counted there. A coin with no pool
+// is never drained.
+func TestDrainedCountsAsLoss(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	drained := Token{Price0: f(1), Reserve0: f(20000), Readings: []Reading{
+		{Horizon: "1h", Status: StatusOK, Price: f(27000), Reserve: f(5)},
+		{Horizon: "6h", Status: StatusMissing},
+		{Horizon: "24h", Status: StatusOK, Price: f(3), Reserve: f(2000)},
+	}}
+	coin := Token{Price0: f(2), Readings: []Reading{{Horizon: "1h", Status: StatusOK, Price: f(3)}}}
+	if c, ok := drained.Change("1h"); !ok || c != -1 {
+		t.Errorf("1h: %v %v", c, ok)
+	}
+	if _, ok := drained.Change("6h"); ok {
+		t.Error("6h counted")
+	}
+	if c, _ := drained.Change("24h"); c != -1 {
+		t.Errorf("24h: %v", c)
+	}
+	if c, _ := coin.Change("1h"); c != 0.5 {
+		t.Errorf("coin: %v", c)
+	}
+}

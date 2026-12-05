@@ -123,6 +123,13 @@ func Compare(list, control []Token, seed uint64) Comparison {
 
 // changes returns price_h/price_0 - 1 for each token with a starting price
 // above 0 and an ok or late reading at h with a price above 0.
+//
+// A pool found holding under $1,000 at h, or at an earlier reading, counts
+// as -100%: a buyer could no longer sell for much, and the price a nearly
+// empty pool reports is not a price anyone could get (on 5 Dec drained
+// pools read 27,000 times their start one hour later, and others a
+// ten-thousandth of it). The reading must exist at h, so tokens not yet
+// read at h are not counted there.
 func changes(ts []Token, h string) []float64 {
 	var out []float64
 	for _, t := range ts {
@@ -130,12 +137,36 @@ func changes(ts []Token, h string) []float64 {
 			continue
 		}
 		r, ok := t.reading(h)
-		if !ok || r.Price == nil || *r.Price <= 0 {
+		if !ok {
+			continue
+		}
+		if t.drainedBy(h) {
+			out = append(out, -1)
+			continue
+		}
+		if r.Price == nil || *r.Price <= 0 {
 			continue
 		}
 		out = append(out, *r.Price / *t.Price0 - 1)
 	}
 	return out
+}
+
+// drainedBy reports whether a usable reading at h or before found the pool
+// under $1,000. Coins (no pool) are never drained.
+func (t Token) drainedBy(h string) bool {
+	if t.Reserve0 == nil {
+		return false
+	}
+	for _, x := range Horizons {
+		if r, ok := t.reading(x); ok && r.Reserve != nil && *r.Reserve < GoneUnderUSD {
+			return true
+		}
+		if x == h {
+			break
+		}
+	}
+	return false
 }
 
 // gone counts tokens gone within 24 hours and the tokens it is taken over.
