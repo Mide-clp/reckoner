@@ -111,7 +111,12 @@ func (s *Server) listCard(ctx context.Context, id string) (sharecard.Card, error
 	if !ok || from == nil || h.TooFew || h.N < reportcard.MinTokens || !c.List.HasRange {
 		return sharecard.Card{}, errNoCard
 	}
-	last := time.Now().UTC().AddDate(0, 0, -1)
+	// the last day with a day-later reading: the card's end, less a day
+	last := time.Now().UTC()
+	if to, ok := s.cardEnd(ctx); ok {
+		last = to
+	}
+	last = last.AddDate(0, 0, -1)
 	if last.Before(*from) {
 		last = *from
 	}
@@ -252,4 +257,14 @@ func (s *Server) sharePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	fmt.Fprintf(w, "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>%s</title>\n%s<meta http-equiv=\"refresh\" content=\"0; url=%s\"></head>\n<body><p><a href=\"%s\">%s</a></p></body></html>\n",
 		html.EscapeString(m.Title), m.Tags(), html.EscapeString(page), html.EscapeString(page), html.EscapeString(c.Headline))
+}
+
+// cardEnd is where the report card's range ends (its "to").
+func (s *Server) cardEnd(ctx context.Context) (time.Time, bool) {
+	out, _, _, err := s.reportCard(ctx)
+	if err != nil {
+		return time.Time{}, false
+	}
+	t, ok := out["to"].(time.Time)
+	return t, ok
 }

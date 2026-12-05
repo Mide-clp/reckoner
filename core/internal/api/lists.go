@@ -49,12 +49,17 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 	if listsCard.out != nil && time.Since(listsCard.at) < listsCardTTL {
 		return listsCard.out, listsCard.cmp, listsCard.from, nil
 	}
-	var from *time.Time
-	if err := s.DB.QueryRow(ctx, `select min(fetched_at) from list_snapshots`).Scan(&from); err != nil {
+	// the recorder's first and last reads: the card runs to the last one, so
+	// a replayed snapshot never claims days it did not see (live, it is now)
+	var from, last *time.Time
+	if err := s.DB.QueryRow(ctx, `select min(fetched_at), max(fetched_at) from list_snapshots`).Scan(&from, &last); err != nil {
 		return nil, nil, nil, err
 	}
 	cmps := map[string]reportcard.Comparison{}
 	now := time.Now().UTC()
+	if last != nil && last.Before(now) {
+		now = last.UTC().Add(time.Minute)
+	}
 	out := map[string]any{"from": nil, "to": now, "min_tokens": reportcard.MinTokens, "resamples": reportcard.Resamples,
 		"gone_rule": "pool money under $1,000, or 90% of its pool money lost since it first appeared, at any check within 24 hours",
 		"rows":      []any{}}
