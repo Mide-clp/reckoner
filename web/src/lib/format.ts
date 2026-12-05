@@ -78,6 +78,8 @@ export function time(s: string | null | undefined): string {
 export function period(from: string, to: string, long = false): string {
   const a = D(from), b = D(to);
   const m = long ? (i: number) => MONTHS[i] : mon;
+  // one day is named once: "4 December 2026", never "4 to 4 December 2026"
+  if (a.getTime() === b.getTime()) return `${a.getUTCDate()} ${m(a.getUTCMonth())} ${a.getUTCFullYear()}`;
   if (a.getUTCFullYear() !== b.getUTCFullYear()) return `${a.getUTCDate()} ${m(a.getUTCMonth())} ${a.getUTCFullYear()} to ${b.getUTCDate()} ${m(b.getUTCMonth())} ${b.getUTCFullYear()}`;
   if (a.getUTCMonth() !== b.getUTCMonth()) return `${a.getUTCDate()} ${m(a.getUTCMonth())} to ${b.getUTCDate()} ${m(b.getUTCMonth())} ${b.getUTCFullYear()}`;
   return `${a.getUTCDate()} to ${b.getUTCDate()} ${m(b.getUTCMonth())} ${b.getUTCFullYear()}`;

@@ -15,7 +15,7 @@ export const lists = {
   },
   /** "That is the average of 412 tokens that made the list from 4 to 13 December 2026. The true average is probably between 11% down and 3% down." */
   under: (k: number, period: string, lo: string, hi: string) =>
-    `That is the average of ${n(k)} tokens that made the list from ${period}. The true average is probably between ${lo} and ${hi}.`,
+    `That is the average of ${n(k)} tokens that made the list ${period.includes(' to ') ? 'from' : 'on'} ${period}. The true average is probably between ${lo} and ${hi}.`,
   record: (since: string) => `${APP} has saved these lists every 15 minutes since ${since}.`,
   proof: "Each day's lists are written to Solana that night, so nobody can change them later.",
   proofLink: "See yesterday's record",
@@ -24,7 +24,7 @@ export const lists = {
   /** "−7% (−11% to −3%)" */
   dayCell: (v: string, lo: string, hi: string) => `${v} (${lo} to ${hi})`,
   rows: { trending_pools: 'Trending on Solana', trending_search_pools: 'Most searched', search_trending: 'Trending on CoinGecko', gainers: 'Biggest gainers', losers: 'Biggest losers', new_pools: 'Newly launched', random: 'Random tokens, for comparison' },
-  tooFew: (k: number, need: number) => `Too few to say. Only ${n(k)} tokens so far, and ${APP} needs ${n(need)}.`,
+  tooFew: (k: number, need: number) => (k === 0 ? 'Too early to say. None of its tokens is a day old yet.' : `Too few to say. Only ${n(k)} tokens so far, and ${APP} needs ${n(need)}.`),
   help: {
     n: 'A token counts once per list per day, the first time it shows up.',
     change: 'The average price change from the moment a token first appeared on the list. Minus means buyers at that moment were losing.',
