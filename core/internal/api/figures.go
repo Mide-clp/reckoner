@@ -22,6 +22,8 @@ type cohortJSON struct {
 	N     int    `json:"n"`
 	// First: the day of the week's earliest launch, empty when none
 	First string `json:"first,omitempty"`
+	// FirstAt: the earliest launch's time, for when each age is first due
+	FirstAt *time.Time `json:"first_at,omitempty"`
 	// Partial: the week is still in progress
 	Partial bool `json:"partial"`
 }
@@ -30,6 +32,8 @@ func cohortOf(w publish.Week) cohortJSON {
 	c := cohortJSON{From: w.Key(), To: w.To.Format("2006-01-02"), Label: w.Label(), N: w.N, Partial: w.Partial}
 	if !w.First.IsZero() {
 		c.First = w.First.Format("2006-01-02")
+		f := w.First.UTC()
+		c.FirstAt = &f
 	}
 	return c
 }

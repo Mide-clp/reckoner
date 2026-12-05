@@ -2,7 +2,7 @@
 import type { Share } from './format';
 
 export type Age = { key: string; hours: number; label: string; has_figure: boolean };
-export type Week = { from: string; to: string; label: string; n: number; first?: string; partial?: boolean };
+export type Week = { from: string; to: string; label: string; n: number; first?: string; first_at?: string; partial?: boolean };
 export type Meta = {
   app: string; mode: 'replay' | 'live'; data_kind: string; recorded_on: string | null; strip: string;
   as_of: string; read_at: string; paused: boolean; paused_at: string | null;
@@ -64,7 +64,7 @@ export const edition = (id: string | number) => get<EditionDetail>(`/api/edition
 export type Pair = { week: LifeTables; prev: LifeTables | null; partial: boolean };
 export async function weekPair(): Promise<Pair> {
   let week = await lifeTables();
-  let partial = false;
+  let partial = !!week.cohort.partial;
   if (!week.cohort.n) {
     const p = week.weeks.filter((w) => w.partial && w.n > 0).at(-1);
     if (p) { week = await lifeTables(p.from); partial = true; }

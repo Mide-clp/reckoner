@@ -118,4 +118,9 @@ export const table = {
   keyRange: 'Pale band: where the true number probably is',
   keyWhat: (p: string) => `Tokens launched ${p}. Still trading means the pool holds $5,000 or more.`,
   pinnedHere: 'You are here',
+  /** One column per age (coordinator, 5 Dec): the ages already due with their count and range, the rest with their date. */
+  colAge: (age: string) => `After ${AGE_WORD[age]}`,
+  due: (when: string) => `Due ${when}`,
+  fewShort: (old: number) => `Too few to say (${n(old)} so far)`,
+  from: (k: number) => `from ${n(k)}`,
 };

@@ -186,9 +186,30 @@ func TableKey(pad, def, week string) string { return pad + "|" + def + "|" + wee
 var lineStyles = []string{"solid", "dashed", "dotted", "dashdot", "longdash"}
 
 // Compute publishes data as of its AsOf, with the last full week as the
-// cohort.
+// cohort. When no token launched in that week was checked (sampling began
+// again on 2 Dec 2026, with no earlier data), the cohort is the newest week
+// that has tokens, still in progress, so no page opens on an empty week.
+// Editions call ComputeFor with a full week and never take this path.
 func Compute(d *model.Data, kind string) *Result {
-	return ComputeFor(d, kind, Monday(d.AsOf).AddDate(0, 0, -7))
+	full := Monday(d.AsOf).AddDate(0, 0, -7)
+	var newest time.Time
+	has := false
+	for _, l := range d.Launches {
+		w := Monday(l.BornAt)
+		if w.Equal(full) {
+			has = true
+			break
+		}
+		if w.After(newest) && !w.After(Monday(d.AsOf)) {
+			newest = w
+		}
+	}
+	if !has && !newest.IsZero() {
+		r := ComputeFor(d, kind, newest)
+		r.Cohort.Partial = newest.After(full)
+		return r
+	}
+	return ComputeFor(d, kind, full)
 }
 
 // ComputeFor publishes with the cohort week starting at cohort (a Monday).
