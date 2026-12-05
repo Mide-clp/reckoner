@@ -200,7 +200,7 @@ func (r *Result) computeChecks() {
 				f := figures.FromShare(id, fmt.Sprintf("Still trading at 7 days when “%s” %s, %s", c.Label, map[string]string{"pass": "passed", "fail": "failed", "could_not_run": "could not run"}[o.id], r.PadName(s)), sh,
 					figures.Scope{Launchpad: s, Definition: "liquid_5k", From: from, To: r.AsOf, Age: "7d", Split: "check:" + c.ID + ":" + o.id}, r.AsOf)
 				f.Source = "birth_checks"
-				f.Definition = "Safety checks are read once, when a token is first followed (ten minutes to two hours after its birth, not at birth), on some of the tokens followed. A check with no reading is “could not run”, never a pass. Still trading means the pool held $5,000 or more at the 7-day check; tokens too young for it are left out. Holder figures from CoinGecko are in beta."
+				f.Definition = "Safety checks are read once, when a token is first checked (ten minutes to two hours after launch, not at launch), on some of the picked tokens. A check with no reading is “could not run”, never a pass. Still trading means the pool held $5,000 or more at the 7-day check; tokens too young for it are left out. Holder figures from CoinGecko are in beta."
 				f.Counts["checked"] = cnt[o.id].all
 				r.Figures[id] = f
 				ids = append(ids, id)

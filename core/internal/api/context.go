@@ -180,7 +180,7 @@ func (s *Server) pipeline(w http.ResponseWriter, r *http.Request) {
 		Note  string `json:"note,omitempty"`
 	}
 	mk := func(id, label string) *station { return &station{ID: id, Label: label, Spark: make([]int, 24)} }
-	sampled, r1, r24, r7 := mk("sampled", "Checked"), mk("read_1h", "Checked at 1 hour"), mk("read_24h", "Checked at 1 day"), mk("read_7d", "Checked at 7 days")
+	sampled, r1, r24, r7 := mk("sampled", "Picked to check"), mk("read_1h", "Checked at 1 hour"), mk("read_24h", "Checked at 1 day"), mk("read_7d", "Checked at 7 days")
 	for _, l := range res.Data.Launches {
 		if i := bin(l.BornAt); i >= 0 {
 			sampled.Count++
@@ -204,13 +204,13 @@ func (s *Server) pipeline(w http.ResponseWriter, r *http.Request) {
 			born.Spark[i] = int(float64(v) / *res.SampledShare)
 		}
 		born.Count = int(float64(sampled.Count) / *res.SampledShare)
-		born.Note = "estimated from the share followed; Half-Life does not see every birth"
+		born.Note = "estimated from the share of picked tokens; Half-Life does not see every launch"
 	} else {
-		born.Note = "not known: no share followed yet"
+		born.Note = "not known: no tokens picked yet"
 	}
 	// product review finding 2: name what it counts; it is the base of
 	// the week's tables, cohort.n on every other route
-	tables := mk("tables", "Tokens checked, launched "+res.Cohort.Label())
+	tables := mk("tables", "Picked tokens, launched "+res.Cohort.Label())
 	tables.Count = res.Cohort.N
 	tables.Note = "the tokens this week's tables are about"
 	s.writeJSON(w, 200, map[string]any{"as_of": res.AsOf, "stations": []*station{born, sampled, r1, r24, r7, tables}})

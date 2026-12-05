@@ -170,7 +170,7 @@ func weeklyNote(r *publish.Result, week, from time.Time) []string {
 	var lines []string
 	if from.After(week) {
 		// said first, so the six-sentence cap never drops it
-		lines = append(lines, fmt.Sprintf("Half-Life began checking on %s, so this edition covers tokens launched %s to %s only.",
+		lines = append(lines, fmt.Sprintf("Half-Life began to check on %s, so this edition covers tokens launched %s to %s only.",
 			note.DayMonth(from), note.DayMonth(from), note.DayMonth(week.AddDate(0, 0, 6))))
 	}
 	lines = append(lines, note.Sentences(s.Text)...)

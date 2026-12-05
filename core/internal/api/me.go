@@ -161,7 +161,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if out["buyer"] == nil {
-			out["buyer_note"] = "This wallet has fewer than " + strconv.Itoa(publish.BuyerMin) + " early buys among the tokens followed, or none."
+			out["buyer_note"] = "This wallet has fewer than " + strconv.Itoa(publish.BuyerMin) + " early buys among the picked tokens, or none."
 		}
 	}
 	var pub bool
