@@ -43,27 +43,7 @@ func main() {
 	case "memodrill":
 		err = runMemoDrill(ctx)
 	case "probe":
-		if len(args) > 0 && args[0] == "old" {
-			err = runProbeOld(ctx, cfg)
-		} else if len(args) > 0 && args[0] == "range" {
-			err = runProbeRange(ctx, cfg)
-		} else if len(args) > 0 && args[0] == "card" {
-			err = runProbeCard(ctx, cfg)
-		} else if len(args) > 0 && args[0] == "backfill" {
-			err = runProbeBackfill(ctx, cfg)
-		} else if len(args) > 0 && args[0] == "buyers" {
-			err = runProbeBuyers(ctx, cfg, "/tmp/buyers")
-		} else if len(args) > 0 && args[0] == "lists" {
-			err = runProbeLists(ctx, cfg)
-		} else if len(args) > 0 && args[0] == "map2" {
-			err = runProbeMap2(ctx, cfg)
-		} else if len(args) > 0 && args[0] == "map" {
-			err = runProbeMap(ctx, cfg)
-		} else if len(args) > 0 && args[0] == "wide" {
-			err = runProbeWide(ctx, cfg)
-		} else {
-			err = runProbe(ctx, cfg)
-		}
+		err = runProbes(ctx, cfg, args)
 	default:
 		log.Fatalf("unknown command %q", cmd)
 	}
