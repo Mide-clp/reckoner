@@ -310,3 +310,67 @@ func join(xs []string) string {
 	b.WriteByte('\n')
 	return b.String()
 }
+
+// Horizons a named narrative is judged at (A8), in days.
+var Horizons = []int{7, 30}
+
+// Outcomes works out each named narrative's result once its horizon has
+// passed and its end day's prices are in: its coins as frozen on the day it
+// was named, counted equally, against Bitcoin. Each is stored once.
+func Outcomes(ctx context.Context, db *pgxpool.Pool, now time.Time) (int, error) {
+	today := Day(now)
+	type due struct {
+		id    int64
+		day   time.Time
+		days  int
+		coins []string
+	}
+	var dues []*due
+	for _, h := range Horizons {
+		rows, err := db.Query(ctx, `select c.id, c.day, array_agg(m.coin_id order by m.rank) from narrative_calls c join narrative_call_members m on m.call_id = c.id
+			where c.day + $1::int <= $2::date and not exists (select 1 from narrative_outcomes o where o.call_id = c.id and o.days = $1)
+			group by c.id, c.day`, h, today)
+		if err != nil {
+			return 0, err
+		}
+		for rows.Next() {
+			x := &due{days: h}
+			if err := rows.Scan(&x.id, &x.day, &x.coins); err != nil {
+				rows.Close()
+				return 0, err
+			}
+			x.day = Day(x.day)
+			dues = append(dues, x)
+		}
+		rows.Close()
+	}
+	n := 0
+	for _, x := range dues {
+		ids := map[string]bool{bitcoin: true}
+		for _, c := range x.coins {
+			ids[c] = true
+		}
+		end := x.day.AddDate(0, 0, x.days)
+		series, err := loadSeries(ctx, db, ids, end)
+		if err != nil {
+			return n, err
+		}
+		if _, ok := series[bitcoin].At(end); !ok {
+			continue // the end day's prices are not in yet
+		}
+		o, ok := Record(x.coins, series, series[bitcoin], x.day, x.days)
+		if !ok {
+			continue
+		}
+		js, err := json.Marshal(o)
+		if err != nil {
+			return n, err
+		}
+		if _, err := db.Exec(ctx, `insert into narrative_outcomes (call_id, days, computed_at, outcome) values ($1, $2, $3, $4) on conflict do nothing`,
+			x.id, x.days, now, js); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
+}

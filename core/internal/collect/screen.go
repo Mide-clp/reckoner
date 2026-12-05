@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -447,4 +448,45 @@ func (d *Deps) saveHistory(ctx context.Context, id string, status int, points []
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// pricesLoop reads, once a UTC day, the price of every coin frozen in a
+// named narrative (A8), so its result can be worked out from its own coins
+// even when they leave the category's largest 25.
+const pricesLoop = "narratives.prices"
+
+// CallPrices reads today's price of every coin in a named narrative that
+// has none today, 250 a call.
+func (d *Deps) CallPrices(ctx context.Context) error {
+	day := d.now().Truncate(24 * time.Hour)
+	rows, err := d.DB.Query(ctx, `select distinct m.coin_id from narrative_call_members m
+		where not exists (select 1 from coin_days c where c.coin_id = m.coin_id and c.day = $1) order by 1`, day)
+	if err != nil {
+		return err
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	c := d.CG.For(pricesLoop)
+	for i := 0; i < len(ids); i += 250 {
+		batch := ids[i:min(i+250, len(ids))]
+		r, err := c.Raw(ctx, "/coins/markets", url.Values{"vs_currency": {"usd"}, "ids": {strings.Join(batch, ",")}, "per_page": {"250"}})
+		if err != nil {
+			return fmt.Errorf("prices of named narratives' coins: %w", err)
+		}
+		if _, err := d.saveMarkets(ctx, day, r.Body); err != nil {
+			return err
+		}
+	}
+	return nil
 }

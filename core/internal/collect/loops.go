@@ -33,6 +33,7 @@ var Loops = []Loop{
 	{"lists.coins", "Which coins are on Solana", "Daily, 00:03 UTC", 3, "A4: trending coins and top gainers and losers are counted for Solana ones only (1 call)"},
 	{"panel", "Every Solana pool with $25,000 or more", "Once a day from 00:45 UTC, read over a few runs every 30 minutes", 600, "Daily panel (about 405 pages)"},
 	{"followups", "What happened after a token was listed", "Every 5 minutes: 1, 6 and 24 hours after its first appearance that day", 400, "A2 Follow-up readings"},
+	{"narratives.prices", "Prices of named narratives' coins", "Daily, 00:35 UTC", 20, "A8: every coin frozen in a named narrative, 250 a call, so its result uses its own coins"},
 	{"narratives.detect", "Narrative detector", "Every 30 minutes until the day's run is done, once the day's members and histories are in (20:00 UTC at the latest)", 0, "A6 detector, A7 conditions: calls frozen with members and conditions; the day's record goes to Solana that night"},
 	{"controls", "Random tokens, for comparison", "Every 15 minutes: one similar pool from the daily panel for each pool listed in the last hour", 200, "A3 Comparison draws (pools/multi, 50 a call)"},
 	{"categories", "Categories and the whole market", "Daily, 00:10 UTC", 100, "Narratives inputs: category totals, /global, onchain categories and the Solana pools of the 50 busiest (about 55 calls)"},

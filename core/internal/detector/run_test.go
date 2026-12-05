@@ -116,3 +116,37 @@ func TestRunAndRecord(t *testing.T) {
 		t.Error("the record is not the same when made again")
 	}
 }
+
+// A narrative named on 5 Dec gets its 7-day result once 12 Dec's prices are
+// in, from its frozen coins, once: a 10 → 12 (+20%), b 10 → 8 (−20%), basket
+// 0%, Bitcoin 100 → 125 (+25%), against Bitcoin 1/1.25 − 1 = −20%.
+func TestOutcomes(t *testing.T) {
+	db := testdb.Open(t)
+	ctx := context.Background()
+	d0 := time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	exec(t, db, `insert into narrative_calls (id, category_id, name, day, made_at, stage, current, measures) values (1, 'ai', 'AI', $1, $2, 'building', 'building', '{}')`, d0, d0)
+	exec(t, db, `insert into narrative_call_members (call_id, rank, coin_id) values (1, 1, 'a'), (1, 2, 'b')`)
+	pt := func(id string, k int, p float64) {
+		exec(t, db, `insert into coin_days (coin_id, day, price_usd, source) values ($1, $2, $3, 'markets')`, id, d0.AddDate(0, 0, k), p)
+	}
+	pt("a", 0, 10)
+	pt("b", 0, 10)
+	pt("bitcoin", 0, 100)
+	now := d0.AddDate(0, 0, 7).Add(time.Hour)
+	if n, err := detector.Outcomes(ctx, db, now); err != nil || n != 0 {
+		t.Fatalf("before the end day's prices: %d %v", n, err)
+	}
+	pt("a", 7, 12)
+	pt("b", 7, 8)
+	pt("bitcoin", 7, 125)
+	if n, err := detector.Outcomes(ctx, db, now); err != nil || n != 1 {
+		t.Fatalf("outcomes %d %v", n, err)
+	}
+	var vs float64
+	if err := db.QueryRow(ctx, `select (outcome->>'vs_btc')::float8 from narrative_outcomes where call_id = 1 and days = 7`).Scan(&vs); err != nil || vs < -0.2000001 || vs > -0.1999999 {
+		t.Errorf("vs Bitcoin %v %v", vs, err)
+	}
+	if n, _ := detector.Outcomes(ctx, db, now.Add(time.Hour)); n != 0 {
+		t.Error("stored twice")
+	}
+}
