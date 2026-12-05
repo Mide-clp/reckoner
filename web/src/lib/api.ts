@@ -127,3 +127,16 @@ export async function listedBuys(w: string): Promise<ListedBuys> {
   if ((r.status === 400 || r.status === 409 || r.status === 429) && b?.error) throw new Refused(r.status, b.error);
   throw new Error(`listed-buys: ${r.status}`);
 }
+
+/** A10b: the named narratives a pasted wallet's coins are in; the page takes each one's numbers from named(). */
+export type WalletNarratives = {
+  tokens: number; coins: number; coins_in: number; coins_out: number; not_coins: number; read_at: string;
+  held: { call_id: number; worth_usd: number | null; coins: { coin: string; symbol: string; value_usd: number | null }[] }[];
+};
+export async function walletNarratives(w: string): Promise<WalletNarratives> {
+  const r = await fetch(`/api/wallet/${encodeURIComponent(w)}/narratives`, { headers: { accept: 'application/json' } });
+  if (r.ok) return r.json();
+  const b = await r.json().catch(() => null);
+  if ((r.status === 400 || r.status === 409 || r.status === 429) && b?.error) throw new Refused(r.status, b.error);
+  throw new Error(`wallet narratives: ${r.status}`);
+}

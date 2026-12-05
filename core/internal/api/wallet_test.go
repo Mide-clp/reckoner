@@ -45,16 +45,18 @@ func TestListedBuys(t *testing.T) {
 		{Got: "MA", Gave: cg.WrappedSOL, At: at("2026-12-06T09:30:00Z")},
 		{Got: cg.WrappedSOL, Gave: "MA", At: at("2026-12-05T14:00:00Z")},
 	}
-	s := &Server{DB: db, Hooks: Hooks{Trades: func(context.Context, string, string) ([]cg.WalletTrade, time.Time, error) { return trades, time.Now(), nil }}}
+	s := &Server{DB: db, Hooks: Hooks{Trades: func(context.Context, string, string) ([]cg.WalletTrade, time.Time, error) {
+		return trades, time.Now(), nil
+	}}}
 	req := httptest.NewRequest("GET", "/api/wallet/x/listed-buys", nil)
 	req.SetPathValue("w", "11111111111111111111111111111111")
 	rec := httptest.NewRecorder()
 	s.listedBuys(rec, req)
 	var out struct {
 		Trades, Buys, Tokens, OtherBuys, WithChange, Gone, GoneOf int
-		Mean                                                    float64 `json:"mean_24h"`
-		Listed                                                  []listedBuy
-		From                                                    string `json:"lists_from"`
+		Mean                                                      float64 `json:"mean_24h"`
+		Listed                                                    []listedBuy
+		From                                                      string `json:"lists_from"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatal(rec.Body.String())
@@ -80,5 +82,47 @@ func TestListedBuys(t *testing.T) {
 	s.listedBuys(rec, req)
 	if rec.Code != 400 {
 		t.Errorf("bad address: %d", rec.Code)
+	}
+}
+
+// Hand-worked: two narratives, X (coins a, b) and Y (coin b). The wallet
+// holds a ($10, by its own coin id), b ($5, through its Solana mint MB),
+// c (a coin in no narrative) and a token CoinGecko has no coin for.
+func TestWalletNarratives(t *testing.T) {
+	db := testdb.Open(t)
+	ctx := context.Background()
+	exec := func(q string, a ...any) {
+		t.Helper()
+		if _, err := db.Exec(ctx, q, a...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`insert into narrative_calls (id, category_id, name, day, made_at, stage, current, measures) values
+		(1, 'x', 'X', '2026-12-05', now(), 'emerging', 'emerging', '{}'), (2, 'y', 'Y', '2026-12-04', now(), 'emerging', 'emerging', '{}')`)
+	exec(`insert into narrative_call_members (call_id, rank, coin_id) values (1, 1, 'a'), (1, 2, 'b'), (2, 1, 'b')`)
+	exec(`insert into coin_platforms (day, coin_id, solana_mint) values ('2026-12-05', 'b', 'MB')`)
+	v := func(x float64) *float64 { return &x }
+	hs := []cg.Holding{{Mint: "MA", Symbol: "A", ValueUSD: v(10), CoinID: "a"}, {Mint: "MB", Symbol: "B", ValueUSD: v(5)}, {Mint: "MC", CoinID: "c"}, {Mint: "MZ"}}
+	s := &Server{DB: db, Hooks: Hooks{Holdings: func(context.Context, string, string) ([]cg.Holding, time.Time, error) { return hs, time.Now(), nil }}}
+	req := httptest.NewRequest("GET", "/api/wallet/x/narratives", nil)
+	req.SetPathValue("w", "11111111111111111111111111111111")
+	rec := httptest.NewRecorder()
+	s.walletNarratives(rec, req)
+	var out struct {
+		Tokens, Coins int
+		In            int `json:"coins_in"`
+		Out           int `json:"coins_out"`
+		Not           int `json:"not_coins"`
+		Held          []heldNarrative
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(rec.Body.String())
+	}
+	if out.Tokens != 4 || out.Coins != 3 || out.In != 2 || out.Out != 1 || out.Not != 1 || len(out.Held) != 2 {
+		t.Fatalf("%s", rec.Body.String())
+	}
+	x, y := out.Held[0], out.Held[1] // newest named first
+	if x.CallID != 1 || len(x.Coins) != 2 || x.Worth == nil || *x.Worth != 15 || y.CallID != 2 || len(y.Coins) != 1 || y.Coins[0].Coin != "b" || *y.Worth != 5 {
+		t.Errorf("%s", rec.Body.String())
 	}
 }

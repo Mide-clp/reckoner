@@ -59,6 +59,8 @@ type Hooks struct {
 	Bags func(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error)
 	// Trades reads a pasted wallet's latest trades (A10a); nil in replay mode.
 	Trades func(ctx context.Context, wallet, visitor string) ([]cg.WalletTrade, time.Time, error)
+	// Holdings reads a pasted wallet's balances (A10b); nil in replay mode.
+	Holdings func(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error)
 }
 
 // Server is the HTTP side of the core.
@@ -121,6 +123,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/narratives/named", s.calls)
 	m.HandleFunc("GET /api/narratives/solana", s.solanaView)
 	m.HandleFunc("GET /api/wallet/{w}/listed-buys", s.listedBuys)
+	m.HandleFunc("GET /api/wallet/{w}/narratives", s.walletNarratives)
 	m.HandleFunc("GET /api/cards/{kind}/{id}", s.cardPNG)
 	m.HandleFunc("GET /s/{kind}/{id}", s.sharePage)
 	m.HandleFunc("GET /api/mood", s.ready(s.mood))

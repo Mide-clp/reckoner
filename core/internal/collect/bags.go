@@ -37,6 +37,7 @@ type Bags struct {
 	mu     sync.Mutex
 	cache  map[string]bagsEntry
 	trades map[string]tradesEntry
+	held   map[string]bagsEntry
 }
 
 type bagsEntry struct {
@@ -147,4 +148,50 @@ func (b *Bags) Trades(ctx context.Context, wallet, visitor string) ([]cg.WalletT
 	b.trades[wallet] = tradesEntry{at: now, t: t}
 	b.mu.Unlock()
 	return t, now, nil
+}
+
+// A10b: a pasted wallet's balances, for the narratives its coins are in.
+// Counted apart from My bags and from trade look-ups; kept in memory only.
+var ErrHoldingsAllowance = errors.New("this wallet has been looked up 10 times today; try again after 00:00 UTC")
+
+// Holdings answers a pasted wallet's balances for a reader at address visitor.
+func (b *Bags) Holdings(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error) {
+	now := b.D.now()
+	b.mu.Lock()
+	if b.held == nil {
+		b.held = map[string]bagsEntry{}
+	}
+	for k, e := range b.held {
+		if now.Sub(e.at) > BagsCache {
+			delete(b.held, k)
+		}
+	}
+	if e, ok := b.held[wallet]; ok {
+		b.mu.Unlock()
+		return e.h, e.at, nil
+	}
+	b.mu.Unlock()
+	wh, vh := b.allowanceHost("hw", wallet), b.allowanceHost("hv", visitor)
+	if quota.Used(ctx, b.D.DB, wh) >= BagsPerWallet {
+		return nil, now, ErrHoldingsAllowance
+	}
+	if quota.Used(ctx, b.D.DB, vh) >= BagsPerVisitor {
+		return nil, now, ErrTradesVisitor
+	}
+	h, _, err := b.D.CG.For("wallet").Balances(ctx, wallet)
+	if err != nil {
+		return nil, now, err
+	}
+	for _, x := range []struct {
+		host string
+		max  int
+	}{{wh, BagsPerWallet}, {vh, BagsPerVisitor}} {
+		if _, _, err := quota.Take(ctx, b.D.DB, x.host, x.max); err != nil {
+			return nil, now, err
+		}
+	}
+	b.mu.Lock()
+	b.held[wallet] = bagsEntry{at: now, h: h}
+	b.mu.Unlock()
+	return h, now, nil
 }

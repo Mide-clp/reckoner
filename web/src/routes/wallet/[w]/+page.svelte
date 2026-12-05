@@ -1,26 +1,39 @@
 <!-- The wallet result (A10a; HANDOFF redraw 9, 5 Dec 00:19): a pasted wallet's last 100 trades, each buy matched to a
      token that was on one of the recorded lists that UTC day. Reads GET /api/wallet/{w}/listed-buys. The address is
-     not stored. The Narratives held tab (A10b) shows once it is built. -->
+     not stored. ?view=narratives is the Narratives held tab (A10b): GET /api/wallet/{w}/narratives joined with
+     /api/narratives/named for each narrative's stage and numbers. -->
 <script lang="ts">
   import { page } from '$app/state';
-  import { listedBuys, Refused, type ListedBuys } from '#lib/api';
-  import { chg, said, date, longDate, time } from '#lib/format';
+  import { listedBuys, walletNarratives, named, Refused, type ListedBuys, type WalletNarratives, type Named } from '#lib/api';
+  import { chg, said, date, longDate, time, usd as money } from '#lib/format';
   import { lists as L } from '#lib/copy/lists';
   import Help from '#lib/components/Help.svelte';
+  import Stage from '#lib/components/Stage.svelte';
 
   const T = L.w;
   const NAME: Record<string, string> = L.rows;
   const addr = $derived(page.params.w ?? '');
   const short = $derived(addr.length > 10 ? `${addr.slice(0, 4)}…${addr.slice(-4)}` : addr);
 
+  const view = $derived(page.url.searchParams.get('view') === 'narratives' ? 'narratives' : 'lists');
+  const N = T.narr;
+
   let data = $state<ListedBuys | null>(null);
+  let nd = $state<{ w: WalletNarratives; all: Named[] } | null>(null);
   let refused = $state('');
   let failed = $state(false);
-  function load(w: string) {
-    data = null; refused = ''; failed = false;
-    listedBuys(w).then((d) => (data = d)).catch((e) => (e instanceof Refused ? (refused = e.message) : (failed = true)));
+  function load(w: string, v: string) {
+    data = null; nd = null; refused = ''; failed = false;
+    const no = (e: unknown) => (e instanceof Refused ? (refused = e.message) : (failed = true));
+    if (v === 'narratives') Promise.all([walletNarratives(w), named()]).then(([x, a]) => (nd = { w: x, all: a.named })).catch(no);
+    else listedBuys(w).then((d) => (data = d)).catch(no);
   }
-  $effect(() => load(addr));
+  $effect(() => load(addr, view));
+  const ready = $derived(view === 'narratives' ? !!nd : !!data);
+  const readAt = $derived(view === 'narratives' ? nd?.w.read_at : data?.read_at);
+  // each held narrative with its numbers; fading and ended named in the headline
+  const held = $derived(nd ? nd.w.held.map((h) => ({ h, x: nd!.all.find((x) => x.id === h.call_id) })).filter((r) => r.x) as { h: WalletNarratives['held'][number]; x: Named }[] : []);
+  const fading = $derived(held.filter((r) => r.x.stage_now === 'fading' || r.x.stage_now === 'ended').map((r) => r.x.name));
 
   const hm = (s: string) => new Date(s).toISOString().slice(11, 16);
   const day = (s: string) => date(new Date(s).toISOString().slice(0, 10));
@@ -33,17 +46,71 @@
   };
 </script>
 
-<svelte:head><title>{T.title}</title></svelte:head>
+<svelte:head><title>{view === 'narratives' ? T.titleNarr : T.title}</title></svelte:head>
 
-<p class="crumbs"><a href="/">{T.crumbHome}</a> › {T.crumb} {short}</p>
+{#snippet addrLine()}
+  <p class="addr"><span>{T.crumb} <code>{short}</code></span><span>{T.checked(time(readAt))}</span><span>{T.source}</span></p>
+{/snippet}
+{#snippet tabs()}
+  <nav class="tabs2" aria-label={T.tabs.aria}>
+    <a href={`/wallet/${addr}`} aria-current={view === 'lists' ? 'page' : undefined}>{T.tabs.lists}</a>
+    <a href={`/wallet/${addr}?view=narratives`} aria-current={view === 'narratives' ? 'page' : undefined}>{T.tabs.narratives}</a>
+  </nav>
+{/snippet}
+
+<p class="crumbs"><a href={view === 'narratives' ? '/narratives' : '/'}>{view === 'narratives' ? T.crumbNarr : T.crumbHome}</a> › {T.crumb} {short}</p>
 
 {#if failed}
-  <section class="err"><h1>{L.wallet.failed}</h1><p><button class="btn accent" onclick={() => load(addr)}>{T.tryAgain}</button></p></section>
+  <section class="err"><h1>{L.wallet.failed}</h1><p><button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button></p></section>
 {:else if refused}
   <section class="err"><h1>{refused}</h1><p><a href="/">{T.linkLists}</a></p></section>
-{:else if !data}
-  <section class="hb solo" aria-busy="true"><p role="status" class="note2">{L.wallet.loading}</p><div class="sk sk-h"></div><div class="sk sk-t"></div></section>
-{:else}
+{:else if !ready}
+  <section class="hb solo" aria-busy="true"><p role="status" class="note2">{view === 'narratives' ? N.loading : L.wallet.loading}</p><div class="sk sk-h"></div><div class="sk sk-t"></div></section>
+{:else if view === 'narratives' && nd}
+  <section class="hb solo lh" aria-labelledby="verdict">
+    {#if held.length}
+      <h1 id="verdict">{N.head(held.length)} <span>{N.fading(fading)}</span></h1>
+    {:else}
+      <h1 id="verdict">{N.none}</h1>
+    {/if}
+    {@render addrLine()}
+  </section>
+  {@render tabs()}
+  {#if !held.length}
+    <div class="empty1"><b>{N.noneH}</b><p>{N.follows(nd.all.length)} <a href="/narratives">{N.noneLink}</a>.</p></div>
+  {:else}
+    <section class="blk" aria-labelledby="nh-h">
+      <div class="bh"><h2 id="nh-h">{N.tableH}</h2><span class="meta">{N.meta(date(nd.w.read_at.slice(0, 10)), nd.w.coins_out)}</span></div>
+      <div class="scrollx">
+        <table class="t">
+          <thead><tr>
+            <th scope="col">{N.cols.name}</th>
+            <th scope="col">{N.cols.stage}<Help key="narr-stage" label={N.cols.stage} tabbable={false} /></th>
+            <th scope="col">{N.cols.coins}</th>
+            <th scope="col" class="r">{N.cols.worth}</th>
+            <th scope="col" class="r">{N.cols.since}<Help key="narr-since" label={N.cols.since} tabbable={false} /></th>
+            <th scope="col">{N.cols.signs}<Help key="narr-signs" label={N.cols.signs} tabbable={false} /></th>
+          </tr></thead>
+          <tbody>
+            {#each held as r (r.h.call_id)}
+              {@const hit = r.x.warning_signs.filter((s) => s.hit).length}
+              <tr>
+                <td><a class="nm" href={`/narratives/${r.x.id}`}>{r.x.name}</a></td>
+                <td data-label={N.cols.stage}><Stage stage={r.x.stage_now} /></td>
+                <td data-label={N.cols.coins}>{r.h.coins.map((c) => c.symbol || c.coin).join(', ')}</td>
+                <td class="r" data-label={N.cols.worth}>{r.h.worth_usd != null ? money(r.h.worth_usd) : ''}</td>
+                <td class="r" data-label={N.cols.since}>{r.x.since_series.length > 1 && r.x.since != null ? chg(r.x.since) : T.notYet}</td>
+                <td data-label={N.cols.signs}><span class="pips" aria-hidden="true">{#each r.x.warning_signs as s (s.key)}<i class={s.hit ? 'broken' : 'holding'}></i>{/each}</span>{N.of(hit, r.x.warning_signs.length)}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <p class="note2">{N.note}</p>
+    </section>
+  {/if}
+  <p class="links"><a href={`/wallet/${addr}`}>{N.linkLists}</a><a href="/narratives">{N.linkAll}</a></p>
+{:else if data}
   {@const d = data}
   <section class="hb solo lh" aria-labelledby="verdict">
     {#if d.listed.length}
@@ -51,10 +118,9 @@
     {:else}
       <h1 id="verdict">{L.wallet.none(d.lists_from ? longDate(d.lists_from) : '')}</h1>
     {/if}
-    <p class="addr"><span>{T.crumb} <code>{short}</code></span><span>{T.checked(time(d.read_at))}</span><span>{T.source}</span></p>
+    {@render addrLine()}
   </section>
-
-  <nav class="tabs2" aria-label={T.tabs.aria}><a href={`/wallet/${addr}`} aria-current="page">{T.tabs.lists}</a></nav>
+  {@render tabs()}
 
   {#if !d.listed.length}
     <div class="empty1"><b>{T.noneH}</b><p>{T.none(d.lists_from ? longDate(d.lists_from) : '')} <a href="/">{T.noneLink}</a>.</p></div>
@@ -101,7 +167,7 @@
       {#if d.other_buys}<p class="note2">{T.others(d.other_buys)}</p>{/if}
     </section>
   {/if}
-  <p class="links"><a href="/">{T.linkLists}</a></p>
+  <p class="links"><a href={`/wallet/${addr}?view=narratives`}>{T.linkNarr}</a><a href="/">{T.linkLists}</a></p>
 {/if}
 
 <style>
@@ -122,6 +188,7 @@
   .og svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
   .og.gone { color: var(--accent-ink); font-weight: 500; }
   .og.kept, .soft { color: var(--soft); }
+  .nm { font-weight: 600; }
   .empty1 { padding: 22px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); margin: 0 0 28px; max-width: 46em; }
   .empty1 b { display: block; font: 600 16px/22px var(--sans); margin-bottom: 4px; }
   .empty1 p { margin: 0; color: var(--soft); }

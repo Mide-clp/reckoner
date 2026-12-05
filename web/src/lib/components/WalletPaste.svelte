@@ -3,7 +3,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { lists as W } from '#lib/copy/lists';
-  let { h, lead }: { h: string; lead: string } = $props();
+  let { h, lead, view = '', note = W.wallet.note }: { h: string; lead: string; view?: string; note?: string } = $props();
   const OK = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   let v = $state('');
   let err = $state('');
@@ -12,7 +12,7 @@
     e.preventDefault();
     const a = v.trim();
     if (!OK.test(a)) { err = a ? W.wallet.bad : W.wallet.empty; input.focus(); return; }
-    goto(`/wallet/${a}`);
+    goto(`/wallet/${a}${view ? `?view=${view}` : ''}`);
   }
 </script>
 
@@ -24,7 +24,7 @@
     <input id="addr" bind:this={input} bind:value={v} oninput={() => (err = '')} autocomplete="off" spellcheck="false" placeholder={W.wallet.placeholder} aria-describedby="addr-err" aria-invalid={err ? 'true' : undefined} />
     <button class="btn accent" type="submit">{W.wallet.button}</button>
     <p class="err" id="addr-err" role="alert">{err}</p>
-    <p class="pnote">{W.wallet.note}</p>
+    <p class="pnote">{note}</p>
   </form>
 </section>
 

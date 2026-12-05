@@ -223,3 +223,148 @@ func (s *Server) matchBuys(r *http.Request, ts []cg.WalletTrade) (map[string]any
 	}
 	return out, nil
 }
+
+// walletNarratives is A10b: which named narratives a pasted wallet's coins
+// are in. One balances call (never recorded, kept 10 minutes in memory).
+// A coin is in a narrative when it is among the coins frozen on the day the
+// narrative was named; CoinGecko's coin id comes with the balance, or from
+// the coin's Solana mint. The page takes each narrative's stage and numbers
+// from /api/narratives/named.
+func (s *Server) walletNarratives(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	addr := r.PathValue("w")
+	if !validWallet(addr) {
+		writeErr(w, http.StatusBadRequest, "That is not a Solana wallet address. Paste the address, not a name or a transaction.")
+		return
+	}
+	if s.Hooks.Holdings == nil {
+		writeErr(w, http.StatusConflict, "This copy shows sample data, so it cannot read a wallet.")
+		return
+	}
+	visitor := r.RemoteAddr
+	if s.lim != nil {
+		visitor = s.lim.Client(r)
+	}
+	hs, at, err := s.Hooks.Holdings(r.Context(), addr, visitor)
+	switch {
+	case errors.Is(err, collect.ErrHoldingsAllowance), errors.Is(err, collect.ErrTradesVisitor):
+		writeErr(w, http.StatusTooManyRequests, err.Error())
+		return
+	case err != nil:
+		writeErr(w, http.StatusBadGateway, "This wallet's coins could not be read just now. Try again in a few minutes.")
+		return
+	}
+	out, err := s.matchHoldings(r, hs)
+	if err != nil {
+		writeErr(w, 500, "The narratives could not be read.")
+		return
+	}
+	out["read_at"] = at
+	s.writeJSON(w, 200, out)
+}
+
+type heldCoin struct {
+	Coin     string   `json:"coin"`
+	Symbol   string   `json:"symbol"`
+	ValueUSD *float64 `json:"value_usd"`
+}
+
+type heldNarrative struct {
+	CallID int64      `json:"call_id"`
+	Coins  []heldCoin `json:"coins"`
+	Worth  *float64   `json:"worth_usd"`
+}
+
+func (s *Server) matchHoldings(r *http.Request, hs []cg.Holding) (map[string]any, error) {
+	ctx := r.Context()
+	// a coin id for each holding: its own, else its Solana mint's
+	var mints []string
+	for _, h := range hs {
+		if h.CoinID == "" {
+			mints = append(mints, h.Mint)
+		}
+	}
+	byMint := map[string]string{}
+	if len(mints) > 0 {
+		rows, err := s.DB.Query(ctx, `select distinct on (solana_mint) solana_mint, coin_id from coin_platforms where solana_mint = any($1) order by solana_mint, day desc`, mints)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var m, c string
+			if rows.Scan(&m, &c) == nil {
+				byMint[m] = c
+			}
+		}
+		rows.Close()
+	}
+	type coin struct {
+		h  cg.Holding
+		id string
+	}
+	var coins []coin
+	var ids []string
+	for _, h := range hs {
+		id := h.CoinID
+		if id == "" {
+			id = byMint[h.Mint]
+		}
+		if id != "" {
+			coins = append(coins, coin{h, id})
+			ids = append(ids, id)
+		}
+	}
+	rows, err := s.DB.Query(ctx, `select m.call_id, m.coin_id from narrative_call_members m join narrative_calls c on c.id = m.call_id
+		where m.coin_id = any($1) order by c.day desc, c.category_id, m.rank`, ids)
+	if err != nil {
+		return nil, err
+	}
+	in := map[string][]int64{}
+	var order []int64
+	seen := map[int64]bool{}
+	for rows.Next() {
+		var id int64
+		var c string
+		if err := rows.Scan(&id, &c); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		in[c] = append(in[c], id)
+		if !seen[id] {
+			seen[id] = true
+			order = append(order, id)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	by := map[int64]*heldNarrative{}
+	inAny := 0
+	for _, c := range coins {
+		calls := in[c.id]
+		if len(calls) > 0 {
+			inAny++
+		}
+		for _, id := range calls {
+			n := by[id]
+			if n == nil {
+				n = &heldNarrative{CallID: id, Coins: []heldCoin{}}
+				by[id] = n
+			}
+			n.Coins = append(n.Coins, heldCoin{Coin: c.id, Symbol: c.h.Symbol, ValueUSD: c.h.ValueUSD})
+			if c.h.ValueUSD != nil {
+				v := *c.h.ValueUSD
+				if n.Worth != nil {
+					v += *n.Worth
+				}
+				n.Worth = &v
+			}
+		}
+	}
+	held := make([]heldNarrative, 0, len(order))
+	for _, id := range order {
+		held = append(held, *by[id])
+	}
+	return map[string]any{"tokens": len(hs), "coins": len(coins), "coins_in": inAny, "coins_out": len(coins) - inAny, "not_coins": len(hs) - len(coins), "held": held}, nil
+}

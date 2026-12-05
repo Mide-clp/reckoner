@@ -282,6 +282,7 @@ type Holding struct {
 	Symbol   string   `json:"symbol"`
 	Name     string   `json:"name"`
 	ValueUSD *float64 `json:"value_usd"`
+	CoinID   string   `json:"-"` // CoinGecko's coin id, when it has one
 }
 
 // Balances reads a wallet's Solana token balances (Analyst plan). They are
@@ -302,7 +303,11 @@ func (k *Caller) Balances(ctx context.Context, wallet string) ([]Holding, *clien
 		if x.TokenType == "native" || x.Address == "" {
 			continue
 		}
-		out = append(out, Holding{Mint: x.Address, Symbol: x.Symbol, Name: x.Name, ValueUSD: num(x.ValueUSD)})
+		h := Holding{Mint: x.Address, Symbol: x.Symbol, Name: x.Name, ValueUSD: num(x.ValueUSD)}
+		if x.CoinGeckoCoinID != nil {
+			h.CoinID = *x.CoinGeckoCoinID
+		}
+		out = append(out, h)
 	}
 	return out, r, nil
 }

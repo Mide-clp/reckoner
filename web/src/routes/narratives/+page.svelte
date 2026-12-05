@@ -1,6 +1,6 @@
 <!-- Narratives (PLAN-v3.1 Tue 8, HANDOFF redraw 6 and the 01:34 "nothing named yet" state). Five-second test: what it is
      for (the promise), what it says now (how many beat Bitcoin, which are fading), what to do (open one). Reads
-     GET /api/narratives/named. Not drawn yet: the Solana view (Wed 9, first to drop) and the wallet box (Thu 10). -->
+     GET /api/narratives/named. Not drawn yet: nothing; the wallet box shows once a narrative is named. -->
 <script lang="ts">
   import { named, type NamedList, type Named } from '#lib/api';
   import { chg, date, longDate, n } from '#lib/format';
@@ -11,6 +11,8 @@
   import Stage from '#lib/components/Stage.svelte';
   import NarrViews from '#lib/components/NarrViews.svelte';
   import SolanaView from '#lib/components/SolanaView.svelte';
+  import WalletPaste from '#lib/components/WalletPaste.svelte';
+  import { lists as LW } from '#lib/copy/lists';
   import { page } from '$app/state';
 
   const solana = $derived(page.url.searchParams.get('view') === 'solana');
@@ -142,6 +144,8 @@
       {#if showRuns}{@render runsTable()}{:else}<p><button class="btn quiet" onclick={() => (showRuns = true)}>{T.showRuns(data.runs.length)}</button></p>{/if}
     {/if}
   </section>
+  <!-- the wallet box shows once a narrative has been named -->
+  {#if data.named.length > 0}<WalletPaste h={LW.wallet.narrH} lead={LW.wallet.narrLead} view="narratives" note={LW.wallet.narrNote} />{/if}
 {/if}
 
 <style>
