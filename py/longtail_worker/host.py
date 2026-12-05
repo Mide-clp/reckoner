@@ -98,8 +98,8 @@ class Host:
     def need(self, field: str) -> Any:
         v = getattr(self, field)
         if v is None:
-            raise MissingDependency(f"harness_platform: the {self.name} passed no {field}; give it in its Host "
-                                    f"(harness_platform.host.install, or host= on the call)")
+            raise MissingDependency(f"longtail_worker: the {self.name} passed no {field}; give it in its Host "
+                                    f"(longtail_worker.host.install, or host= on the call)")
         return v
 
     def replace(self, **given: Any) -> "Host":
@@ -107,7 +107,7 @@ class Host:
 
 
 _DEFAULT: Host | None = None
-_CURRENT: contextvars.ContextVar[Host | None] = contextvars.ContextVar("harness_platform_host", default=None)
+_CURRENT: contextvars.ContextVar[Host | None] = contextvars.ContextVar("longtail_worker_host", default=None)
 
 
 def install(h: Host | None) -> Host | None:
@@ -125,8 +125,8 @@ def current() -> Host:
     """The host of this call: the one `using` set, else the installed one."""
     h = _CURRENT.get() or _DEFAULT
     if h is None:
-        raise MissingDependency("harness_platform: no Host; the app installs one at start "
-                                "(harness_platform.host.install) or passes host= on the call")
+        raise MissingDependency("longtail_worker: no Host; the app installs one at start "
+                                "(longtail_worker.host.install) or passes host= on the call")
     return h
 
 
