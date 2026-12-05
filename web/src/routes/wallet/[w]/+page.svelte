@@ -9,6 +9,7 @@
   import { lists as L } from '#lib/copy/lists';
   import Help from '#lib/components/Help.svelte';
   import Stage from '#lib/components/Stage.svelte';
+  import MyWallet from '#lib/components/MyWallet.svelte';
 
   const T = L.w;
   const NAME: Record<string, string> = L.rows;
@@ -168,6 +169,8 @@
   {/if}
   <p class="links"><a href={`/wallet/${addr}?view=narratives`}>{T.linkNarr}</a><a href="/">{T.linkLists}</a></p>
 {/if}
+<MyWallet wallet={addr} />
+
 
 <style>
   .lh { padding-bottom: 22px; }

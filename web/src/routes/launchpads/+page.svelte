@@ -3,7 +3,8 @@
      Then Pick a launchpad: the launchpad table. Prototype launchpads.html and front.js; STAGES 1. -->
 <script lang="ts">
   import { meta as readMeta, weekPair, type Meta, type Pair } from '#lib/api';
-  import { joined, longDate, oneIn, pct, period, base } from '#lib/format';
+  import { joined, longDate, oneIn, pct, period, base, time } from '#lib/format';
+  const clock = (at: string) => new Date(at).toISOString().slice(11, 16);
   import { APP } from '#lib/copy/app';
   import { front, goneWithinHour, promise, verdict } from '#lib/copy/front';
   import { shell } from '#lib/copy/shell';
@@ -68,11 +69,19 @@
         <HeroChart rows={v.all.rows} ages={v.ages} name="new Solana" half={v.all.half_life} />
         <p class="hc-foot" title={joined(v.big.share, v.big.age, v.big.weighted)}>{front.foot(base(v.big.share, v.big.age, v.big.weighted))}<Help key="cohort" label="launched" side="bottom" /></p>
       </figure>
+    {:else if v.m.first_figure?.['1h']}
+      <figure class="hero-card">
+        <figcaption><span class="hc-big">{clock(v.m.first_figure['1h'])}</span><span class="hc-what">{front.firstCard(longDate(v.m.first_figure['1h']))}</span></figcaption>
+      </figure>
     {/if}
   </section>
 
   <section class="pick" id="pick" aria-labelledby="pick-h">
     <div class="pick-head"><h2 id="pick-h">{front.pickH}<Help key="pick" label={front.pickH} /></h2><p>{front.pickLine}</p></div>
-    <LaunchpadTable week={v.w} prev={v.p.prev} label={v.label} age={v.p.partial && v.big ? v.big.age : '7d'} />
+    {#if v.big}
+      <LaunchpadTable week={v.w} prev={v.p.prev} label={v.label} age={v.p.partial ? v.big.age : '7d'} />
+    {:else}
+      <p class="def">{front.noTable(v.m.first_figure?.['1h'] ? time(v.m.first_figure['1h']) : '')}</p>
+    {/if}
   </section>
 {/if}

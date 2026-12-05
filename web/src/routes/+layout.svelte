@@ -10,6 +10,7 @@
   import { meta as readMeta, type Meta } from '#lib/api';
   import { longDate, date, time } from '#lib/format';
   import Help from '#lib/components/Help.svelte';
+  import SignIn from '#lib/components/SignIn.svelte';
 
   let { children } = $props();
   let meta = $state<Meta | null>(null);
@@ -71,6 +72,7 @@
     {#if badge}
       <span class="state" class:live={badge.key === 'live'}><i></i><Help key={badge.key} label={badge.word}>{badge.word}</Help></span>
     {/if}
+    <SignIn />
     <div class="theme">
       <button type="button" data-t="night" aria-label={shell.dark} onclick={() => setTheme('night')}>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3 5.5 5.5 0 1 0 13 9.5z" /></svg>
