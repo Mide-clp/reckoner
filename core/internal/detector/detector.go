@@ -382,6 +382,8 @@ func Value(key string, m Measures) (float64, bool) {
 
 func floorTo(x, step float64) float64 { return math.Floor(x/step) * step }
 
+func ceilTo(x, step float64) float64 { return math.Ceil(x/step) * step }
+
 // Conditions are a call's conditions, set by rule from the numbers at the
 // call. Emerging and building hold while: breadth stays at half its value
 // at the call or more (at least 10%, rounded down to 5); the median
@@ -392,6 +394,10 @@ func floorTo(x, step float64) float64 { return math.Floor(x/step) * step }
 // Fading holds while: the basket is no more than 10% ahead of Bitcoin over
 // 7 days, breadth stays at 50% or under, and the median member's volume
 // stays at 1.5 times its month's or under.
+// A fixed threshold the call's own reading is already past is moved just
+// beyond it (volume to four fifths of the reading, rounded down to 0.1;
+// the basket and the leader's fall 10 points further, from the reading
+// rounded to 5), so every condition holds on the day it is written.
 func Conditions(stage string, m Measures) []Condition {
 	var out []Condition
 	add := func(key, op string, th float64) {
@@ -399,17 +405,29 @@ func Conditions(stage string, m Measures) []Condition {
 			out = append(out, Condition{Key: key, Op: op, Threshold: th, AtCall: v})
 		}
 	}
+	// A fixed threshold the call's own reading is already past would be
+	// broken on the day of the call, so it is moved just beyond that reading:
+	// a condition always holds when it is written.
+	// fix: the fixed threshold, or, when the reading is already past it, the
+	// moved one
+	fix := func(key, op string, fixed, moved float64) {
+		if x, ok := Value(key, m); ok && !(Condition{Op: op, Threshold: fixed}).Holds(x) {
+			fixed = moved
+		}
+		add(key, op, fixed)
+	}
+	v := func(key string) float64 { x, _ := Value(key, m); return x }
 	switch stage {
 	case Emerging, Building:
 		add(KeyBreadth, ">=", math.Max(10, floorTo(m.BreadthShare/2, 5)))
-		add(KeyVolume, ">=", 1.0)
-		add(KeyBasket7, ">=", -10)
-		add(KeyFall, "<=", 30)
+		fix(KeyVolume, ">=", 1.0, math.Floor(v(KeyVolume)*0.8*10)/10)
+		fix(KeyBasket7, ">=", -10, floorTo(v(KeyBasket7), 5)-10)
+		fix(KeyFall, "<=", 30, ceilTo(v(KeyFall), 5)+10)
 		add(KeyShare, ">=", m.Share*0.8)
 	case Fading:
-		add(KeyBasket7, "<=", 10)
-		add(KeyBreadth, "<=", 50)
-		add(KeyVolume, "<=", 1.5)
+		fix(KeyBasket7, "<=", 10, ceilTo(v(KeyBasket7), 5)+10)
+		fix(KeyBreadth, "<=", 50, ceilTo(v(KeyBreadth), 5)+10)
+		fix(KeyVolume, "<=", 1.5, math.Ceil(v(KeyVolume)*1.25*10)/10)
 	}
 	return out
 }

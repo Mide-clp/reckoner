@@ -184,3 +184,19 @@ func TestNextAndUnread(t *testing.T) {
 		t.Error("holds at the threshold")
 	}
 }
+
+// A fixed threshold already broken at the call moves just beyond the
+// reading; one that holds stays as it is.
+func TestConditionsHoldAtCall(t *testing.T) {
+	m := Measures{BreadthShare: 60, Breadth30: 10, MedianVolRat: 0.92, HasVolRat: true, Basket7: -3, Has7: true, LeaderFall: 36, HasLeader: true, Share: 0.1, HasShare: true}
+	got := map[string]float64{}
+	for _, c := range Conditions(Emerging, m) {
+		got[c.Key] = c.Threshold
+		if !c.Holds(c.AtCall) {
+			t.Errorf("%s broken at the call: %v %s %v", c.Key, c.AtCall, c.Op, c.Threshold)
+		}
+	}
+	if !near(got[KeyVolume], 0.7) || got[KeyBasket7] != -10 || got[KeyFall] != 50 {
+		t.Errorf("%v", got)
+	}
+}
