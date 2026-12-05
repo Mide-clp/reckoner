@@ -76,7 +76,7 @@ NEEDS: dict[str, tuple[str, ...]] = {
     "meme_lookup": ("json",),
 }
 
-# What each service can do through this harness's own clients: the native
+# What each service can do through the platform's own clients: the native
 # tool loop (DeepSeek, and Gemini through its OpenAI compatible endpoint),
 # the Claude Agent SDK (Anthropic), the single shot (all three, JSON mode)
 # and grounded search (Gemini's google_search tool only).
