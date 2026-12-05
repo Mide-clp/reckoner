@@ -127,7 +127,7 @@
                 {/each}
                 <td class="r" class:soft={m0.soft} data-label={L.one.cols.moneyThen}>{m0.text}</td>
                 <td class="r" class:soft={m1.soft} data-label={L.one.cols.moneyDay}>{m1.text}</td>
-                <td data-label={L.one.gecko}><a href={link(t)} rel="noopener" target="_blank">{t.kind === 'pool' ? L.one.open : L.one.geckoCoin}</a></td>
+                <td data-label={L.one.gecko}><a href={link(t)} rel="noopener" target="_blank" aria-label={L.one.openOn(t.name ?? t.symbol ?? t.member, t.kind === 'pool')}>{t.kind === 'pool' ? L.one.open : L.one.geckoCoin}</a></td>
               </tr>
             {/each}
           </tbody>

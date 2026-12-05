@@ -82,6 +82,8 @@ export const lists = {
     gecko: 'On GeckoTerminal',
     geckoCoin: 'On CoinGecko',
     open: 'Open',
+    /** the link's name for screen readers (HANDOFF 5 Dec 01:54): 'Open BB84 / SOL on GeckoTerminal' */
+    openOn: (token: string, pool: boolean) => `Open ${token} on ${pool ? 'GeckoTerminal' : 'CoinGecko'}`,
     tokensH: (day: string) => `Every token on this list on ${day}`,
     tokensNone: 'No token first appeared on this list that day.',
     back: 'All lists',
