@@ -125,6 +125,9 @@ export const table = {
   /** One column per age: the ages already due with their count and range, the rest with their date. */
   colAge: (age: string) => `After ${AGE_WORD[age]}`,
   due: (when: string) => `Due ${when}`,
+  dueSoon: 'Due soon',
+  /** Its tokens were added after this age had passed, so none was checked then (launchpads split off later). */
+  unchecked: 'Not checked at this age',
   fewShort: (old: number) => `Too few to say (${n(old)} so far)`,
   from: (k: number) => `from ${n(k)}`,
 };

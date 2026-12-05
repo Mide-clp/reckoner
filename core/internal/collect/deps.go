@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/clients"
+	"github.com/mide-clp/longtail-platform/go/wallet"
 
 	"github.com/mide-clp/half-life/core/internal/cg"
 	"github.com/mide-clp/half-life/core/internal/quota"
@@ -24,6 +25,9 @@ type Deps struct {
 	// RPC is the mainnet RPC for reads, asked for again on every run so a
 	// changed URL file is picked up; nil (or a nil answer) skips the RPC checks
 	RPC func() *clients.Solana
+	// Chain reads accounts (the key each pool names on a shared venue),
+	// asked for again on every run like RPC; nil skips the reads
+	Chain func() *wallet.Client
 	Now func() time.Time
 	// DailyCalls bounds the whole app's CoinGecko calls a UTC day, across
 	// loops, on top of each loop's own ceiling (review finding 9); 0 for none

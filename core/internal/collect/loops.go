@@ -20,7 +20,7 @@ type Loop struct {
 
 // Loops are every loop, in the order the collection page lists them.
 var Loops = []Loop{
-	{"launchpads.map", "Launchpad map", "Daily, 00:05 UTC", 10, "F2 Launchpad map"},
+	{"launchpads.map", "Launchpad map", "Daily, 00:05 UTC", 40, "F2 Launchpad map"},
 	{"sampler", "Following new tokens", "Every 5 minutes, half-hour slots", 6000, "F3 Sampler"},
 	{"reader", "Checks as a token ages", "Every 2 minutes", 3000, "F4 Readings as a pool ages"},
 	{"backfill", "Older weeks", "Off: CoinGecko no longer lists a fifth of the dead pools from days ago, so a backfill would overstate survival (checked 5 Dec 2026)", 0, "F5 Older weeks on day one"},

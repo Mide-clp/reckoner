@@ -20,6 +20,10 @@ type Pad struct {
 	MintSuffix string
 	Separable  bool
 	Note       string
+	// Keys are the Solana accounts (Meteora DBC config, LaunchLab platform)
+	// its pools name on a shared venue; Other holds the keys nobody named
+	Keys  []string
+	Other bool
 }
 
 // Pads is the launchpad map (F2). The venue ids were checked against
@@ -29,12 +33,12 @@ type Pad struct {
 // end in "bonk"; none of 166 LaunchLab launches read on 3 Dec did). A
 // shared venue would be told apart by mint suffix, else by category.
 var Pads = []Pad{
-	{"pump-fun", "pump.fun", []string{"pump-fun", "pumpswap"}, []string{"pump-fun"}, "", true, ""},
+	{"pump-fun", "pump.fun", []string{"pump-fun", "pumpswap"}, []string{"pump-fun"}, "", true, "", nil, false},
 	{"letsbonk", "LetsBonk", []string{"letsbonk-fun", "raydium"}, nil, "", true,
-		"LetsBonk launches on its own venue; it is quiet (a few new tokens an hour in December 2026)."},
-	{"meteora-dbc", "Meteora DBC", []string{"meteora-dbc", "meteora-damm-v2"}, nil, "", true, ""},
-	{"raydium-launchlab", "LaunchLab", []string{"raydium-launchlab", "raydium"}, nil, "", true, ""},
-	{"moonshot", "Moonshot", []string{"moonshot"}, nil, "", true, ""},
+		"LetsBonk launches on its own venue; it is quiet (a few new tokens an hour in December 2026).", nil, false},
+	{"meteora-dbc", "Meteora DBC", []string{"meteora-dbc", "meteora-damm-v2"}, nil, "", true, "", nil, false},
+	{"raydium-launchlab", "LaunchLab", []string{"raydium-launchlab", "raydium"}, nil, "", true, "", nil, false},
+	{"moonshot", "Moonshot", []string{"moonshot"}, nil, "", true, "", nil, false},
 }
 
 // Sector is one kept Solana sector (F22).
@@ -88,7 +92,7 @@ type Venue struct {
 // Venues groups the pads by birth venue, in map order.
 func Venues() []Venue {
 	var out []Venue
-	for _, p := range Pads {
+	for _, p := range padList() {
 		i := slices.IndexFunc(out, func(v Venue) bool { return v.Dex == p.Dexes[0] })
 		if i < 0 {
 			out = append(out, Venue{Dex: p.Dexes[0]})
@@ -137,7 +141,7 @@ func (v Venue) Assign(mint string, cats []string) string {
 
 // GradVenue is where pad's tokens graduate ("" when not configured).
 func GradVenue(padID string) string {
-	for _, p := range Pads {
+	for _, p := range padList() {
 		if p.ID == padID && len(p.Dexes) > 1 {
 			return p.Dexes[1]
 		}
@@ -151,6 +155,7 @@ func GradVenue(padID string) string {
 func (d *Deps) MapLaunchpads(ctx context.Context) error {
 	c := d.CG.For("launchpads.map")
 	known := map[string]bool{}
+	var all []cg.Named
 	var hash *string
 	for page := 1; page <= 5; page++ {
 		ds, r, err := c.Dexes(ctx, page)
@@ -161,7 +166,9 @@ func (d *Deps) MapLaunchpads(ctx context.Context) error {
 			hash = hashOf(r)
 		}
 		for _, x := range ds {
-			known[strings.TrimPrefix(x.ID, "solana_")] = true
+			x.ID = strings.TrimPrefix(x.ID, "solana_")
+			known[x.ID] = true
+			all = append(all, x)
 		}
 		if len(ds) == 0 || !cg.More(r) {
 			break
@@ -177,6 +184,14 @@ func (d *Deps) MapLaunchpads(ctx context.Context) error {
 	}
 	at := d.now()
 	if _, err := d.DB.Exec(ctx, `update launchpads set read_at = $1, resp_hash = $2`, at, hash); err != nil {
+		return err
+	}
+	// every launchpad venue in the list, then the launchpads built on the
+	// shared ones; a failure here leaves the list as it was
+	if err := d.discover(ctx, all); err != nil {
+		return err
+	}
+	if err := d.NameKeys(ctx); err != nil {
 		return err
 	}
 	if len(missing) > 0 {

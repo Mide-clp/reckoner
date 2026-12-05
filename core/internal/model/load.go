@@ -137,8 +137,12 @@ func Load(ctx context.Context, q Querier, asOf time.Time) (*Data, error) {
 	d := &Data{AsOf: asOf, ByID: map[int64]int{}, Checks: map[int64][]Check{}, Sectors: map[int64][]string{},
 		Pools: map[int64][]PoolRef{}, Events: map[string][]Event{}, EventsRead: map[string]time.Time{}, Hashes: map[int64]map[string]string{}}
 
+	// a launchpad found on CoinGecko's list or on Solana counts once a
+	// token of it was read; How it works lists the rest
 	rows, err := q.Query(ctx, `select id, name, dex_ids, category_ids, separable, note, read_at
-		from launchpads order by id`)
+		from launchpads p where coalesce(p.origin, 'configured') = 'configured'
+			or exists (select 1 from launches l where l.launchpad_id = p.id and l.first_seen_at <= $1)
+		order by id`, asOf)
 	if err != nil {
 		return nil, err
 	}

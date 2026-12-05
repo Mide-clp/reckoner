@@ -3,6 +3,7 @@
 // "points"). One plain sentence each. No glossary links yet: the Guide (Words) is not part of this build.
 import type { HelpEntry } from '$platform/context/help.svelte';
 import { APP } from './app';
+import { FLOOR_N } from '../format';
 import { lists } from './lists';
 import { narratives } from './narratives';
 import { method } from './method';
@@ -84,6 +85,11 @@ export const help: Record<string, HelpEntry> = {
   'w-narr-h': { text: "The coins in your wallet that are part of a named narrative's frozen coins." },
   'm-part': { text: `How ${APP} gets this part's numbers, step by step.` },
   'm-before': { text: `Some numbers need a past to compare with. Those are rebuilt from CoinGecko's own price history. Everything else ${APP} checked itself.` },
+  'm-found': { text: `Every launchpad ${APP} follows. New ones are added by themselves, from CoinGecko's daily list or from Solana.` },
+  'col-found-pad': { text: 'The launchpad. "Other on" holds the launchpads on a shared venue that Solana does not name.' },
+  'col-found-how': { text: `Where ${APP} learned of it: CoinGecko's list of venues, or the account its pools name on Solana.` },
+  'col-found-since': { text: 'The day it was added. Launchpads followed from the start have no date.' },
+  'col-found-tokens': { text: `New tokens read so far. Under ${FLOOR_N}, it is too few to judge yet.` },
   'm-privacy': { text: `Everything ${APP} keeps about the people who read it, and for how long. Reading needs no account.` },
   'col-priv-who': { text: 'The kind of reader: no account, a wallet pasted into the page, or a wallet that signed in.' },
   'col-priv-what': { text: 'What the service keeps about that reader. Trades and balances are never stored.' },

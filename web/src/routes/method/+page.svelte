@@ -1,7 +1,8 @@
 <!-- How it works: one pattern for all three features, each in that grammar,
      then what is rebuilt from history and where the data comes from. -->
 <script lang="ts">
-  import { listsCard } from '#lib/api';
+  import { listsCard, venues, type FoundPad } from '#lib/api';
+  import { longDate } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { method as M } from '#lib/copy/method';
   import Help from '#lib/components/Help.svelte';
@@ -12,6 +13,10 @@
   // the "gone" rule is the report card's own words, so the page and the numbers never disagree
   let gone = $state('pool money under $1,000, or 90% of its pool money lost since it first appeared, at any check within 24 hours');
   listsCard().then((c) => { if (c.gone_rule) gone = c.gone_rule; }).catch(() => {});
+  let found = $state<FoundPad[] | null>(null);
+  let readAt = $state<string | null>(null);
+  venues().then((v) => { found = v.launchpads; readAt = v.venues_read; }).catch(() => { found = []; });
+  const venueName = (p: FoundPad) => found?.find((x) => x.id !== p.id && x.venue === p.venue && x.origin === 'configured')?.name ?? p.venue_name ?? p.venue;
   const parts = $derived([
     { id: 'lists', ...M.lists, rows: M.lists.rows(gone), href: '/' },
     { id: 'launchpads', ...M.pads, href: '/launchpads' },
@@ -56,6 +61,24 @@
   </div>
 </section>
 
+<section class="blk" id="found" aria-labelledby="m-found">
+  <div class="bh"><h2 id="m-found">{M.found.h}<Help key="m-found" label={M.found.h} /></h2>{#if readAt}<span class="meta">{M.found.meta(longDate(readAt))}</span>{/if}</div>
+  <p class="lead">{M.found.lead}</p>
+  {#if found && found.length}
+    <div class="scrollx">
+      <table class="t plain">
+        <thead><tr>
+          <th scope="col">{M.found.cols.pad}<Help key="col-found-pad" label={M.found.cols.pad} tabbable={false} /></th>
+          <th scope="col">{M.found.cols.how}<Help key="col-found-how" label={M.found.cols.how} tabbable={false} /></th>
+          <th scope="col">{M.found.cols.since}<Help key="col-found-since" label={M.found.cols.since} tabbable={false} /></th>
+          <th scope="col" class="num">{M.found.cols.tokens}<Help key="col-found-tokens" label={M.found.cols.tokens} tabbable={false} /></th>
+        </tr></thead>
+        <tbody>{#each found as p (p.id)}<tr><td><b>{p.name}</b></td><td>{M.found.how(p.origin, venueName(p))}</td><td>{p.origin === 'configured' || !p.added_at ? '' : longDate(p.added_at)}</td><td class="num">{M.found.tokens(p.tokens, p.active)}</td></tr>{/each}</tbody>
+      </table>
+    </div>
+  {:else if found}<p class="lead">{M.found.none}</p>{/if}
+</section>
+
 <section class="blk" id="privacy" aria-labelledby="m-priv">
   <div class="bh"><h2 id="m-priv">{M.privacy.h}<Help key="m-privacy" label={M.privacy.h} /></h2><span class="meta">{M.privacy.meta}</span></div>
   <div class="scrollx">
@@ -89,7 +112,7 @@
   .bh { display: flex; gap: 6px 20px; align-items: baseline; flex-wrap: wrap; margin: 0 0 8px; }
   .bh h2 { margin: 0; }
   .meta { font: 400 13px/18px var(--sans); color: var(--soft); }
-  #privacy { scroll-margin-top: calc(var(--np, 56px) + 16px); }
+  #found, #privacy { scroll-margin-top: calc(var(--np, 56px) + 16px); }
   ul { margin: 8px 0 0; padding-left: 20px; } li { margin: 0 0 6px; }
   .src { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .src div { display: flex; flex-direction: column; gap: 4px; }

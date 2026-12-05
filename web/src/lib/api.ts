@@ -88,6 +88,10 @@ export type CardRow = CardPart & { id: string; comparison: CardPart; draws: Reco
 export type ListsCard = { from: string | null; to: string; min_tokens: number; gone_rule: string; rows: CardRow[]; records?: { made: number; on_solana: number } };
 export const listsCard = () => get<ListsCard>('/api/lists/card');
 
+// Every launchpad followed (How it works): GET /api/venues
+export type FoundPad = { id: string; name: string; venue: string; venue_name: string | null; origin: string; added_at: string | null; active: boolean; tokens: number };
+export const venues = () => get<{ launchpads: FoundPad[]; venues_read: string | null }>('/api/venues');
+
 // One list (Mon 7): GET /api/lists/{id}?day=
 export type ListReading = { status: string; change: number | null; money: number | null };
 export type ListToken = { member: string; kind: string; name: string | null; symbol: string | null; base_mint: string | null; first_seen_at: string; first_rank: number; price_then: number | null; money_then: number | null; at: Partial<Record<'1h' | '6h' | '24h', ListReading>> };

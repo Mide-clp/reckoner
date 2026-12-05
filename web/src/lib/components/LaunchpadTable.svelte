@@ -25,7 +25,7 @@
   const COLS = $derived(COLS_ALL.filter((c) => c.key !== 'delta' || !!prev));
   const HALF_ORDER = ['within 1 hour', '1 to 6 hours', '6 hours to 1 day', '1 to 3 days', '3 to 7 days', 'over 7 days'];
 
-  type At = { v: number | null; lo: number | null; hi: number | null; old: number };
+  type At = { v: number | null; lo: number | null; hi: number | null; old: number; unchecked: boolean };
   type R = { id: string; name: string; n: number; v: number | null; lo: number | null; hi: number | null; old: number; half: string; prev: number | null; delta: number | null; weighted: boolean; at: Record<string, At> };
   const r7 = (t: Table) => t.rows.find((r) => r.age === age);
   // the ages shown, one column each; the table's own age is drawn on the shared scale, the others as figures
@@ -35,12 +35,14 @@
   function one(t: Table, p: Table | undefined, name = t.name): R {
     const r = r7(t), pv = p ? (r7(p)?.survival ?? null) : null, v = r?.survival ?? null;
     const at: Record<string, At> = {};
-    for (const a of AGES) { const x = t.rows.find((y) => y.age === a); at[a] = { v: x?.survival ?? null, lo: x?.lo ?? null, hi: x?.hi ?? null, old: x?.at_risk ?? 0 }; }
+    for (const a of AGES) { const x = t.rows.find((y) => y.age === a); at[a] = { v: x?.survival ?? null, lo: x?.lo ?? null, hi: x?.hi ?? null, old: x?.at_risk ?? 0, unchecked: !!x && !x.at_risk && !x.not_yet && x.unread > 0 }; }
     return { id: t.launchpad, name, n: t.n, v, lo: r?.lo ?? null, hi: r?.hi ?? null, old: r?.at_risk ?? 0, half: halfSpan(t.half_gone_by), prev: pv, delta: v != null && pv != null ? v - pv : null, weighted: t.weighted, at };
   }
   // when an age is first due: the week's first launch plus the age ("5 Dec, 20:00 UTC")
-  function dueAt(a: string): string {
+  // (a launchpad added later, whose first token came after that, is "due soon" once that time has passed)
+  function dueAt(a: string): string | null {
     const f = Date.parse(week.cohort.first_at ?? (week.cohort.first ?? week.cohort.from) + 'T00:00:00Z');
+    if (f + HOURS[a] * 3600e3 < Date.now()) return null;
     const d = new Date(f + HOURS[a] * 3600e3), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return `${d.getUTCDate()} ${M[d.getUTCMonth()]}, ${String(d.getUTCHours()).padStart(2, '0')}:00 UTC`;
   }
@@ -105,7 +107,8 @@
   <td class="num pt-age" data-age={a} data-i={others.indexOf(a) + 1}>
     {#if x.v != null}<b>{pct(x.v)}</b>{#if x.lo != null && x.hi != null}<small>{pct(x.lo)} to {pct(x.hi)}</small>{/if}<small>{W.from(x.old)}</small>
     {:else if x.old > 0}<small>{W.fewShort(x.old)}</small>
-    {:else}<small class="due">{W.due(dueAt(a))}</small>{/if}
+    {:else if x.unchecked}<small>{W.unchecked}</small>
+    {:else}{@const when = dueAt(a)}<small class="due">{when ? W.due(when) : W.dueSoon}</small>{/if}
   </td>
 {/snippet}
 

@@ -1,6 +1,7 @@
 // How it works.
 // Every sentence matches what the app does today (core/internal/collect, detector, reportcard).
 import { APP } from './app';
+import { n, FLOOR_N } from '../format';
 
 export const method = {
   title: 'How it works',
@@ -75,5 +76,17 @@ export const method = {
     ] as [string, string, string][],
     delOut: 'appears here once you sign in.',
     foot: `${APP} never stores a wallet's trades or balances. No page shows a wallet address except to the person who pasted it.`,
+  },
+  /** Every launchpad followed (launchpads-all, 5 Dec): found on CoinGecko's venue list or told apart on Solana. */
+  found: {
+    h: 'Launchpads found',
+    lead: `${APP} reads CoinGecko's list of Solana venues every day and adds each new launchpad by itself. Some launchpads share one venue. ${APP} tells them apart by the account each new pool names on Solana.`,
+    meta: (d: string) => `list read ${d}`,
+    cols: { pad: 'Launchpad', how: 'How it was found', since: 'Since', tokens: 'Tokens so far' },
+    how: (origin: string, venue: string) =>
+      origin === 'venue list' ? "CoinGecko's venue list" : origin === 'on chain' ? `On Solana, built on ${venue}` : 'Followed from the start',
+    tokens: (k: number, active: boolean) =>
+      !active && k === 0 ? 'None yet. It had no new tokens in the last day.' : k < FLOOR_N ? `${n(k)}, too few to judge yet` : n(k),
+    none: 'The list appears after the first daily read.',
   },
 };

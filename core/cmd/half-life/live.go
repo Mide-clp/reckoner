@@ -5,10 +5,12 @@ import (
 	"errors"
 	"log"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
 	"github.com/mide-clp/longtail-platform/go/loops"
+	"github.com/mide-clp/longtail-platform/go/wallet"
 
 	"github.com/mide-clp/half-life/core/internal/account"
 	"github.com/mide-clp/half-life/core/internal/app"
@@ -58,7 +60,7 @@ func (c *core) startLive(ctx context.Context) error {
 	pc := clients.NewClients("") // no snapshot store: Half-Life keeps fingerprints in responses
 	pc.HTTP.UserAgent = app.UserAgent
 	// both keys are read from their files again before every use
-	d := &collect.Deps{DB: c.db, CG: cg.New(pc.HTTP, c.cfg.CGKey), RPC: c.mainnetRPC, DailyCalls: c.cfg.DailyCalls}
+	d := &collect.Deps{DB: c.db, CG: cg.New(pc.HTTP, c.cfg.CGKey), RPC: c.mainnetRPC, Chain: chainReader(c.cfg), DailyCalls: c.cfg.DailyCalls}
 	d.Wire()
 	if c.cfg.CGKey() == "" {
 		log.Printf("live: the CoinGecko key file is empty or missing; the loops wait until it is filled")
@@ -68,6 +70,10 @@ func (c *core) startLive(ctx context.Context) error {
 	c.srv.Hooks.Holdings = bags.Holdings
 	if err := d.Seed(ctx); err != nil {
 		return err
+	}
+	// the launchpads found so far, until tonight's read
+	if err := d.RefreshPads(ctx); err != nil {
+		log.Printf("live: launchpad list: %v", err)
 	}
 	c.live = &liveDeps{deps: d}
 
@@ -137,6 +143,26 @@ func (c *core) startLive(ctx context.Context) error {
 	go c.settleMemos(ctx)
 	log.Printf("live: %d loops started", len(c.running))
 	return nil
+}
+
+// chainRPC gives a reader of Solana accounts for the RPC URL its file holds
+// now, made again when the URL changed; nil while the file is empty.
+func chainReader(cfg Config) func() *wallet.Client {
+	var mu sync.Mutex
+	var cl *wallet.Client
+	var at string
+	return func() *wallet.Client {
+		u := cfg.RPC()
+		mu.Lock()
+		defer mu.Unlock()
+		if u == "" {
+			return nil
+		}
+		if cl == nil || u != at {
+			cl, at = wallet.NewClient(u, nil), u
+		}
+		return cl
+	}
 }
 
 // mainnetRPC is the platform's Solana client for the RPC URL its file

@@ -191,6 +191,10 @@ func sortPools(ps []cg.Pool) {
 // Sample reads the slots that ended before now and are not read yet, for
 // every venue, and stores what it keeps. It is safe to run twice.
 func (d *Deps) Sample(ctx context.Context) error {
+	// the launchpad list as the daily read (or a one-off run) left it
+	if err := d.RefreshPads(ctx); err != nil {
+		return err
+	}
 	// a slot is read from 10 minutes after it ends, so its last pools are
 	// indexed
 	last := d.now().Add(-10 * time.Minute).Truncate(SlotLen).Add(-SlotLen)
@@ -262,9 +266,22 @@ func (d *Deps) assign(ctx context.Context, sr *SlotRead) ([]Taken, map[string]bo
 	assigned := map[string]int{}
 	var out []Taken
 	c := d.CG.For(samplerLoop)
+	var keys map[string]string
+	_, keyed := Keyed[sr.Venue.Dex]
+	split := keyed && len(sr.Venue.Pads) > 1
+	if split {
+		var err error
+		if keys, err = d.poolKeys(ctx, sr.Venue.Dex, sr.Pools); err != nil {
+			return nil, nil, err
+		}
+	}
 	for _, p := range sr.Pools {
 		t := Taken{Pool: p}
-		if len(sr.Venue.Pads) > 1 && sr.Venue.BySuffix() {
+		if split {
+			// told apart on Solana by the account the pool names
+			k, ok := keys[p.Address]
+			t.Pad = sr.Venue.KeyPad(k, ok)
+		} else if len(sr.Venue.Pads) > 1 && sr.Venue.BySuffix() {
 			// told apart by the mint; token info comes later (Births)
 			t.Pad = sr.Venue.Assign(p.BaseMint, nil)
 		} else if len(sr.Venue.Pads) > 1 {
