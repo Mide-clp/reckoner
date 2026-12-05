@@ -95,7 +95,7 @@ export type Named = {
   id: number; category_id: string; name: string; named_on: string; made_at: string; stage: string; stage_now: string; top_coin: string | null;
   coins: { rank: number; coin: string; symbol: string | null; name: string | null; price_usd: number | null; market_cap: number | null }[];
   warning_signs: Sign[];
-  since_series: { day: string; v: number }[]; since: number | null;
+  since_series: { day: string; v: number }[]; since: number | null; looking_back: { day: string; v: number }[];
   top_coin_week: { coin: string; symbol: string; change_7d: number } | null;
   ahead_this_week: [number, number];
 };

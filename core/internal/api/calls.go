@@ -54,10 +54,14 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		Conditions []cond          `json:"warning_signs"`
 		// its coins, counted equally, against Bitcoin since the day it was
 		// named: one point a day (0.05 is 5% better than Bitcoin), and the latest
-		Series []point  `json:"since_series"`
-		Since  *float64 `json:"since"`
-		Top    *topCoin `json:"top_coin_week"`
-		Ahead  [2]int   `json:"ahead_this_week"` // coins ahead of Bitcoin over the last 7 days, of those read
+		Series []point `json:"since_series"`
+		// the same coins over the 90 days before the naming, ending at 0 on
+		// the day: looking back, it flatters the past (coins that left or
+		// died are missing) and is never part of the record
+		Back  []point  `json:"looking_back"`
+		Since *float64 `json:"since"`
+		Top   *topCoin `json:"top_coin_week"`
+		Ahead [2]int   `json:"ahead_this_week"` // coins ahead of Bitcoin over the last 7 days, of those read
 	}
 	rows, err := s.DB.Query(ctx, `select id, category_id, name, day::text, made_at, stage, current, leader, measures from narrative_calls order by day desc, category_id`)
 	if err != nil {
@@ -67,7 +71,7 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 	out := []*call{}
 	by := map[int64]*call{}
 	for rows.Next() {
-		c := &call{Members: []member{}, Conditions: []cond{}, Series: []point{}}
+		c := &call{Members: []member{}, Conditions: []cond{}, Series: []point{}, Back: []point{}}
 		if err := rows.Scan(&c.ID, &c.Category, &c.Name, &c.Day, &c.MadeAt, &c.Stage, &c.Current, &c.Leader, &c.Measures); err != nil {
 			rows.Close()
 			writeErr(w, 500, "The narratives could not be read.")
@@ -138,6 +142,23 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		srows.Close()
+	}
+	brows, err := s.DB.Query(ctx, `with b as (select day, price_usd::float8 p from coin_days where coin_id = 'bitcoin' and price_usd > 0)
+		select m.call_id, d.day::text, avg((d.price_usd::float8 / d0.price_usd::float8) / (b.p / b0.p)) - 1
+		from narrative_call_members m join narrative_calls c on c.id = m.call_id
+		join coin_days d0 on d0.coin_id = m.coin_id and d0.day = c.day and d0.price_usd > 0
+		join coin_days d on d.coin_id = m.coin_id and d.day >= c.day - 90 and d.day <= c.day and d.price_usd > 0
+		join b on b.day = d.day join b b0 on b0.day = c.day
+		group by 1, 2 order by 1, 2`)
+	if err == nil {
+		for brows.Next() {
+			var id int64
+			var p point
+			if brows.Scan(&id, &p.Day, &p.V) == nil && by[id] != nil {
+				by[id].Back = append(by[id].Back, p)
+			}
+		}
+		brows.Close()
 	}
 	wrows, err := s.DB.Query(ctx, `with l as (select max(day) d from coin_days where coin_id = 'bitcoin' and price_usd > 0),
 		w as (select x.coin_id, x.price_usd::float8 / y.price_usd::float8 - 1 ch from l

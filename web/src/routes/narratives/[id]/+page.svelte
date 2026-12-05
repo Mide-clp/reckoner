@@ -30,17 +30,22 @@
   // the line: its coins against Bitcoin since the naming, 0 is Bitcoin; 7 days and each hit sign marked
   let w = $state(900);
   const chart = $derived.by(() => {
-    if (!x || x.since_series.length < 2) return null;
+    if (!x || (x.since_series.length < 2 && x.looking_back.length < 2)) return null;
     const phone = w < 600, h = phone ? 240 : 290, L = 56, R = 20, Tp = 30, B = 30;
-    const s = x.since_series, vs = s.map((p) => p.v);
-    const lo = Math.min(-0.05, ...vs) - 0.02, hi = Math.max(0.05, ...vs) + 0.03;
-    const xi = (i: number) => L + (w - L - R) * i / (s.length - 1), y = (v: number) => Tp + (h - Tp - B) * (1 - (v - lo) / (hi - lo));
+    const s = x.since_series, vs = s.map((p) => p.v), bk = x.looking_back.map((p) => p.v);
+    const lo = Math.min(-0.05, ...vs, ...bk) - 0.02, hi = Math.max(0.05, ...vs, ...bk) + 0.03;
+    // the looking-back line in the left third, apart from what happened after the naming
+    const xc = bk.length > 1 ? L + (w - L - R) * (phone ? 0.3 : 0.34) : L;
+    const xb = (i: number) => L + (xc - 12 - L) * i / (bk.length - 1);
+    const xi = (i: number) => (s.length < 2 ? xc : xc + (w - R - xc) * i / (s.length - 1)), y = (v: number) => Tp + (h - Tp - B) * (1 - (v - lo) / (hi - lo));
+    const step = hi - lo <= 0.6 ? 0.1 : hi - lo <= 1.2 ? 0.2 : 0.5;
     const ticks: number[] = [];
-    for (let t = Math.ceil(lo * 10) / 10; t <= hi; t += 0.1) ticks.push(+t.toFixed(2));
+    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(+t.toFixed(2));
     const line = 'M' + vs.map((v, i) => `${xi(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
+    const back = bk.length > 1 ? 'M' + bk.map((v, i) => `${xb(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L') : '';
     const at = (d: string) => s.findIndex((p) => p.day === d);
     const breaks = x.warning_signs.map((c) => (c.hit_on ? at(c.hit_on) : -1)).filter((i) => i >= 0);
-    return { h, L, R, Tp, B, ticks, y, line, area: `${line}L${xi(s.length - 1)} ${y(0)}L${xi(0)} ${y(0)}Z`, x0: xi(0), xn: xi(s.length - 1), k7: at(due7), xi, vs, s, breaks, phone, first: breaks.length ? Math.min(...breaks) : -1 };
+    return { h, L, R, Tp, B, ticks, y, line, back, xc, backFrom: x.looking_back[0]?.day, area: s.length > 1 ? `${line}L${xi(s.length - 1)} ${y(0)}L${xi(0)} ${y(0)}Z` : '', x0: xi(0), xn: xi(s.length - 1), k7: at(due7), xi, vs, s, breaks, phone, first: breaks.length ? Math.min(...breaks) : -1 };
   });
 </script>
 
@@ -71,12 +76,13 @@
     <div bind:clientWidth={w}>
       {#if chart}
         {@const c = chart}
-        <svg viewBox="0 0 {w} {c.h}" width={w} height={c.h} role="img" aria-label={`${T.one.chartH}: ${chg(x.since)} now.`}>
+        <svg viewBox="0 0 {w} {c.h}" width={w} height={c.h} role="img" aria-label={T.one.chartAria(x.since_series.length > 1 ? chg(x.since) : null, !!c.back)}>
           {#each c.ticks as t (t)}
             <line x1={c.L} x2={w - c.R} y1={c.y(t)} y2={c.y(t)} class={t === 0 ? 'bl-zero' : 'bl-grid'} />
             <text x={c.L - 8} y={c.y(t) + 4} text-anchor="end" class="bl-ax">{t === 0 ? T.one.zero : chg(t).replace('.0%', '%')}</text>
           {/each}
-          <path d={c.area} class="bl-area" /><path d={c.line} class="bl-line" />
+          {#if c.back}<path d={c.back} class="bl-back" /><text x={c.xc - 16} y={c.Tp - 12} text-anchor="end" class="bl-back-lab">{c.phone ? T.one.backShort : T.one.back90}</text>{/if}
+          {#if c.area}<path d={c.area} class="bl-area" /><path d={c.line} class="bl-line" />{/if}
           <line x1={c.x0} x2={c.x0} y1={c.Tp - 8} y2={c.h - c.B} class="bl-call" /><text x={c.x0 + 6} y={c.Tp - 12} class="bl-call-lab">{T.one.namedMark(date(x.named_on))}</text>
           {#if c.k7 >= 0}<circle cx={c.xi(c.k7)} cy={c.y(c.vs[c.k7])} r="5" class="bl-mark" />{/if}
           {#each c.breaks as k (k)}<line x1={c.xi(k)} x2={c.xi(k)} y1={c.h - c.B - 10} y2={c.h - c.B} class="bl-break" />{/each}
@@ -84,8 +90,10 @@
             {@const right = c.xi(c.first) > w * 0.6}
             <text x={right ? c.xi(c.first) - 6 : c.xi(c.first) + 6} y={c.h - c.B - 14} text-anchor={right ? 'end' : 'start'} class="bl-call-lab">{c.phone ? T.one.signHitShort : T.one.signHit}</text>
           {/if}
-          <text x={c.L} y={c.h - 8} class="bl-ax">{date(c.s[0].day)}</text><text x={c.xn} y={c.h - 8} text-anchor="end" class="bl-ax">{date(c.s[c.s.length - 1].day)}</text>
+          <text x={c.L} y={c.h - 8} class="bl-ax">{date(c.backFrom ?? c.s[0].day)}</text><text x={c.xn} y={c.h - 8} text-anchor="end" class="bl-ax">{date(c.s[c.s.length - 1].day)}</text>
         </svg>
+        {#if x.since_series.length < 2}<p class="wait">{T.one.chartWait}</p>{/if}
+        {#if c.back}<p class="backnote"><svg width="22" height="8" aria-hidden="true"><path d="M1 4H21" class="bl-back" /></svg>{T.one.backNote}</p>{/if}
       {:else}
         <p class="wait">{T.one.chartWait}</p>
       {/if}
@@ -163,6 +171,10 @@
   .bl-zero { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 3; }
   .bl-grid { stroke: var(--border); stroke-width: 1; }
   .bl-line { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+  .bl-back { fill: none; stroke: var(--soft); stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; }
+  svg text.bl-back-lab { font: 500 12px/1 var(--sans); fill: var(--soft); }
+  .backnote { display: flex; gap: 8px; align-items: center; margin: 8px 0 0; font: 400 13px/18px var(--sans); color: var(--soft); }
+  .chart .backnote svg { flex: none; width: 22px; height: 8px; margin: 0; }
   .bl-area { fill: var(--ink); opacity: 0.05; }
   .bl-call { stroke: var(--accent-ink); stroke-width: 1.5; }
   .bl-mark { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
