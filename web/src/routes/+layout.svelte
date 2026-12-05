@@ -30,6 +30,7 @@
     // PLAN-v3 navigation: Lists, Launchpads, Narratives, Editions, Method; only built pages are shown
     { href: '/', label: 'Lists', match: (p: string) => p === '/' || p.startsWith('/list') },
     { href: '/launchpads', label: 'Launchpads', match: (p: string) => p.startsWith('/launchpad') },
+    { href: '/narratives', label: 'Narratives', match: (p: string) => p.startsWith('/narratives') },
     { href: '/editions', label: 'Editions', match: (p: string) => p.startsWith('/editions') },
   ];
 

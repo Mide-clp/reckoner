@@ -23,9 +23,20 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		// the first day the sign was hit (HANDOFF 5 Dec 01:34)
 		HitOn *string `json:"hit_on"`
 	}
+	type point struct {
+		Day string  `json:"day"`
+		V   float64 `json:"v"`
+	}
+	type topCoin struct {
+		Coin   string  `json:"coin"`
+		Symbol string  `json:"symbol"`
+		Change float64 `json:"change_7d"`
+	}
 	type member struct {
 		Rank      int      `json:"rank"`
 		Coin      string   `json:"coin"`
+		Symbol    *string  `json:"symbol"`
+		Name      *string  `json:"name"`
 		Price     *float64 `json:"price_usd"`
 		MarketCap *float64 `json:"market_cap"`
 	}
@@ -41,6 +52,12 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		Measures   json.RawMessage `json:"measures"`
 		Members    []member        `json:"coins"`
 		Conditions []cond          `json:"warning_signs"`
+		// its coins, counted equally, against Bitcoin since the day it was
+		// named: one point a day (0.05 is 5% better than Bitcoin), and the latest
+		Series []point  `json:"since_series"`
+		Since  *float64 `json:"since"`
+		Top    *topCoin `json:"top_coin_week"`
+		Ahead  [2]int   `json:"ahead_this_week"` // coins ahead of Bitcoin over the last 7 days, of those read
 	}
 	rows, err := s.DB.Query(ctx, `select id, category_id, name, day::text, made_at, stage, current, leader, measures from narrative_calls order by day desc, category_id`)
 	if err != nil {
@@ -50,7 +67,7 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 	out := []*call{}
 	by := map[int64]*call{}
 	for rows.Next() {
-		c := &call{Members: []member{}, Conditions: []cond{}}
+		c := &call{Members: []member{}, Conditions: []cond{}, Series: []point{}}
 		if err := rows.Scan(&c.ID, &c.Category, &c.Name, &c.Day, &c.MadeAt, &c.Stage, &c.Current, &c.Leader, &c.Measures); err != nil {
 			rows.Close()
 			writeErr(w, 500, "The narratives could not be read.")
@@ -60,12 +77,14 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		by[c.ID] = c
 	}
 	rows.Close()
-	mrows, err := s.DB.Query(ctx, `select call_id, rank, coin_id, price_usd::float8, market_cap::float8 from narrative_call_members order by call_id, rank`)
+	mrows, err := s.DB.Query(ctx, `select m.call_id, m.rank, m.coin_id, upper(k.symbol), k.name, m.price_usd::float8, m.market_cap::float8 from narrative_call_members m
+		join narrative_calls c on c.id = m.call_id left join category_members k on k.day = c.day and k.category_id = c.category_id and k.coin_id = m.coin_id
+		order by m.call_id, m.rank`)
 	if err == nil {
 		for mrows.Next() {
 			var id int64
 			var m member
-			if mrows.Scan(&id, &m.Rank, &m.Coin, &m.Price, &m.MarketCap) == nil && by[id] != nil {
+			if mrows.Scan(&id, &m.Rank, &m.Coin, &m.Symbol, &m.Name, &m.Price, &m.MarketCap) == nil && by[id] != nil {
 				by[id].Members = append(by[id].Members, m)
 			}
 		}
@@ -85,6 +104,66 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		}
 		crows.Close()
 	}
+	// Bitcoin's last 30 days and each call's coins since it was named, from
+	// the daily prices narratives keep (coin_days)
+	type btcLine struct {
+		Day    string  `json:"day"`
+		From   float64 `json:"from"`
+		To     float64 `json:"to"`
+		Change float64 `json:"change_30d"`
+	}
+	var btc *btcLine
+	var b btcLine
+	if s.DB.QueryRow(ctx, `select l.day::text, f.price_usd::float8, l.price_usd::float8 from
+		(select day, price_usd from coin_days where coin_id = 'bitcoin' and price_usd > 0 order by day desc limit 1) l
+		join coin_days f on f.coin_id = 'bitcoin' and f.day = l.day - 30 and f.price_usd > 0`).Scan(&b.Day, &b.From, &b.To) == nil {
+		b.Change = b.To/b.From - 1
+		btc = &b
+	}
+	srows, err := s.DB.Query(ctx, `with b as (select day, price_usd::float8 p from coin_days where coin_id = 'bitcoin' and price_usd > 0)
+		select m.call_id, d.day::text, avg((d.price_usd::float8 / d0.price_usd::float8) / (b.p / b0.p)) - 1
+		from narrative_call_members m join narrative_calls c on c.id = m.call_id
+		join coin_days d0 on d0.coin_id = m.coin_id and d0.day = c.day and d0.price_usd > 0
+		join coin_days d on d.coin_id = m.coin_id and d.day >= c.day and d.price_usd > 0
+		join b on b.day = d.day join b b0 on b0.day = c.day
+		group by 1, 2 order by 1, 2`)
+	if err == nil {
+		for srows.Next() {
+			var id int64
+			var p point
+			if srows.Scan(&id, &p.Day, &p.V) == nil && by[id] != nil {
+				by[id].Series = append(by[id].Series, p)
+				v := p.V
+				by[id].Since = &v
+			}
+		}
+		srows.Close()
+	}
+	wrows, err := s.DB.Query(ctx, `with l as (select max(day) d from coin_days where coin_id = 'bitcoin' and price_usd > 0),
+		w as (select x.coin_id, x.price_usd::float8 / y.price_usd::float8 - 1 ch from l
+			join coin_days x on x.day = l.d and x.price_usd > 0 join coin_days y on y.coin_id = x.coin_id and y.day = l.d - 7 and y.price_usd > 0)
+		select m.call_id, m.coin_id, coalesce((select upper(symbol) from category_members k where k.coin_id = m.coin_id and symbol is not null order by day desc limit 1), m.coin_id),
+			w.ch, w.ch > (select ch from w where coin_id = 'bitcoin')
+		from narrative_call_members m join w on w.coin_id = m.coin_id order by m.call_id, w.ch desc`)
+	if err == nil {
+		for wrows.Next() {
+			var id int64
+			var t topCoin
+			var ahead *bool
+			if wrows.Scan(&id, &t.Coin, &t.Symbol, &t.Change, &ahead) == nil && by[id] != nil {
+				c := by[id]
+				if c.Top == nil {
+					tc := t
+					c.Top = &tc
+				}
+				c.Ahead[1]++
+				if ahead != nil && *ahead {
+					c.Ahead[0]++
+				}
+			}
+		}
+		wrows.Close()
+	}
 	type run struct {
 		Day        string  `json:"day"`
 		Categories int     `json:"categories"`
@@ -103,5 +182,5 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		}
 		rrows.Close()
 	}
-	s.writeJSON(w, 200, map[string]any{"named": out, "runs": runs})
+	s.writeJSON(w, 200, map[string]any{"named": out, "runs": runs, "bitcoin": btc})
 }

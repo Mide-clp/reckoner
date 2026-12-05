@@ -3,7 +3,7 @@
 import { chromium } from '@playwright/test';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:18802';
 const SHOTS = process.argv[2];
-const routes = ['/', '/list/trending_pools', '/launchpads', '/launchpad/pump-fun', '/editions', '/editions/4', '/method', '/nope'];
+const routes = ['/', '/list/trending_pools', '/narratives', '/launchpads', '/launchpad/pump-fun', '/editions', '/editions/4', '/method', '/nope'];
 const b = await chromium.launch();
 let bad = 0;
 

@@ -88,3 +88,17 @@ export type ListToken = { member: string; kind: string; name: string | null; sym
 export type ListDay = { day: string; tokens: number; sha256: string | null; memo_status: string | null; signature: string | null };
 export type OneList = { id: string; days: ListDay[]; day: string; tokens: ListToken[] };
 export const oneList = (id: string, day?: string) => get<OneList>(`/api/lists/${encodeURIComponent(id)}` + (day ? `?day=${encodeURIComponent(day)}` : ''));
+
+// Narratives (A6 to A8): every narrative the detector has named, newest first, with its coins as frozen that day
+export type Sign = { key: string; op: string; threshold: number; at_call: number; latest: number | null; latest_day: string | null; hit: boolean; hit_on: string | null };
+export type Named = {
+  id: number; category_id: string; name: string; named_on: string; made_at: string; stage: string; stage_now: string; top_coin: string | null;
+  coins: { rank: number; coin: string; symbol: string | null; name: string | null; price_usd: number | null; market_cap: number | null }[];
+  warning_signs: Sign[];
+  since_series: { day: string; v: number }[]; since: number | null;
+  top_coin_week: { coin: string; symbol: string; change_7d: number } | null;
+  ahead_this_week: [number, number];
+};
+export type NarrativeRun = { day: string; categories: number; placed: number; named: number; note: string | null };
+export type NamedList = { named: Named[]; runs: NarrativeRun[]; bitcoin: { day: string; from: number; to: number; change_30d: number } | null };
+export const named = () => get<NamedList>('/api/narratives/named');

@@ -4,6 +4,7 @@
 import type { HelpEntry } from '$platform/context/help.svelte';
 import { APP } from './app';
 import { lists } from './lists';
+import { narratives } from './narratives';
 import { AGE_AFTER } from '#lib/format';
 
 export const help: Record<string, HelpEntry> = {
@@ -15,6 +16,17 @@ export const help: Record<string, HelpEntry> = {
   'list-random': { text: lists.help.random },
   'list-written': { text: `Each day's list is written to Solana as a fingerprint the night after, so nobody can change it later.` },
   'list-money': { text: 'The money in the token\'s pool when it first appeared on the list. Coins listed by CoinGecko have no pool here.' },
+  // Narratives (HANDOFF redraws 6 and 7, help-copy.js)
+  'narr-stage': { text: narratives.help.stage },
+  'narr-named': { text: narratives.help.named },
+  'narr-since': { text: narratives.help.since },
+  'narr-top': { text: narratives.help.top },
+  'narr-ahead': { text: narratives.help.ahead },
+  'narr-signs': { text: narratives.help.signs },
+  'at-naming': { text: narratives.help.atNaming },
+  'last-read': { text: narratives.help.latest },
+  'narr-runs': { text: narratives.help.runs },
+  'narr-coins': { text: narratives.help.coins },
   // shell badges
   'figures-from': { text: '' }, // filled in from meta.recorded_on by the layout
   example: { text: 'These numbers are made up to show how the pages work. They are not real tokens.' },

@@ -106,3 +106,16 @@ svg text.hero-endlab { font-size: 14px; font-weight: 650; fill: var(--accent-ink
   .latest dt { padding-bottom: 0; } .latest dd { text-align: left; border-top: 0; padding-top: 2px; }
   .latest dl > :nth-child(-n+2) { padding-top: 0; }
 }
+
+/* Narratives (HANDOFF redraws 6 and 7): stage glyph plus word, warning-sign pips, the word-sized line, the Bitcoin line */
+.stg { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; }
+.stg svg, .cst svg, .btcline svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.stg.building, .stg.emerging { color: var(--ink); } .stg.fading, .stg.ended { color: var(--accent-ink); } .stg.ended { font-weight: 400; }
+.pips { display: inline-flex; gap: 3px; vertical-align: middle; margin-right: 8px; }
+.pips i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.pips i.holding { background: var(--ink); } .pips i.broken { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent-ink); }
+.cst { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; } .cst.holding { color: var(--ink); } .cst.broken { color: var(--accent-ink); }
+.nsp { display: block; } .nsp-zero { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 2 2; } .nsp-line { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.nsp.fading .nsp-line, .nsp.ended .nsp-line { stroke: var(--accent-ink); }
+.btcline { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; font: 400 14px/21px var(--sans); color: var(--soft); max-width: 50em; }
+.btcline svg { margin-top: 2px; stroke-width: 1.6; }
