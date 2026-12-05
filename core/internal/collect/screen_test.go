@@ -34,6 +34,8 @@ func TestMembersAndHistory(t *testing.T) {
 		switch {
 		case p == "/coins/markets" && q.Get("ids") == "bitcoin":
 			_, _ = w.Write([]byte(markets(1, "bitcoin")[0:0] + `[{"id":"bitcoin","current_price":90000,"market_cap":1}]`))
+		case p == "/coins/markets" && q.Get("category") == "still":
+			_, _ = w.Write([]byte(strings.ReplaceAll(markets(25, "v"), `"price_change_percentage_7d_in_currency":1.5`, `"price_change_percentage_30d_in_currency":1`)))
 		case p == "/coins/markets" && q.Get("category") == "small":
 			_, _ = w.Write([]byte(markets(3, "s")))
 		case p == "/coins/markets":
@@ -58,7 +60,7 @@ func TestMembersAndHistory(t *testing.T) {
 	if err := d.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for i, id := range []string{"usd-stablecoin", "big", "small", "mid"} {
+	for i, id := range []string{"usd-stablecoin", "big", "still", "small", "mid"} {
 		if _, err := db.Exec(ctx, `insert into category_totals (day, category_id, name, market_cap) values ($1, $2, $2, $3)`, day, id, 1000-i); err != nil {
 			t.Fatal(err)
 		}
@@ -74,6 +76,10 @@ func TestMembersAndHistory(t *testing.T) {
 	}
 	if n := count(t, d, `select count(*) from narrative_screen_skips where category_id in ('small', 'usd-stablecoin')`); n != 2 {
 		t.Errorf("skips %d", n)
+	}
+	// a group whose coins sit still is left out whatever its name
+	if n := count(t, d, `select count(*) from narrative_screen_skips where category_id = 'still' and reason like '25 of its 25 coins moved less than 5%'`); n != 1 {
+		t.Error("a group of still coins was screened")
 	}
 	if n := count(t, d, `select count(*) from category_members where day = '2026-12-05' and category_id = 'big' and rank = 1 and coin_id = 'big-1' and change_7d = 1.5`); n != 1 {
 		t.Error("member row")

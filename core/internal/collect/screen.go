@@ -29,6 +29,11 @@ const (
 
 // ScreenFrom is the first day the screen may be picked (PLAN-v3.1: the
 // members as they were on 5 December 2026).
+// ScreenStill is the 30-day move, in percent, under which a coin is
+// counted as sitting still; a group where half or more of its coins do is
+// left out of the screen.
+const ScreenStill = 5.0
+
 var ScreenFrom = time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
 
 // Bitcoin is what every narrative is measured against; Global is the whole
@@ -213,6 +218,22 @@ func (d *Deps) pickScreen(ctx context.Context, day time.Time, have func(string) 
 		if n < ScreenMinMembers {
 			if _, err := d.DB.Exec(ctx, `insert into narrative_screen_skips (category_id, name, market_cap, reason, picked_on)
 				values ($1, $2, $3, $4, $5) on conflict do nothing`, x.id, x.name, x.mcap, fmt.Sprintf("%d members, fewer than %d", n, ScreenMinMembers), day); err != nil {
+				return err
+			}
+			continue
+		}
+		// a group whose coins mostly sit still follows the dollar or another
+		// price, whatever its name: against a falling Bitcoin it would look
+		// far ahead while its coins did nothing (morpho-ecosystem, 5 Dec)
+		var flat, moved int
+		if err := d.DB.QueryRow(ctx, `select count(*) filter (where abs(change_30d) < $3), count(change_30d) from category_members
+			where day = $1 and category_id = $2`, day, x.id, ScreenStill).Scan(&flat, &moved); err != nil {
+			return err
+		}
+		if moved > 0 && flat*2 >= moved {
+			if _, err := d.DB.Exec(ctx, `insert into narrative_screen_skips (category_id, name, market_cap, reason, picked_on)
+				values ($1, $2, $3, $4, $5) on conflict do nothing`, x.id, x.name, x.mcap,
+				fmt.Sprintf("%d of its %d coins moved less than %g%% in 30 days: they follow the dollar or another price", flat, moved, ScreenStill), day); err != nil {
 				return err
 			}
 			continue
