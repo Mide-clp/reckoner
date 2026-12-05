@@ -356,7 +356,7 @@ svg text.lb { font-size: 12px; font-weight: 600; fill: var(--ink); }
 .pt tbody tr[data-href]:hover { background: var(--surface-2); }
 .pt tbody tr[data-href]:hover .pt-name { text-decoration: underline; text-underline-offset: 3px; }
 .pt tbody tr[aria-current="true"] { background: var(--accent-soft); } .pt tbody tr[aria-current="true"] th { box-shadow: inset 3px 0 0 var(--accent); }
-.pt-here { font: 500 11.5px/16px var(--sans); padding: 1px 7px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--accent-ink); }
+.pt-here { display: inline-block; white-space: nowrap; font: 500 11.5px/16px var(--sans); padding: 1px 7px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--accent-ink); }
 .pt-go { width: 36px; color: var(--faint); font-size: 18px; text-align: center !important; padding-right: 16px !important; }
 .pt-sv { display: grid; grid-template-columns: minmax(0, 1fr) 64px; align-items: center; gap: 12px; }
 .pt-track { position: relative; height: 10px; border-radius: 5px; background: var(--surface-3, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--border); }
