@@ -8,7 +8,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
@@ -153,86 +152,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, 200, map[string]any{"signed_in": false})
 		return
 	}
-	out := map[string]any{"signed_in": true, "wallet": wa, "buyer": nil, "buyer_public": false, "follows": []string{}}
-	if res, _ := s.result(); res != nil {
-		for _, b := range res.Buyers {
-			if b.Wallet == wa {
-				out["buyer"] = b
-			}
-		}
-		if out["buyer"] == nil {
-			out["buyer_note"] = "This wallet has fewer than " + strconv.Itoa(publish.BuyerMin) + " early buys among the picked tokens, or none."
-		}
-	}
-	var pub bool
-	if s.DB.QueryRow(r.Context(), `select buyer_public from wallet_prefs where wallet = $1`, wa).Scan(&pub) == nil {
-		out["buyer_public"] = pub
-	}
-	rows, err := s.DB.Query(r.Context(), `select launchpad_id from follows where wallet = $1 order by launchpad_id`, wa)
-	if err == nil {
-		var fs []string
-		for rows.Next() {
-			var id string
-			if rows.Scan(&id) == nil {
-				fs = append(fs, id)
-			}
-		}
-		rows.Close()
-		if fs != nil {
-			out["follows"] = fs
-		}
-	}
-	s.writeJSON(w, 200, out)
-}
-
-func (s *Server) setBuyerPublic(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Public bool `json:"public"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&in); err != nil {
-		writeErr(w, http.StatusBadRequest, "Send {\"public\": true} or false.")
-		return
-	}
-	if _, err := s.DB.Exec(r.Context(), `insert into wallet_prefs (wallet, buyer_public, updated_at) values ($1, $2, now())
-		on conflict (wallet) do update set buyer_public = excluded.buyer_public, updated_at = now()`, walletOf(r), in.Public); err != nil {
-		writeErr(w, http.StatusInternalServerError, "The choice could not be saved.")
-		return
-	}
-	s.writeJSON(w, 200, map[string]any{"buyer_public": in.Public})
-}
-
-func (s *Server) setFollows(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Launchpads []string `json:"launchpads"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&in); err != nil || len(in.Launchpads) > 50 {
-		writeErr(w, http.StatusBadRequest, "Send {\"launchpads\": [ids]}, at most 50.")
-		return
-	}
-	tx, err := s.DB.Begin(r.Context())
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "The list could not be saved.")
-		return
-	}
-	defer tx.Rollback(r.Context())
-	wa := walletOf(r)
-	if _, err := tx.Exec(r.Context(), `delete from follows where wallet = $1`, wa); err != nil {
-		writeErr(w, http.StatusInternalServerError, "The list could not be saved.")
-		return
-	}
-	for _, id := range in.Launchpads {
-		// only launchpads that exist
-		if _, err := tx.Exec(r.Context(), `insert into follows (wallet, launchpad_id, created_at) select $1, id, now() from launchpads where id = $2
-			on conflict do nothing`, wa, id); err != nil {
-			writeErr(w, http.StatusInternalServerError, "The list could not be saved.")
-			return
-		}
-	}
-	if err := tx.Commit(r.Context()); err != nil {
-		writeErr(w, http.StatusInternalServerError, "The list could not be saved.")
-		return
-	}
-	s.me(w, r)
+	s.writeJSON(w, 200, map[string]any{"signed_in": true, "wallet": wa})
 }
 
 // deleteMe removes everything held about the wallet and signs it out.
@@ -258,5 +178,5 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	account.SetCookie(w, r, "", -1)
 	s.writeJSON(w, 200, map[string]any{"deleted": true,
-		"message": "Your early buys, preferences, follows and sessions are deleted, and this wallet will not be collected again. Published aggregate figures keep their counts until the next count."})
+		"message": "Your data is deleted and you are signed out everywhere."})
 }

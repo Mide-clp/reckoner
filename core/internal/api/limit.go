@@ -108,7 +108,7 @@ func classOf(r *http.Request) string {
 	switch {
 	case p == "/healthz":
 		return ""
-	case p == "/api/me/bags" || strings.HasPrefix(p, "/api/wallet/"):
+	case strings.HasPrefix(p, "/api/wallet/"):
 		return "bags"
 	case strings.HasPrefix(p, "/api/auth/") || strings.HasPrefix(p, "/api/me") && r.Method != http.MethodGet:
 		return "auth"

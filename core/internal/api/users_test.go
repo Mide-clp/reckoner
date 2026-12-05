@@ -17,8 +17,6 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
 	"github.com/mide-clp/half-life/core/internal/api"
-	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/collect"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/publish"
 	"github.com/mide-clp/half-life/core/internal/testdb"
@@ -26,8 +24,7 @@ import (
 )
 
 // TestWalletSignInPrivacyAndDelete: buyers are public only as aggregates;
-// a wallet signs in, sees its own row, chooses to show it, then deletes
-// its data.
+// a wallet signs in, sees that it is signed in, then deletes its data.
 func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	db := testdb.Open(t)
 	ctx := context.Background()
@@ -98,14 +95,6 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	if _, out, _ := do("GET", "/api/me", nil); out["signed_in"] != false {
 		t.Errorf("me signed out = %v", out)
 	}
-	if code, _, _ := do("PUT", "/api/me/buyer-public", map[string]bool{"public": true}); code != 401 {
-		t.Errorf("a change without sign-in: %d", code)
-	}
-
-	if code, _, _ := do("GET", "/api/me/bags", nil); code != 401 {
-		t.Errorf("bags without sign-in: %d", code)
-	}
-
 	// sign in
 	_, ch, _ := do("GET", "/api/auth/nonce?address="+me, nil)
 	msg := ch["message"].(string)
@@ -141,21 +130,15 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	}
 
 	_, out, _ = do("GET", "/api/me", nil)
-	if out["signed_in"] != true || out["wallet"] != me || out["buyer"] == nil {
+	if out["signed_in"] != true || out["wallet"] != me {
 		t.Fatalf("me = %v", out)
 	}
-	// choose to show it: now it is public, under its address
-	if code, _, _ := do("PUT", "/api/me/buyer-public", map[string]bool{"public": true}); code != 200 {
-		t.Fatal("buyer-public")
-	}
-	if _, _, raw := do("GET", "/api/buyers", nil); !strings.Contains(raw, me) {
-		t.Error("an opted-in wallet is not listed")
-	}
-	if _, out, _ := do("PUT", "/api/me/follows", map[string][]string{"launchpads": {"pump-fun", "no-such-pad"}}); len(out["follows"].([]any)) != 1 {
-		t.Errorf("follows = %v", out["follows"])
+	// the account routes nothing uses are gone
+	if code, _, _ := do("GET", "/api/me/bags", nil); code != 404 && code != 405 {
+		t.Errorf("bags: %d", code)
 	}
 	// a cross-site change is refused
-	req, _ := http.NewRequest("PUT", hs.URL+"/api/me/buyer-public", strings.NewReader(`{"public":false}`))
+	req, _ := http.NewRequest("DELETE", hs.URL+"/api/me", strings.NewReader(`{}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Origin", "https://evil.example")
 	if resp, err := c.Do(req); err == nil {
@@ -163,37 +146,6 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 		if resp.StatusCode != 403 {
 			t.Errorf("cross-site change: %d", resp.StatusCode)
 		}
-	}
-
-	// My bags with no balances reader: a short neutral refusal
-	if code, out, _ := do("GET", "/api/me/bags", nil); code != 503 || out["error"] != "Try again later." {
-		t.Errorf("bags with no reader: %d %v", code, out)
-	}
-	// with a balances hook, a sampled launch is placed on its table and
-	// the hook is asked for this wallet only
-	var asked []string
-	var mint string
-	_ = db.QueryRow(ctx, `select base_mint from launches order by born_at limit 1`).Scan(&mint)
-	srv.Hooks.Bags = func(_ context.Context, w, _ string) ([]cg.Holding, time.Time, error) {
-		asked = append(asked, w)
-		v := 3.0
-		return []cg.Holding{{Mint: mint, Symbol: "IN", ValueUSD: &v}, {Mint: "NotSampled111", Symbol: "OUT"}}, time.Now(), nil
-	}
-	code, out, raw = do("GET", "/api/me/bags", nil)
-	if code != 200 || len(out["in_sample"].([]any)) != 1 || len(out["not_in_sample"].([]any)) != 1 {
-		t.Fatalf("bags: %d %.400s", code, raw)
-	}
-	if row := out["in_sample"].([]any)[0].(map[string]any); row["age"] == "" || row["cohort_week"] == "" {
-		t.Errorf("bag row = %v", row)
-	}
-	if len(asked) != 1 || asked[0] != me {
-		t.Errorf("balances asked for %v", asked)
-	}
-	srv.Hooks.Bags = func(context.Context, string, string) ([]cg.Holding, time.Time, error) {
-		return nil, time.Time{}, collect.ErrAllowance
-	}
-	if code, out, _ := do("GET", "/api/me/bags", nil); code != 429 || out["error"] != "Daily limit reached, resets at 00:00 UTC." {
-		t.Errorf("over the allowance: %d %v", code, out)
 	}
 
 	// delete my data
