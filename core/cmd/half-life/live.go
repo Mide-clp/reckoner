@@ -35,13 +35,12 @@ func (c *core) every(ctx context.Context, name string, d time.Duration, fn func(
 		// a restart does not bring a run forward: the loop waits out what
 		// is left of its interval since the last run finished, so a day
 		// with restarts spends no more calls than a day without
-		if last, ok := loops.LastFinished(ctx, c.db, name); ok {
-			if left := d - time.Since(last); left > 0 && left <= d {
-				select {
-				case <-ctx.Done():
-					return
-				case <-time.After(left):
-				}
+		last, ok := loops.LastFinished(ctx, c.db, name)
+		if left := firstWait(last, ok, d, time.Now()); left > 0 {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(left):
 			}
 		}
 		t := time.NewTicker(d)
@@ -64,6 +63,21 @@ func (c *core) daily(ctx context.Context, name string, hh, mm int, fn func(ctx c
 	loops.Go(ctx, name, func(ctx context.Context) {
 		loops.DailyAt(ctx, c.db, name, func(context.Context) (int, int, *time.Location) { return hh, mm, time.UTC }, nil, fn)
 	})
+}
+
+// firstWait is how long a loop started now waits before its first run: what
+// is left of its interval d since its last run finished; nothing when it
+// has never run, when the interval has passed, or when the last run is
+// stamped in the future.
+func firstWait(last time.Time, known bool, d time.Duration, now time.Time) time.Duration {
+	if !known {
+		return 0
+	}
+	left := d - now.Sub(last)
+	if left <= 0 || left > d {
+		return 0
+	}
+	return left
 }
 
 // startLive starts the collection loops and the presses.
