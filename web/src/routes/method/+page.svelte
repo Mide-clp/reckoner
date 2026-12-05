@@ -5,6 +5,9 @@
   import { APP } from '#lib/copy/app';
   import { method as M } from '#lib/copy/method';
   import Help from '#lib/components/Help.svelte';
+  import MyWallet from '#lib/components/MyWallet.svelte';
+  import { me } from '#lib/me.svelte';
+  import { signin } from '#lib/copy/shell';
 
   // the "gone" rule is the report card's own words, so the page and the numbers never disagree
   let gone = $state('pool money under $1,000, or 90% of its pool money lost since it first appeared, at any check within 24 hours');
@@ -53,6 +56,22 @@
   </div>
 </section>
 
+<section class="blk" id="privacy" aria-labelledby="m-priv">
+  <div class="bh"><h2 id="m-priv">{M.privacy.h}<Help key="m-privacy" label={M.privacy.h} /></h2><span class="meta">{M.privacy.meta}</span></div>
+  <div class="scrollx">
+    <table class="t plain">
+      <thead><tr>
+        <th scope="col">{M.privacy.cols.who}<Help key="col-priv-who" label={M.privacy.cols.who} tabbable={false} /></th>
+        <th scope="col">{M.privacy.cols.what}<Help key="col-priv-what" label={M.privacy.cols.what} tabbable={false} /></th>
+        <th scope="col">{M.privacy.cols.long}<Help key="col-priv-long" label={M.privacy.cols.long} tabbable={false} /></th>
+      </tr></thead>
+      <tbody>{#each M.privacy.rows as [who, what, long], i (i)}<tr><td><b>{who}</b></td><td>{what}</td><td>{long}</td></tr>{/each}</tbody>
+    </table>
+  </div>
+  {#if me.ready && me.wallet}<MyWallet wallet={me.wallet} />{:else if me.ready}<p class="lead"><b>{signin.del}</b> {M.privacy.delOut}</p>{/if}
+  <p class="lead">{M.privacy.foot}</p>
+</section>
+
 
 <style>
   .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 8px 0 36px; }
@@ -67,6 +86,10 @@
   .blk { margin: 0 0 32px; max-width: 60em; }
   .blk h2 { font: 600 18px/26px var(--serif); margin: 0 0 8px; }
   .lead { margin: 0 0 10px; color: var(--soft); }
+  .bh { display: flex; gap: 6px 20px; align-items: baseline; flex-wrap: wrap; margin: 0 0 8px; }
+  .bh h2 { margin: 0; }
+  .meta { font: 400 13px/18px var(--sans); color: var(--soft); }
+  #privacy { scroll-margin-top: calc(var(--np, 56px) + 16px); }
   ul { margin: 8px 0 0; padding-left: 20px; } li { margin: 0 0 6px; }
   .src { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .src div { display: flex; flex-direction: column; gap: 4px; }

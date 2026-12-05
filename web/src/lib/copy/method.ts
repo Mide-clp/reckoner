@@ -59,7 +59,21 @@ export const method = {
       ['Lists', "CoinGecko's six lists, then each token's price 1 hour, 6 hours and a day after it appeared, and the same for random new tokens."],
       ['Launchpads', 'New Solana tokens on five launchpads, and whether each still trades as it ages.'],
       ['Narratives', "CoinGecko's coin groups, each coin's price, market value and volume, and Bitcoin's price."],
-      ['A wallet you paste', 'Its last 100 trades and what it holds, read once and not kept.'],
+      ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask and kept 10 minutes in memory only.'],
     ] as [string, string][],
+  },
+  /** What the app holds about a reader (design 13:47, #privacy). No limits or counts: those stay in the server. */
+  privacy: {
+    h: `What ${APP} holds about a reader`,
+    meta: 'reading and verifying need no account',
+    cols: { who: 'Who', what: 'What is held', long: 'For how long' },
+    rows: [
+      ['A reader with no account', 'Nothing. The theme you chose stays in your own browser.', ''],
+      ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask, kept so a second look is quick', '10 minutes, in memory only'],
+      ['A wallet you paste', 'How many times it was looked up today, under a scrambled code, never the address', 'Until the end of the day (UTC)'],
+      ['A signed-in wallet', 'The sign-in: only a fingerprint of the cookie, never the cookie', '30 days from signing in'],
+    ] as [string, string, string][],
+    delOut: 'appears here once you sign in.',
+    foot: `${APP} never stores a wallet's trades or balances. No page shows a wallet address except to the person who pasted it.`,
   },
 };
