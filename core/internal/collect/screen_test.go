@@ -113,3 +113,12 @@ func TestMembersAndHistory(t *testing.T) {
 		t.Errorf("history read twice: %d", calls["/coins/big-3/market_chart?"])
 	}
 }
+
+// Dollar tokens and tokenized assets stay out; protocols that serve them stay in.
+func TestScreenSkip(t *testing.T) {
+	for id, skip := range map[string]bool{"yield-bearing-tokens": true, "real-world-assets-rwa": true, "usd-stablecoin": true, "rwa-protocol": false, "meme-token": false} {
+		if (screenSkip(id) != "") != skip {
+			t.Errorf("%s: skip %v", id, !skip)
+		}
+	}
+}

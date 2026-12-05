@@ -45,8 +45,11 @@ var screenSkips = []struct {
 	re  *regexp.Regexp
 	why string
 }{
-	{regexp.MustCompile(`stablecoin|synthetic-dollar`), "stablecoins follow the dollar"},
-	{regexp.MustCompile(`tokeniz|treasur|gold|commodit|credit|money-market|stocks|securitize`), "tokenized assets follow a price outside crypto"},
+	// yield-bearing tokens are dollar tokens that pay interest; real-world
+	// assets are mostly tokenized credit and funds. Both looked far ahead of
+	// Bitcoin on 5 Dec only because Bitcoin had fallen 44% in 30 days.
+	{regexp.MustCompile(`stablecoin|synthetic-dollar|yield-bearing`), "stablecoins follow the dollar"},
+	{regexp.MustCompile(`tokeniz|treasur|gold|commodit|credit|money-market|stocks|securitize|^real-world-assets`), "tokenized assets follow a price outside crypto"},
 	{regexp.MustCompile(`wrapped|bridged`), "wrapped and bridged coins follow another coin"},
 	{regexp.MustCompile(`portfolio`), "an investor's holdings, not a theme"},
 	{regexp.MustCompile(`^binance-|coinlist|made-in-|alleged-sec|compliant`), "a listing programme or label, not a theme"},
