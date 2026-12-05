@@ -45,7 +45,7 @@ func (d *Deps) Wire() {
 			return err
 		}
 		if d.DailyCalls > 0 {
-			return quota.Must(ctx, d.DB, AppHost, AppCeiling(loop, d.DailyCalls))
+			return quota.Must(ctx, d.DB, AppHost, AppCeiling(loop, d.DailyCalls, d.now()))
 		}
 		return nil
 	}
@@ -105,8 +105,20 @@ type execer interface {
 // Reserve is the part of the app's daily calls that only the Lists and
 // Narratives loops (and wallet look-ups) may spend, so the Launchpads loops,
 // which run all day, cannot leave the list recorder without calls in the
-// evening. Late in a UTC day those loops need a few hundred calls at most.
-const Reserve = 1000
+// evening. It is what those loops still need: ReservePerHour for each hour
+// left in the UTC day (they use about 55 an hour), never under ReserveFloor,
+// so calls nobody will use late in the day go to the Launchpads readings.
+const (
+	ReservePerHour = 60
+	ReserveFloor   = 100
+)
+
+// Reserve is the reserve at a time of day.
+func Reserve(now time.Time) int {
+	now = now.UTC()
+	left := 24 - (float64(now.Hour()) + float64(now.Minute())/60)
+	return max(ReserveFloor, int(left*ReservePerHour+0.5))
+}
 
 // reserved are the loops that may spend the whole day's calls.
 var reserved = map[string]bool{
@@ -115,10 +127,11 @@ var reserved = map[string]bool{
 	"narratives.prices": true, "mood": true, "sol.price": true, "launchpads.map": true, "wallet": true,
 }
 
-// AppCeiling is the app-wide count a loop's call must stay under.
-func AppCeiling(loop string, daily int) int {
-	if reserved[loop] || daily <= Reserve {
+// AppCeiling is the app-wide count a loop's call must stay under at now.
+func AppCeiling(loop string, daily int, now time.Time) int {
+	r := Reserve(now)
+	if reserved[loop] || daily <= r {
 		return daily
 	}
-	return daily - Reserve
+	return daily - r
 }
