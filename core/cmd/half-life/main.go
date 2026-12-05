@@ -53,6 +53,8 @@ func main() {
 			err = runProbeRange(ctx, cfg)
 		} else if len(args) > 0 && args[0] == "card" {
 			err = runProbeCard(ctx, cfg)
+		} else if len(args) > 0 && args[0] == "backfill" {
+			err = runProbeBackfill(ctx, cfg)
 		} else if len(args) > 0 && args[0] == "buyers" {
 			err = runProbeBuyers(ctx, cfg, "/tmp/buyers")
 		} else if len(args) > 0 && args[0] == "lists" {
