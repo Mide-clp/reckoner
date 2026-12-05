@@ -2,6 +2,7 @@ package editions
 
 import (
 	"context"
+	"errors"
 	"math"
 	"testing"
 	"time"
@@ -48,7 +49,7 @@ func TestNarrativesSection(t *testing.T) {
 		('narratives', '2026-12-05', 'abc', 7, 'narratives-2026-12-05.tsv', now()), ('narratives', '2026-12-07', 'def', 1, 'x', now()),
 		('lists', '2026-12-05', 'ghi', 9, 'lists-2026-12-05.tsv', now())`)
 
-	s, err := LoadNarratives(ctx, db, time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC))
+	s, err := LoadNarratives(ctx, db, time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +70,36 @@ func TestNarrativesSection(t *testing.T) {
 		t.Errorf("days: %+v", s.Days)
 	}
 	// no list appearances that week: no Lists section
-	if l, err := LoadLists(ctx, db, time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)); err != nil || l != nil {
+	if l, err := LoadLists(ctx, db, time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC), time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)); err != nil || l != nil {
 		t.Errorf("lists: %+v %v", l, err)
+	}
+
+	// a range edition: Lists and Narratives for chosen days, with its last day
+	// recorded and no Launchpads files
+	day := func(d int) time.Time { return time.Date(2026, 12, d, 0, 0, 0, 0, time.UTC) }
+	dir := t.TempDir()
+	if _, err := FreezeRange(ctx, db, day(5), day(7), day(7).Add(time.Hour), dir); err == nil {
+		t.Error("a range whose last day has not ended was frozen")
+	}
+	id, err := FreezeRange(ctx, db, day(5), day(6), day(8), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var to time.Time
+	var n int
+	if err := db.QueryRow(ctx, `select week_to from editions where id = $1`, id).Scan(&to); err != nil || !to.Equal(day(6)) {
+		t.Errorf("week_to %v %v", to, err)
+	}
+	_ = db.QueryRow(ctx, `select count(*) from edition_files where edition_id = $1 and name in ('narratives.csv', 'manifest.json') `, id).Scan(&n)
+	var lp int
+	_ = db.QueryRow(ctx, `select count(*) from edition_files where edition_id = $1 and name in ('life-tables.csv', 'launches.csv.gz')`, id).Scan(&lp)
+	if n != 2 || lp != 0 {
+		t.Errorf("files: narratives and manifest %d, launchpads %d", n, lp)
+	}
+	if again, err := FreezeRange(ctx, db, day(5), day(6), day(8), dir); !errors.Is(err, ErrExists) || again != id {
+		t.Errorf("a second freeze of the same range: %d %v", again, err)
+	}
+	if l := RangeLabel(day(4), day(10)); l != "4 to 10 December 2026" {
+		t.Errorf("label %q", l)
 	}
 }

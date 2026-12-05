@@ -58,6 +58,10 @@ func Files(ds *Dataset, r *publish.Result) (map[string][]byte, Manifest, error) 
 	out[dname] = data
 	rows := map[string]int{}
 
+	if r == nil {
+		// a range edition: Lists and Narratives only
+		return finish(ds, out, rows, dname)
+	}
 	// life-tables.csv
 	var lt bytes.Buffer
 	lt.WriteString(header(ds) + "\n")
@@ -120,6 +124,11 @@ func Files(ds *Dataset, r *publish.Result) (map[string][]byte, Manifest, error) 
 	_ = zw.Close()
 	out["launches.csv.gz"], rows["launches.csv.gz"] = gz.Bytes(), len(ls)
 
+	return finish(ds, out, rows, dname)
+}
+
+// finish adds the sections' files, sources.txt and the manifest.
+func finish(ds *Dataset, out map[string][]byte, rows map[string]int, dname string) (map[string][]byte, Manifest, error) {
 	sectionFiles(ds, out, rows)
 
 	// sources.txt: the fingerprints of the CoinGecko answers every figure

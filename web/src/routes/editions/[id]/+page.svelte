@@ -31,7 +31,7 @@
     if (!d) return null;
     const e = d.edition, h = e.headline ?? d.dataset?.headline ?? null, sealed = e.memo_status === 'confirmed' && !!e.memo_signature;
     const sealedOn = e.memo_block_time ? longDate(e.memo_block_time) : '';
-    return { e, h, launches: e.launches ?? d.dataset?.launches ?? 0, sealed, sealedOn, short: `Week of ${date(e.week_of)}`, frozenOn: longDate(e.frozen_at), cite: W.cite(e.id, e.label, time(e.frozen_at), e.dataset_sha256, sealed ? e.memo_signature : null) };
+    return { e, h, launches: e.launches ?? d.dataset?.launches ?? 0, sealed, sealedOn, short: `Week of ${date(e.week_of)}`, range: !!e.week_to, frozenOn: longDate(e.frozen_at), cite: W.cite(e.id, e.label, time(e.frozen_at), e.dataset_sha256, sealed ? e.memo_signature : null) };
   });
   // three sections, one seal: only when the edition's file holds Lists and Narratives
   const three = $derived.by(() => {
@@ -104,9 +104,9 @@
   <p class="crumbs"><a href="/editions">{W.all}</a> › No. {v.e.id}</p>
   <section class="hb" aria-labelledby="verdict">
     <div>
-      <p class="promise">{three ? W.promiseAll(v.e.id) : W.promise(v.e.id)}</p>
-      <h1 id="verdict">{h?.share.value != null ? E.verdict(v.short, oneIn(h.share.value), pct(h.share.value)) : E.verdictFew(v.short)}</h1>
-      {#if h && h.share.n < v.launches}<p class="based">{W.based(h.share.n, v.launches)}</p>{/if}
+      <p class="promise">{v.range ? W.promiseRange(v.e.id) : three ? W.promiseAll(v.e.id) : W.promise(v.e.id)}</p>
+      <h1 id="verdict">{v.range ? E.verdictRange(v.e.label) : h?.share.value != null ? E.verdict(v.short, oneIn(h.share.value), pct(h.share.value)) : E.verdictFew(v.short)}</h1>
+      {#if !v.range && h && h.share.n < v.launches}<p class="based">{W.based(h.share.n, v.launches)}</p>{/if}
       <p class="def">{@html v.sealed ? W.defSealed(v.frozenOn) : W.defNot(v.frozenOn)}</p>
     </div>
     <div class="hcard proof {pstate}" aria-live="polite">
@@ -141,8 +141,9 @@
       </section>
       <section aria-labelledby="t-pads">
         <h2 id="t-pads">{W.three.pads}<Help key="ed-pads" label={W.three.pads} /></h2>
+        {#if v.range}<p class="fig">{W.three.padsRange}</p>{:else}
         <p class="fig">{h?.share.value == null ? W.three.padsFew : oneIn(h.share.value) ? W.three.padsFig(oneIn(h.share.value)!) : W.three.padsPct(pct(h.share.value))} <span>{W.three.padsWhen(v.e.label.replace(/^Week of /, 'the week of '))}</span></p>
-        <ul>{#each v.e.note.slice(1, 3) as x, i (i)}<li>{x}</li>{/each}</ul>
+        <ul>{#each v.e.note.slice(1, 3) as x, i (i)}<li>{x}</li>{/each}</ul>{/if}
         <a class="go" href="/launchpads">{W.three.padsGo}</a>
       </section>
       <section aria-labelledby="t-narr">
@@ -162,7 +163,7 @@
 
   <div class="two">
     <section class="brief" aria-labelledby="brief-h">
-      <h2 id="brief-h">{three ? W.briefPads : W.briefH}<Help key="brief" label={three ? W.briefPads : W.briefH} /></h2>
+      <h2 id="brief-h">{v.range ? W.briefRange : three ? W.briefPads : W.briefH}<Help key="brief" label={v.range ? W.briefRange : three ? W.briefPads : W.briefH} /></h2>
       <ul>{#each v.e.note.slice(0, 6) as t, i (i)}<li>{t}</li>{/each}</ul>
       <p class="bfoot">{W.briefFoot(time(v.e.frozen_at))}</p>
     </section>

@@ -17,6 +17,7 @@ import (
 type editionRow struct {
 	ID         int        `json:"id"`
 	WeekOf     string     `json:"week_of"`
+	WeekTo     *string    `json:"week_to,omitempty"` // a range edition's last day; weekly editions have none
 	Label      string     `json:"label"`
 	FrozenAt   time.Time  `json:"frozen_at"`
 	AsOf       time.Time  `json:"as_of"`
@@ -34,16 +35,21 @@ type editionRow struct {
 	dataset    string
 }
 
-const editionCols = `id, week_of, frozen_at, as_of, method_version, dataset_sha256, note, publisher, memo_signature, memo_slot, memo_block_time, memo_status, dataset_path`
+const editionCols = `id, week_of, week_to, frozen_at, as_of, method_version, dataset_sha256, note, publisher, memo_signature, memo_slot, memo_block_time, memo_status, dataset_path`
 
 func (s *Server) scanEdition(row interface{ Scan(...any) error }) (editionRow, error) {
 	var e editionRow
 	var week time.Time
+	var to *time.Time
 	var note string
-	if err := row.Scan(&e.ID, &week, &e.FrozenAt, &e.AsOf, &e.Method, &e.SHA256, &note, &e.Publisher, &e.MemoSig, &e.MemoSlot, &e.MemoTime, &e.MemoStatus, &e.dataset); err != nil {
+	if err := row.Scan(&e.ID, &week, &to, &e.FrozenAt, &e.AsOf, &e.Method, &e.SHA256, &note, &e.Publisher, &e.MemoSig, &e.MemoSlot, &e.MemoTime, &e.MemoStatus, &e.dataset); err != nil {
 		return e, err
 	}
 	e.WeekOf, e.Label = week.Format("2006-01-02"), editions.Label(week)
+	if to != nil {
+		t := to.Format("2006-01-02")
+		e.WeekTo, e.Label = &t, editions.RangeLabel(week, *to)
+	}
 	if note != "" {
 		e.Note = strings.Split(note, "\n")
 	}

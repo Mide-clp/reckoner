@@ -26,7 +26,7 @@ export type LifeTables = {
   headline: Headline | null; all: Table; tables: Table[]; sentence?: { text: string };
 };
 export type Edition = {
-  id: number; week_of: string; label: string; frozen_at: string; as_of: string; method_version: number;
+  id: number; week_of: string; week_to?: string; label: string; frozen_at: string; as_of: string; method_version: number;
   dataset_sha256: string; note: string[]; publisher: string | null; memo: string;
   memo_status: 'unsigned' | 'sent' | 'confirmed'; memo_signature: string | null; memo_slot: number | null; memo_block_time: string | null;
   headline: Headline | null; launches: number;

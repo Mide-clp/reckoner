@@ -106,10 +106,10 @@ func dayRecords(ctx context.Context, db *pgxpool.Pool, kind string, from, to tim
 	return out, rows.Err()
 }
 
-// LoadLists reads the Lists section for the cohort week starting week.
-// Nil when no token first appeared on a list that week.
-func LoadLists(ctx context.Context, db *pgxpool.Pool, week time.Time) (*ListsSection, error) {
-	end := week.AddDate(0, 0, 7)
+// LoadLists reads the Lists section for the days from week up to end
+// (a cohort week, or a range edition's days). Nil when no token first
+// appeared on a list in them.
+func LoadLists(ctx context.Context, db *pgxpool.Pool, week, end time.Time) (*ListsSection, error) {
 	in, err := reportcard.Load(ctx, db, week, end)
 	if err != nil {
 		return nil, err
@@ -135,10 +135,9 @@ func LoadLists(ctx context.Context, db *pgxpool.Pool, week time.Time) (*ListsSec
 	return s, nil
 }
 
-// LoadNarratives reads the Narratives section as of the week's last day.
-// Nil when nothing had been named by then.
-func LoadNarratives(ctx context.Context, db *pgxpool.Pool, week time.Time) (*NarrSection, error) {
-	end := week.AddDate(0, 0, 7)
+// LoadNarratives reads the Narratives section as of the last day before
+// end. Nil when nothing had been named by then.
+func LoadNarratives(ctx context.Context, db *pgxpool.Pool, week, end time.Time) (*NarrSection, error) {
 	last := end.AddDate(0, 0, -1)
 	rows, err := db.Query(ctx, `
 		with c as (select * from narrative_calls where day <= $1),

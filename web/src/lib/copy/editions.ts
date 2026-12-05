@@ -13,6 +13,9 @@ export const editions = {
   /** "In the week of 30 Nov 2026, only 1 in 40 new tokens was still trading a week after launch." week: "Week of …" */
   verdict: (week: string, o: string | null, pct: string) =>
     o ? `In the ${lower(week)}, only ${o} new tokens was still trading a week after launch.` : `In the ${lower(week)}, ${pct} of new tokens were still trading a week after launch.`,
+  /** a range edition: Lists and Narratives only. label: '4 to 10 December 2026' */
+  verdictRange: (label: string) => `The edition for ${label}: what happened to each list's tokens, and to each narrative named.`,
+  rangeCell: 'Lists and Narratives',
   verdictFew: (week: string) => `In the ${lower(week)}, too few tokens reached a week old to give a number.`,
   def: `An edition is one week's final numbers. ${APP} fixes them once every token from that week is a week old. After that they never change. Each edition is also <b>sealed</b>: recorded on Solana, so you can prove nobody edited it later.`,
   sealedCount: (sealed: number, all: number) => (sealed === all ? (all === 1 ? 'It is sealed.' : `All ${word(all).toLowerCase()} are sealed.`) : sealed === 0 ? (all === 1 ? 'It is not sealed yet.' : `None of the ${word(all).toLowerCase()} is sealed yet.`) : `${word(sealed)} of the ${word(all).toLowerCase()} are sealed.`),
@@ -82,8 +85,9 @@ export const edition = {
   missing: 'There is no edition with this number.',
   allLink: 'See all editions',
   loadError: `${APP} could not load this edition just now. Nothing is lost. Try again in a moment.`,
-  title: (id: number) => `Weekly edition No. ${id} · ${APP}`,
+  title: (id: number) => `Edition No. ${id} · ${APP}`,
   /** Three sections, one seal. Shown when the edition's file holds Lists and Narratives. */
+  promiseRange: (id: number) => `Edition No. ${id}: Lists and Narratives, under one seal`,
   promiseAll: (id: number) => `Weekly edition No. ${id}: Lists, Launchpads and Narratives, under one seal`,
   three: {
     lists: 'Lists',
@@ -98,6 +102,7 @@ export const edition = {
     padsFig: (o: string) => `Only ${o} new tokens was still trading a week after launch.`,
     padsPct: (p: string) => `${p} of new tokens were still trading a week after launch.`,
     padsFew: 'Too few tokens were a week old to give a number.',
+    padsRange: `Launchpads are in the weekly editions, once every token of a week is a week old.`,
     padsWhen: (label: string) => `Launched ${label}.`,
     padsGo: 'Compare launchpads',
     fading: (k: number, day: string) => (k === 0 ? `None was fading on ${dayDate(day)}.` : k === 1 ? `One narrative was fading on ${dayDate(day)}.` : `${n(k)} narratives were fading on ${dayDate(day)}.`),
@@ -109,4 +114,5 @@ export const edition = {
     seal: 'One file holds all three sections, and one code made from it is the seal. If any number in any section changed, the code would stop matching.',
   },
   briefPads: 'Launchpads that week, in brief',
+  briefRange: 'This edition, in brief',
 };

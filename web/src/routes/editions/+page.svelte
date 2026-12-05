@@ -16,7 +16,7 @@
 
   const sealed = (e: Edition) => e.memo_status === 'confirmed';
   const short = (e: Edition) => `Week of ${date(e.week_of)}`;
-  const born = (e: Edition) => period(e.week_of, new Date(new Date(e.week_of + 'T00:00:00Z').getTime() + 6 * 864e5).toISOString().slice(0, 10));
+  const born = (e: Edition) => e.week_to ? period(e.week_of, e.week_to) : period(e.week_of, new Date(new Date(e.week_of + 'T00:00:00Z').getTime() + 6 * 864e5).toISOString().slice(0, 10));
   // the first freeze, when there is none yet: a week is frozen the second Monday after it starts, at 00:30 UTC
   // (core editions.AsOfFor), so the first is two Mondays after the week the first token followed was born in
   let first = $state<string | null>(null);
@@ -57,7 +57,7 @@
   <section class="hb" aria-labelledby="verdict">
     <div>
       <p class="promise">{W.promise}</p>
-      <h1 id="verdict">{h?.share.value != null ? W.verdict(short(top), o, pct(h.share.value)) : W.verdictFew(short(top))}</h1>
+      <h1 id="verdict">{top.week_to ? W.verdictRange(top.label) : h?.share.value != null ? W.verdict(short(top), o, pct(h.share.value)) : W.verdictFew(short(top))}</h1>
       <p class="def">{@html W.def} {W.sealedCount(nSealed, list.length)}</p>
       <p class="acts"><a class="btn accent" href={`/editions/${top.id}`}>{W.open}</a></p>
     </div>
@@ -91,7 +91,7 @@
             <tr>
               <td><a href={`/editions/${e.id}`}>No. {e.id}</a></td>
               <td data-label={W.cols.born}>{born(e)}</td>
-              <td class="r" data-label={W.cols.still}><span>{#if e.headline?.share.value != null}<b>{pct(e.headline.share.value)}</b><br /><small>{W.basedOn(e.headline.share.n)}</small>{:else}<small>{W.tooFew}</small>{/if}</span></td>
+              <td class="r" data-label={W.cols.still}><span>{#if e.week_to}<small>{W.rangeCell}</small>{:else if e.headline?.share.value != null}<b>{pct(e.headline.share.value)}</b><br /><small>{W.basedOn(e.headline.share.n)}</small>{:else}<small>{W.tooFew}</small>{/if}</span></td>
               <td data-label={W.cols.frozen}>{time(e.frozen_at)}</td>
               <td data-label={W.cols.sealed}>{@render glyph(sealed(e))}</td>
             </tr>
