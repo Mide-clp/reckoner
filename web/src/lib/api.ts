@@ -106,6 +106,8 @@ export const named = () => get<NamedList>('/api/narratives/named');
 // Narratives, the Solana view (A9): GeckoTerminal's busiest token groups through their Solana pools
 export type SolanaGroup = { id: string; name: string; pools: number; counted: number; change: number | null; volume: number | null; top: { name: string; pool: string; change: number } | null; stage: string };
 export type SolanaView = { from: string; stages_from: string; min_pools: number; max_pools: number; as_of?: string; compared_with?: string; early?: boolean; total?: number; beating?: number; groups: SolanaGroup[] };
+export type Meter = { day: string; at: string; calls: number; allowance: number; reserve: number; parts: { key: string; calls: number }[] };
+export const meter = () => get<Meter>('/api/meter');
 export const solanaView = () => get<SolanaView>('/api/narratives/solana');
 
 /** A10a: a pasted wallet's buys of tokens that were on a list that UTC day. The wallet is never stored. */

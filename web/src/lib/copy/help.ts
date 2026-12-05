@@ -5,6 +5,7 @@ import type { HelpEntry } from '$platform/context/help.svelte';
 import { APP } from './app';
 import { lists } from './lists';
 import { narratives } from './narratives';
+import { method } from './method';
 import { AGE_AFTER } from '#lib/format';
 
 export const help: Record<string, HelpEntry> = {
@@ -14,6 +15,8 @@ export const help: Record<string, HelpEntry> = {
   'list-range': { text: lists.help.range },
   'list-gone': { text: lists.help.gone },
   'list-random': { text: lists.help.random },
+  'meter-calls': { text: method.meter.help.calls },
+  'meter-share': { text: method.meter.help.share },
   'w-list': { text: lists.w.help.list },
   'w-appeared': { text: lists.w.help.appeared },
   'list-written': { text: `Each day's list is written to Solana as a fingerprint the night after, so nobody can change it later.` },

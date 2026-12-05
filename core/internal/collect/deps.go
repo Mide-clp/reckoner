@@ -41,7 +41,7 @@ func (d *Deps) Wire() {
 			return err
 		}
 		if d.DailyCalls > 0 {
-			return quota.Must(ctx, d.DB, AppHost, d.DailyCalls)
+			return quota.Must(ctx, d.DB, AppHost, AppCeiling(loop, d.DailyCalls))
 		}
 		return nil
 	}
@@ -96,4 +96,25 @@ func stopping(err error) bool {
 // execer is a pool or a transaction.
 type execer interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// Reserve is the part of the app's daily calls that only the Lists and
+// Narratives loops (and wallet look-ups) may spend, so the Launchpads loops,
+// which run all day, cannot leave the list recorder without calls in the
+// evening. Late in a UTC day those loops need a few hundred calls at most.
+const Reserve = 1000
+
+// reserved are the loops that may spend the whole day's calls.
+var reserved = map[string]bool{
+	"lists": true, "lists.coins": true, "followups": true, "controls": true, "panel": true,
+	"categories": true, "narratives": true, "narratives.members": true, "narratives.history": true,
+	"narratives.prices": true, "mood": true, "sol.price": true, "launchpads.map": true, "wallet": true,
+}
+
+// AppCeiling is the app-wide count a loop's call must stay under.
+func AppCeiling(loop string, daily int) int {
+	if reserved[loop] || daily <= Reserve {
+		return daily
+	}
+	return daily - Reserve
 }

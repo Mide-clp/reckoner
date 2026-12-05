@@ -139,7 +139,7 @@ func runServe(ctx context.Context, cfg Config) error {
 	c := &core{cfg: cfg, db: db, running: map[string]bool{}}
 	settings := api.Settings{WebDir: cfg.WebDir, EditionsDir: cfg.EditionsDir, AdminToken: cfg.AdminToken, Fixtures: cfg.Fixtures,
 		SolanaRPC: cfg.browserRPC(proof.Mainnet), Cluster: proof.Mainnet, SecretsOf: cfg.secrets,
-		TrustProxy: cfg.TrustProxy, Domain: cfg.Domain}
+		TrustProxy: cfg.TrustProxy, Domain: cfg.Domain, DailyCalls: cfg.DailyCalls}
 	if cfg.Live() && cfg.PublisherKeyFile != "" {
 		// a publisher signs only in live mode; replay never sends anything.
 		// Its key file may still be empty: it is loaded when first used.

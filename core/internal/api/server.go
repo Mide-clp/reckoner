@@ -38,6 +38,7 @@ type Settings struct {
 	Fixtures    string
 	TrustProxy  bool   // the server sits behind our own proxy (X-Forwarded-For)
 	Domain      string // the site's host, named in the sign-in message
+	DailyCalls  int    // the app's CoinGecko calls a UTC day, for the meter
 }
 
 // Erratum says a source failed.
@@ -124,6 +125,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/narratives/solana", s.solanaView)
 	m.HandleFunc("GET /api/wallet/{w}/listed-buys", s.listedBuys)
 	m.HandleFunc("GET /api/wallet/{w}/narratives", s.walletNarratives)
+	m.HandleFunc("GET /api/meter", s.meter)
 	m.HandleFunc("GET /api/cards/{kind}/{id}", s.cardPNG)
 	m.HandleFunc("GET /s/{kind}/{id}", s.sharePage)
 	m.HandleFunc("GET /api/mood", s.ready(s.mood))
