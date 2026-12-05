@@ -29,8 +29,8 @@ What each field must offer (duck typed; only what a code path uses is read):
                   (optional: none given means the app never stops mid call)
   db              kill_switch_on(conn) (native loop); write_ledger_row_now(conn,
                   run_id, row) (the ledger sink, unless ledger_writer is
-                  given); the research job helpers deadline.fail_timed_out and
-                  evals use (refresh_job_costs, finish_bundle, emit, connect)
+                  given); the job helpers deadline.fail_timed_out uses
+                  (refresh_job_costs, finish_bundle, emit, connect)
   ledger_writer   optional callable(conn, run_id, row): where emit_row writes
                   a row inside ledger_sink (the desk: platform.record_cost)
   tools           ToolContext, dispatch(ctx, name, args), to_openai(names),
@@ -41,7 +41,7 @@ What each field must offer (duck typed; only what a code path uses is read):
                   and MAX_CLAIMS, MAX_LIST_ITEMS for its partial reports
   sandbox         ALLOWED_TOOLS, DISALLOWED_TOOLS, make_guard(run_dir),
                   sandbox_settings() (the Claude Agent SDK loop)
-  claims          drop_unknown_claims (the research eval replay)
+  claims          drop_unknown_claims
   extract_json    callable(text) -> dict or None, the SDK loop's last resort
                   parse of a session's text result
 

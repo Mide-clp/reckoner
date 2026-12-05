@@ -108,7 +108,7 @@ CAP_STOP = "service over its own cap"
 
 
 # Task classes whose automatic fallback is off whatever the ai_fallback
-# setting says (TECHNICAL 7.5: the desk's task classes never move to another
+# setting says (the desk's task classes never move to another
 # service on their own). The operator's own list still applies to them. An
 # app names its own classes with set_auto_fallback; the research app names
 # none, so its chains are as before.

@@ -95,7 +95,7 @@ mux.HandleFunc("GET /r/{code}/card.png", func(w http.ResponseWriter, r *http.Req
 		http.Error(w, "The share image could not be drawn.", http.StatusInternalServerError)
 		return
 	}
-	card.AllowAddress = !rep.Sample // this card shows the wallet's short address, on purpose
+	card.AllowAddress = rep.Owner // the owner shares their own short address, on purpose
 	cards.Serve(w, r, card, sharecard.ParseSize(r.URL.Query().Get("size")))
 })
 ```
