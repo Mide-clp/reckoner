@@ -32,9 +32,15 @@ export type Edition = {
   headline: Headline | null; launches: number;
 };
 export type EditionFile = { name: string; rows: number | null; bytes: number; sha256: string; href: string };
+/** The week's Lists and Narratives in an edition (A11): in the same data file, so under the same seal. */
+export type EdListRow = { id?: string; tokens: number; n_24h: number; mean_24h: number | null; lo_24h: number | null; hi_24h: number | null; too_few: boolean; gone: number; gone_of: number; comparison?: EdListRow };
+export type EdDay = { day: string; kind: string; items: number; sha256: string };
+export type EdLists = { from: string; to: string; min_tokens: number; rows: EdListRow[]; days: EdDay[] };
+export type EdCall = { id: number; category_id: string; name: string; named_on: string; stage_named: string; stage: string; coins: number; warning_signs: number; signs_hit: number; vs_bitcoin: number | null };
+export type EdNarr = { day: string; named_this_week: number; calls: EdCall[]; days: EdDay[] };
 export type EditionDetail = {
   edition: Edition; files: EditionFile[]; dataset_href: string; cluster: string; rpc_url: string; card_url: string;
-  dataset: { cohort_from: string; cohort_to: string; launches: number; headline: Headline | null; tables: (Table & { definition: string })[] };
+  dataset: { cohort_from: string; cohort_to: string; launches: number; headline: Headline | null; tables: (Table & { definition: string })[]; lists?: EdLists; narratives?: EdNarr };
 };
 
 export class NotFound extends Error {}

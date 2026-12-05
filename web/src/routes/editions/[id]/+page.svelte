@@ -4,10 +4,11 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { edition as readEdition, NotFound, type EditionDetail } from '#lib/api';
-  import { date, longDate, n, oneIn, pct, time } from '#lib/format';
+  import { date, longDate, n, oneIn, pct, said, time } from '#lib/format';
   import { edition as W, editions as E } from '#lib/copy/editions';
   import { APP } from '#lib/copy/app';
   import { shell } from '#lib/copy/shell';
+  import { lists as LC } from '#lib/copy/lists';
   import { sha256Hex, verifyEdition, type Outcome } from '#lib/verify';
   import Help from '#lib/components/Help.svelte';
 
@@ -31,6 +32,27 @@
     const e = d.edition, h = e.headline ?? d.dataset?.headline ?? null, sealed = e.memo_status === 'confirmed' && !!e.memo_signature;
     const sealedOn = e.memo_block_time ? longDate(e.memo_block_time) : '';
     return { e, h, launches: e.launches ?? d.dataset?.launches ?? 0, sealed, sealedOn, short: `Week of ${date(e.week_of)}`, frozenOn: longDate(e.frozen_at), cite: W.cite(e.id, e.label, time(e.frozen_at), e.dataset_sha256, sealed ? e.memo_signature : null) };
+  });
+  // three sections, one seal (PLAN-v3 redraw 10, A11): only when the edition's file holds Lists and Narratives
+  const three = $derived.by(() => {
+    const ds = d?.dataset;
+    if (!ds || (!ds.lists && !ds.narratives)) return null;
+    const L = ds.lists ?? null, N = ds.narratives ?? null;
+    const judged = (L?.rows ?? []).filter((r) => !r.too_few && r.mean_24h != null);
+    const tr = judged.find((r) => r.id === 'trending_pools') ?? null;
+    let lfig = W.three.listsFew, rnd = '';
+    if (tr && tr.mean_24h != null) {
+      const lv = tr.lo_24h != null && tr.hi_24h != null && tr.lo_24h < 0 && tr.hi_24h > 0;
+      lfig = lv ? LC.headline.level : tr.mean_24h < 0 ? LC.headline.down(said(tr.mean_24h)) : LC.headline.up(said(tr.mean_24h));
+      const c = tr.comparison;
+      if (c && !c.too_few && c.mean_24h != null) rnd = W.three.random(c.mean_24h);
+    }
+    const by = [...judged].sort((a, b) => a.mean_24h! - b.mean_24h!);
+    const name = (id?: string) => LC.rows[(id ?? '') as keyof typeof LC.rows] ?? id ?? '';
+    const calls = N?.calls ?? [];
+    const fading = calls.filter((c) => c.stage === 'fading');
+    const shown = [...fading, ...calls.filter((c) => c.stage !== 'fading')].slice(0, 2);
+    return { L, N, lfig, rnd, worst: by.length > 1 ? by[0] : null, best: by.length > 1 ? by[by.length - 1] : null, name, fading, shown };
   });
   const pstate = $derived(!v ? 'none' : v.e.memo_status === 'sent' ? 'sent' : !v.sealed ? 'none' : phase === 'run' ? 'run' : phase === 'done' && out ? (out.fileOk && out.error ? 'wait' : out.fileOk && out.memoOk ? 'ok' : 'bad') : 'wait');
 
@@ -82,7 +104,7 @@
   <p class="crumbs"><a href="/editions">{W.all}</a> › No. {v.e.id}</p>
   <section class="hb" aria-labelledby="verdict">
     <div>
-      <p class="promise">{W.promise(v.e.id)}</p>
+      <p class="promise">{three ? W.promiseAll(v.e.id) : W.promise(v.e.id)}</p>
       <h1 id="verdict">{h?.share.value != null ? E.verdict(v.short, oneIn(h.share.value), pct(h.share.value)) : E.verdictFew(v.short)}</h1>
       {#if h && h.share.n < v.launches}<p class="based">{W.based(h.share.n, v.launches)}</p>{/if}
       <p class="def">{@html v.sealed ? W.defSealed(v.frozenOn) : W.defNot(v.frozenOn)}</p>
@@ -102,9 +124,45 @@
     </div>
   </section>
 
+  {#if three}
+    {@const t = three}
+    <div class="three">
+      <section aria-labelledby="t-lists">
+        <h2 id="t-lists">{W.three.lists}<Help key="ed-lists" label={W.three.lists} /></h2>
+        {#if t.L}
+          <p class="fig">{t.lfig} {#if t.rnd}<span>{t.rnd}</span>{/if}</p>
+          <ul>
+            {#if t.worst && t.worst.mean_24h != null}<li>{W.three.worst(t.name(t.worst.id), t.worst.mean_24h, t.worst.lo_24h, t.worst.hi_24h)}</li>{/if}
+            {#if t.best && t.best.mean_24h != null}<li>{W.three.best(t.name(t.best.id), t.best.mean_24h, t.best.lo_24h, t.best.hi_24h)}</li>{/if}
+            {#if t.L.days.length}<li>{W.three.listDays(t.L.days.length)}</li>{/if}
+          </ul>
+        {:else}<p class="fig">{W.three.listsFew}</p>{/if}
+        <a class="go" href="/">{W.three.listsGo}</a>
+      </section>
+      <section aria-labelledby="t-pads">
+        <h2 id="t-pads">{W.three.pads}<Help key="ed-pads" label={W.three.pads} /></h2>
+        <p class="fig">{h?.share.value == null ? W.three.padsFew : oneIn(h.share.value) ? W.three.padsFig(oneIn(h.share.value)!) : W.three.padsPct(pct(h.share.value))} <span>{W.three.padsWhen(v.e.label.replace(/^Week of /, 'the week of '))}</span></p>
+        <ul>{#each v.e.note.slice(1, 3) as x, i (i)}<li>{x}</li>{/each}</ul>
+        <a class="go" href="/launchpads">{W.three.padsGo}</a>
+      </section>
+      <section aria-labelledby="t-narr">
+        <h2 id="t-narr">{W.three.narr}<Help key="ed-narr" label={W.three.narr} /></h2>
+        {#if t.N}
+          <p class="fig">{W.three.fading(t.fading.length, t.N.day)} <span>{W.three.named(t.N.named_this_week)}</span></p>
+          <ul>
+            {#each t.shown as c (c.id)}<li>{W.three.call(c.name, c.signs_hit, c.warning_signs, c.vs_bitcoin)}</li>{/each}
+            <li>{W.three.every}</li>
+          </ul>
+        {:else}<p class="fig">{W.three.named(0)}</p>{/if}
+        <a class="go" href="/narratives">{W.three.narrGo}</a>
+      </section>
+    </div>
+    <p class="one-seal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.6v5.8c0 4.5-3.2 8-7.5 9.6-4.3-1.6-7.5-5.1-7.5-9.6V5.6z" /></svg>{W.three.seal}</p>
+  {/if}
+
   <div class="two">
     <section class="brief" aria-labelledby="brief-h">
-      <h2 id="brief-h">{W.briefH}</h2>
+      <h2 id="brief-h">{three ? W.briefPads : W.briefH}</h2>
       <ul>{#each v.e.note.slice(0, 6) as t, i (i)}<li>{t}</li>{/each}</ul>
       <p class="bfoot">{W.briefFoot(time(v.e.frozen_at))}</p>
     </section>
@@ -148,3 +206,16 @@
     <p class="foot">{W.filesFoot(d.files.find((f) => f.sha256 === v.e.dataset_sha256)?.name ?? '', v.sealed)}</p>
   </section>
 {/if}
+
+<style>
+  /* Three sections, one seal (PLAN-v3 redraw 10; prototype edition.html) */
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0 32px; }
+  .three section { padding: 18px 20px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .three h2 { font: 600 18px/26px var(--serif); margin: 0; display: flex; gap: 6px; align-items: baseline; }
+  .three .fig { font: 500 17px/24px var(--sans); margin: 0; } .three .fig span { color: var(--soft); }
+  .three ul { margin: 0; padding-left: 18px; font: 400 14px/21px var(--sans); color: var(--soft); } .three li { margin: 2px 0; }
+  .three .go { margin-top: auto; padding-top: 6px; font: 500 14px/20px var(--sans); }
+  .one-seal { font: 400 13px/18px var(--sans); color: var(--soft); margin: -20px 0 28px; display: flex; gap: 8px; align-items: center; }
+  .one-seal svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; flex: none; }
+  @media (max-width: 1023px) { .three { grid-template-columns: 1fr; } .one-seal { margin-top: -16px; } }
+</style>

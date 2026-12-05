@@ -1,7 +1,7 @@
 // Words for Weekly editions and One edition. From the prototype (editions.js, edition.js) with product review 1's
 // wording table applied: one verb for proof, verify (rows 31 to 36); frozen and sealed defined where they first meet
 // (finding 8); the base under the headline (row 7); one form per table cell (rows 9 and 10).
-import { n } from '#lib/format';
+import { n, chg, chgSay, dayDate } from '#lib/format';
 import { APP } from './app';
 
 const WORD = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
@@ -83,4 +83,30 @@ export const edition = {
   allLink: 'See all editions',
   loadError: `${APP} could not load this edition just now. Nothing is lost. Try again in a moment.`,
   title: (id: number) => `Weekly edition No. ${id} · ${APP}`,
+  /** PLAN-v3 redraw 10: three sections, one seal. Shown when the edition's file holds Lists and Narratives. */
+  promiseAll: (id: number) => `Weekly edition No. ${id}: Lists, Launchpads and Narratives, under one seal`,
+  three: {
+    lists: 'Lists',
+    pads: 'Launchpads',
+    narr: 'Narratives',
+    listsFew: "Too few tokens from Solana's trending list were a day old to give a number.",
+    random: (v: number) => `Random tokens: ${chgSay(v)}.`,
+    worst: (name: string, v: number, lo: number | null, hi: number | null) => `Worst: ${name}, ${chg(v)}` + (lo != null && hi != null ? ` (${chg(lo)} to ${chg(hi)})` : ''),
+    best: (name: string, v: number, lo: number | null, hi: number | null) => `Best: ${name}, ${chg(v)}` + (lo != null && hi != null ? ` (${chg(lo)} to ${chg(hi)})` : ''),
+    listDays: (k: number) => (k === 1 ? "The fingerprint of that week's one day of lists is in this file." : `The fingerprints of that week's ${n(k)} days of lists are in this file.`),
+    listsGo: 'See every list',
+    padsFig: (o: string) => `Only ${o} new tokens was still trading a week after launch.`,
+    padsPct: (p: string) => `${p} of new tokens were still trading a week after launch.`,
+    padsFew: 'Too few tokens were a week old to give a number.',
+    padsWhen: (label: string) => `Launched ${label}.`,
+    padsGo: 'Compare launchpads',
+    fading: (k: number, day: string) => (k === 0 ? `None was fading on ${dayDate(day)}.` : k === 1 ? `One narrative was fading on ${dayDate(day)}.` : `${n(k)} narratives were fading on ${dayDate(day)}.`),
+    named: (k: number) => (k === 0 ? `${APP} named none that week.` : k === 1 ? `${APP} named one that week.` : `${APP} named ${n(k)} that week.`),
+    call: (name: string, hit: number, all: number, vs: number | null) =>
+      `${name}: ${n(hit)} of ${n(all)} warning signs hit` + (vs == null ? '' : `, ${chgSay(vs)} against Bitcoin since it was named`),
+    every: 'Every named narrative is in the record, including the ones that did badly',
+    narrGo: 'See how every named narrative turned out',
+    seal: 'One file holds all three sections, and one code made from it is the seal. If any number in any section changed, the code would stop matching.',
+  },
+  briefPads: 'Launchpads that week, in brief',
 };

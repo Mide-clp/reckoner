@@ -120,6 +120,8 @@ func Files(ds *Dataset, r *publish.Result) (map[string][]byte, Manifest, error) 
 	_ = zw.Close()
 	out["launches.csv.gz"], rows["launches.csv.gz"] = gz.Bytes(), len(ls)
 
+	sectionFiles(ds, out, rows)
+
 	// sources.txt: the fingerprints of the CoinGecko answers every figure
 	// was counted from, one per line; its SHA-256 is sources.list_sha256
 	src := []byte(strings.Join(ds.Sources.list, "\n"))

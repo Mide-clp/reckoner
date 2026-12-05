@@ -70,6 +70,9 @@ export const help: Record<string, HelpEntry> = {
   sealed: { text: "Sealed means a code made from this edition's file was recorded on Solana. If anyone changed the file, the code would stop matching." },
   fingerprint: { text: 'A short code made from a file. If one character of the file changed, this code would change too.' },
   proof: { text: `Verifying proves these numbers were not edited after they came out. You do not have to take ${APP}'s word for it.` },
+  'ed-lists': { text: `Tokens that first appeared on each list that week, and what their price did a day later. The same rules as the Lists page.` },
+  'ed-pads': { text: `New tokens launched that week, and how many were still trading a week later.` },
+  'ed-narr': { text: `Every narrative ${APP} had named by the week's last day, where each one stood that day.` },
   files: { text: `The same numbers as files. Download them to check ${APP}'s work or use them yourself.` },
   rows: { text: 'How many lines of numbers the file holds.' },
 };

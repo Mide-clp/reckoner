@@ -48,6 +48,12 @@ func Freeze(ctx context.Context, db *pgxpool.Pool, asOf time.Time, kind, dir str
 	if r.Cohort.N == 0 {
 		return 0, fmt.Errorf("%w (week of %s)", ErrEmpty, week.Format("2 January 2006"))
 	}
+	if ds.Lists, err = LoadLists(ctx, db, week); err != nil {
+		return 0, err
+	}
+	if ds.Narratives, err = LoadNarratives(ctx, db, week); err != nil {
+		return 0, err
+	}
 	files, m, err := Files(ds, r)
 	if err != nil {
 		return 0, err

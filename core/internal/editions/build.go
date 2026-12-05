@@ -83,6 +83,9 @@ type Dataset struct {
 	Figures       map[string]FigureValue      `json:"figures"`
 	Mood          []model.MoodDay             `json:"mood"`
 	Sources       Sources                     `json:"sources"`
+	// the week's Lists and Narratives, under the same seal (A11)
+	Lists      *ListsSection `json:"lists,omitempty"`
+	Narratives *NarrSection  `json:"narratives,omitempty"`
 }
 
 // Sources says how many CoinGecko answers the edition was counted from, and
