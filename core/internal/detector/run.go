@@ -42,16 +42,22 @@ func Run(ctx context.Context, db *pgxpool.Pool, now time.Time, t Thresholds) err
 	if err := db.QueryRow(ctx, `select count(*) from narrative_runs where day = $1`, day).Scan(&done); err != nil || done > 0 {
 		return err
 	}
-	var screen, frozen, btc, pending int
+	var screen, frozen, btc, pending, out int
 	if err := db.QueryRow(ctx, `select (select count(*) from narrative_screen),
 		(select count(distinct m.category_id) from category_members m join narrative_screen s using (category_id) where m.day = $1),
 		(select count(*) from coin_days where coin_id = $2 and day = $1),
 		(select count(*) from (select distinct m.coin_id from category_members m join narrative_screen s using (category_id) where m.day = $1
-			union select $2 union select $3) w where not exists (select 1 from coin_history_reads h where h.coin_id = w.coin_id))`,
-		day, bitcoin, global).Scan(&screen, &frozen, &btc, &pending); err != nil {
+			and m.coin_id not in (select o.coin_id from coins_left_out o where o.day = m.day)
+			union select $2 union select $3) w where not exists (select 1 from coin_history_reads h where h.coin_id = w.coin_id)),
+		(select count(*) from coins_left_out_days where day = $1)`,
+		day, bitcoin, global).Scan(&screen, &frozen, &btc, &pending, &out); err != nil {
 		return err
 	}
 	note := ""
+	// the coins no narrative counts must be known first (coordinator, 5 Dec)
+	if out == 0 {
+		return ErrNotReady
+	}
 	if screen == 0 || frozen < screen || btc == 0 || pending > 0 {
 		if now.UTC().Hour() < LateHour || screen == 0 || frozen == 0 || btc == 0 {
 			return ErrNotReady
@@ -63,7 +69,7 @@ func Run(ctx context.Context, db *pgxpool.Pool, now time.Time, t Thresholds) err
 		id, name string
 		coins    []string
 	}
-	rows, err := db.Query(ctx, `select s.category_id, s.name, m.coin_id from narrative_screen s join category_members m on m.category_id = s.category_id and m.day = $1
+	rows, err := db.Query(ctx, `select s.category_id, s.name, m.coin_id from narrative_screen s join category_members m on m.category_id = s.category_id and m.day = $1 and m.coin_id not in (select o.coin_id from coins_left_out o where o.day = m.day)
 		order by s.rank, m.rank`, day)
 	if err != nil {
 		return err
@@ -174,7 +180,7 @@ func makeCall(ctx context.Context, tx pgx.Tx, cat, name string, day, now time.Ti
 		return err
 	}
 	if _, err := tx.Exec(ctx, `insert into narrative_call_members (call_id, rank, coin_id, price_usd, market_cap)
-		select $1, m.rank, m.coin_id, m.price_usd, m.market_cap from category_members m where m.day = $2 and m.category_id = $3`, id, day, cat); err != nil {
+		select $1, m.rank, m.coin_id, m.price_usd, m.market_cap from category_members m where m.day = $2 and m.category_id = $3 and m.coin_id not in (select o.coin_id from coins_left_out o where o.day = m.day)`, id, day, cat); err != nil {
 		return err
 	}
 	for _, c := range Conditions(stage, m) {
@@ -281,6 +287,8 @@ func Lines(ctx context.Context, db *pgxpool.Pool, day time.Time) ([]byte, int, e
 		cols int
 	}{
 		{`select 'run', to_char(ran_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), categories::text, placed::text, calls::text, coalesce(note, '') from narrative_runs where day = $1`, 6},
+		{`select 'left_out', o.coin_id, o.reason from coins_left_out o where o.day = $1
+			and exists (select 1 from category_members m join narrative_screen s using (category_id) where m.day = o.day and m.coin_id = o.coin_id) order by o.coin_id`, 3},
 		{`select 'call', category_id, stage, coalesce(leader, ''), name from narrative_calls where day = $1 order by category_id`, 5},
 		{`select 'member', c.category_id, m.rank::text, m.coin_id, coalesce(m.price_usd::text, ''), coalesce(m.market_cap::text, '')
 			from narrative_call_members m join narrative_calls c on c.id = m.call_id where c.day = $1 order by c.category_id, m.rank`, 6},

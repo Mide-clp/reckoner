@@ -37,6 +37,9 @@ func TestRunAndRecord(t *testing.T) {
 		exec(t, db, `insert into category_members (day, category_id, rank, coin_id, price_usd, market_cap, fetched_at) values ($1, 'ai', $2, $3, $4, 1, now())`,
 			d0, i+1, id, moves[id])
 	}
+	// a dollar token among the members: left out of the call, and named in the record
+	exec(t, db, `insert into category_members (day, category_id, rank, coin_id, price_usd, market_cap, fetched_at) values ($1, 'ai', 5, 'e', 1, 1, now())`, d0)
+	exec(t, db, `insert into coins_left_out (day, coin_id, reason) values ($1, 'e', 'in CoinGecko''s stablecoins group'), ($1, 'zz', 'not a member')`, d0)
 	point := func(id string, k int, price, mcap, vol float64) {
 		exec(t, db, `insert into coin_days (coin_id, day, price_usd, market_cap, volume, source) values ($1, $2, $3, $4, $5, 'history')`,
 			id, d0.AddDate(0, 0, -k), price, mcap, vol)
@@ -62,6 +65,12 @@ func TestRunAndRecord(t *testing.T) {
 		exec(t, db, `insert into coin_history_reads (coin_id, fetched_at, status) values ($1, now(), 200)`, id)
 	}
 	now := d0.Add(2 * time.Hour)
+	exec(t, db, `insert into coin_history_reads (coin_id, fetched_at, status) values ('d', now(), 404)`)
+	if err := detector.Run(ctx, db, now, detector.Defaults); err != detector.ErrNotReady {
+		t.Fatalf("before the day's left-out coins are known: %v", err)
+	}
+	exec(t, db, `insert into coins_left_out_days (day, groups, at) values ($1, 11, now()), ($2, 11, now())`, d0, d0.AddDate(0, 0, 1))
+	exec(t, db, `delete from coin_history_reads where coin_id = 'd'`)
 	if err := detector.Run(ctx, db, now, detector.Defaults); err != detector.ErrNotReady {
 		t.Fatalf("with d's history unread: %v", err)
 	}
@@ -86,6 +95,7 @@ func TestRunAndRecord(t *testing.T) {
 	// the next day: same numbers, so conditions are checked and no new call is made
 	d1 := d0.AddDate(0, 0, 1)
 	exec(t, db, `insert into category_members (day, category_id, rank, coin_id, fetched_at) select $1, category_id, rank, coin_id, now() from category_members where day = $2`, d1, d0)
+	exec(t, db, `insert into coins_left_out (day, coin_id, reason) select $1, coin_id, reason from coins_left_out where day = $2`, d1, d0)
 	exec(t, db, `insert into coin_days (coin_id, day, price_usd, market_cap, volume, source) select coin_id, $1, price_usd, market_cap, volume, 'markets' from coin_days where day = $2`, d1, d0)
 	if err := detector.Run(ctx, db, d1.Add(time.Hour), detector.Defaults); err != nil {
 		t.Fatal(err)
@@ -107,7 +117,7 @@ func TestRunAndRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(body)
-	if !strings.HasPrefix(s, "half-life narratives v1 2026-12-05\nrun\t2026-12-05T02:00:00Z\t1\t1\t1\t\ncall\tai\tbuilding\ta\tAI\nmember\tai\t1\ta\t14\t1\n") ||
+	if !strings.HasPrefix(s, "half-life narratives v1 2026-12-05\nrun\t2026-12-05T02:00:00Z\t1\t1\t1\t\nleft_out\te\tin CoinGecko's stablecoins group\ncall\tai\tbuilding\ta\tAI\nmember\tai\t1\ta\t14\t1\n") ||
 		!strings.Contains(s, "condition\tai\tbreadth_share\t>=\t35\t75\n") {
 		t.Errorf("record:\n%s", s)
 	}

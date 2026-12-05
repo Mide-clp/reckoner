@@ -77,6 +77,13 @@ func TestMembersAndHistory(t *testing.T) {
 	if n := count(t, d, `select count(*) from narrative_screen_skips where category_id in ('small', 'usd-stablecoin')`); n != 2 {
 		t.Errorf("skips %d", n)
 	}
+	// the coins no narrative counts: every left-out group read once, the day marked complete
+	if n := count(t, d, `select count(*) from coins_left_out where day = '2026-12-05' and coin_id = 'liquid-staked-eth-3' and reason = 'in CoinGecko''s liquid-staked-eth group'`); n != 1 {
+		t.Error("a liquid-staked coin is not left out")
+	}
+	if n := count(t, d, `select count(*) from coins_left_out_days where day = '2026-12-05' and groups = 11`); n != 1 || calls["/coins/markets?stablecoins"] != 1 {
+		t.Errorf("left-out day not marked, or stablecoins read %d times", calls["/coins/markets?stablecoins"])
+	}
 	// a group whose coins sit still is left out whatever its name
 	if n := count(t, d, `select count(*) from narrative_screen_skips where category_id = 'still' and reason like '25 of its 25 coins moved less than 5%'`); n != 1 {
 		t.Error("a group of still coins was screened")

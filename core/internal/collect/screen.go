@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/mide-clp/half-life/core/internal/cg"
 )
 
 // Narratives' loops (PLAN-v3.1, "Narratives without the harness").
@@ -152,7 +154,73 @@ func (d *Deps) Members(ctx context.Context) error {
 			return err
 		}
 	}
-	return nil
+	return d.leftOut(ctx, c, day)
+}
+
+// LeftOutGroups are CoinGecko's groups whose coins follow the dollar or
+// another coin. A coin among the 250 largest of any of them is left out of
+// every narrative's frozen coins (coordinator, 5 Dec), as is a coin that
+// moved less than ScreenStill percent in 30 days.
+var LeftOutGroups = []string{"stablecoins", "synthetic-dollar", "yield-bearing-stablecoins", "wrapped-tokens", "bridged-tokens", "bridged-stablecoins",
+	"liquid-staking-tokens", "liquid-restaking-tokens", "liquid-staked-eth", "liquid-staked-sol", "liquid-staked-btc"}
+
+// leftOut decides, once a UTC day, which coins no narrative counts. Each
+// group's answer is kept whole; a run stopped part way goes on from the
+// groups not yet read. The day is marked complete once every group is in.
+func (d *Deps) leftOut(ctx context.Context, c *cg.Caller, day time.Time) error {
+	var done int
+	if err := d.DB.QueryRow(ctx, `select count(*) from coins_left_out_days where day = $1`, day).Scan(&done); err != nil || done > 0 {
+		return err
+	}
+	for _, g := range LeftOutGroups {
+		var have int
+		if err := d.DB.QueryRow(ctx, `select count(*) from category_reads where day = $1 and source = 'left_out_group' and key = $2 and status = 200`, day, g).Scan(&have); err != nil {
+			return err
+		}
+		if have > 0 {
+			continue
+		}
+		r, err := c.Raw(ctx, "/coins/markets", url.Values{"vs_currency": {"usd"}, "category": {g}, "order": {"market_cap_desc"}, "per_page": {"250"}, "page": {"1"}})
+		if err != nil {
+			return fmt.Errorf("left-out group %s: %w", g, err)
+		}
+		var rows []struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal(r.Body, &rows); err != nil {
+			return fmt.Errorf("left-out group %s: %w", g, err)
+		}
+		tx, err := d.DB.Begin(ctx)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `insert into category_reads (day, source, key, fetched_at, status, body, resp_hash) values ($1, 'left_out_group', $2, $3, $4, $5, $6)
+			on conflict (day, source, key) do update set fetched_at = excluded.fetched_at, status = excluded.status, body = excluded.body, resp_hash = excluded.resp_hash`,
+			day, g, d.now(), r.Status, nullJSON(r.Body), hashOf(r)); err != nil {
+			tx.Rollback(ctx)
+			return err
+		}
+		for _, x := range rows {
+			if x.ID == "" {
+				continue
+			}
+			if _, err := tx.Exec(ctx, `insert into coins_left_out (day, coin_id, reason) values ($1, $2, $3) on conflict do nothing`,
+				day, x.ID, "in CoinGecko's "+g+" group"); err != nil {
+				tx.Rollback(ctx)
+				return err
+			}
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return err
+		}
+	}
+	if _, err := d.DB.Exec(ctx, `insert into coins_left_out (day, coin_id, reason)
+		select distinct on (coin_id) day, coin_id, $2 from category_members where day = $1 and abs(change_30d) < $3 order by coin_id
+		on conflict do nothing`, day, fmt.Sprintf("moved less than %g%% in 30 days", ScreenStill), ScreenStill); err != nil {
+		return err
+	}
+	_, err := d.DB.Exec(ctx, `insert into coins_left_out_days (day, groups, at) values ($1, $2, $3) on conflict do nothing`, day, len(LeftOutGroups), d.now())
+	return err
 }
 
 // pickScreen picks the screen from today's category totals; with none yet
