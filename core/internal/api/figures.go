@@ -2,10 +2,8 @@ package api
 
 import (
 	"context"
-	"math"
 	"net/http"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -162,33 +160,6 @@ func padOut(res *publish.Result, p publish.PadInfo, def string) padJSON {
 	return out
 }
 
-func (s *Server) launchpads(w http.ResponseWriter, r *http.Request) {
-	res, _ := s.result()
-	c := choice(r)
-	var pads []padJSON
-	var readAt *time.Time
-	for _, p := range res.Pads {
-		pads = append(pads, padOut(res, p, c.Def.Key))
-		if p.ReadAt != nil && (readAt == nil || p.ReadAt.After(*readAt)) {
-			readAt = p.ReadAt
-		}
-	}
-	others := []map[string]string{}
-	rows, err := s.DB.Query(r.Context(), `select distinct lp.dex_id from launch_pools lp
-		where not exists (select 1 from launchpads p where lp.dex_id = any(p.dex_ids)) order by 1`)
-	if err == nil {
-		for rows.Next() {
-			var d string
-			if rows.Scan(&d) == nil {
-				others = append(others, map[string]string{"dex_id": d, "why": "This venue is not tied to one launchpad, so it is not guessed."})
-			}
-		}
-		rows.Close()
-	}
-	s.writeJSON(w, 200, map[string]any{"definition": c.Def.Key, "floor": c.Floor, "alive": c.Alive,
-		"cohort": cohortOf(res.Cohort), "as_of": res.AsOf, "launchpads": pads, "mapping_read_at": readAt, "other_venues": others})
-}
-
 type rowJSON struct {
 	lifetable.Row
 	FigureID string `json:"figure_id"`
@@ -287,160 +258,4 @@ func (s *Server) lifeTables(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, 200, map[string]any{"definition": c.Def.Key, "floor": c.Floor, "alive": c.Alive, "cohort": cohortOf(wk), "weeks": weeks,
 		"as_of": res.AsOf, "headline": res.HeadlineFor(publish.All, c.Def.Key), "sentence": res.SentenceFor(publish.All, c.Def.Key),
 		"all": tableOut(res, publish.All, c.Def.Key, wk), "tables": tables})
-}
-
-func (s *Server) launchpad(w http.ResponseWriter, r *http.Request) {
-	res, _ := s.result()
-	c := choice(r)
-	p, ok := res.Pad(r.PathValue("id"))
-	if !ok {
-		writeErr(w, 404, "There is no launchpad with that name.")
-		return
-	}
-	k := res.Cohort.Key()
-	fu := res.Funnels[p.ID+"|"+k]
-	ids := map[string]string{}
-	for _, st := range []string{"launched", "graduated", "liquid_7d", "listed"} {
-		ids[st] = publish.FunnelID(p.ID, k, st)
-	}
-	q := "launchpads=" + p.ID + "&floor=" + strconv.Itoa(c.Floor) + "&alive=" + c.Alive
-	s.writeJSON(w, 200, map[string]any{
-		"launchpad": padOut(res, p, c.Def.Key), "cohort": cohortOf(res.Cohort), "as_of": res.AsOf,
-		"definition": c.Def.Key, "floor": c.Floor, "alive": c.Alive,
-		"headline": res.HeadlineFor(p.ID, c.Def.Key), "sentence": res.SentenceFor(p.ID, c.Def.Key),
-		"table": tableOut(res, p.ID, c.Def.Key, res.Cohort), "all": tableOut(res, publish.All, c.Def.Key, res.Cohort),
-		"funnel": map[string]any{"launched": fu.Launched, "graduated": fu.Graduated, "liquid_7d": fu.Liquid7d, "listed": fu.Listed, "old_7d": fu.Old7d,
-			"figure_ids": ids, "sentence": note.Funnel(p.Name, fu.Launched, fu.Graduated, fu.Listed, res.AsOf, res.Kind,
-				[]string{ids["launched"], ids["graduated"], ids["listed"]})},
-		"runners": res.Runners[p.ID+"|"+k], "runners_figure_id": publish.RunnersID(p.ID, k),
-		"runners_sentence": note.Runners(p.Name, res.Runners[p.ID+"|"+k], res.AsOf, res.Kind, []string{publish.RunnersID(p.ID, k)}),
-		"embed_url":        "/embed/curve?" + q, "card_url": "/card/launchpad/" + p.ID + ".png",
-	})
-}
-
-// cohorts is the cohort grid: one row per day of birth, newest first.
-func (s *Server) cohorts(w http.ResponseWriter, r *http.Request) {
-	res, _ := s.result()
-	c := choice(r)
-	pad := r.URL.Query().Get("launchpad")
-	byDay := map[string][]lifetable.Launch{}
-	for _, l := range res.Data.Launches {
-		if pad != "" && pad != publish.All && l.Launchpad != pad {
-			continue
-		}
-		byDay[l.BornAt.Format("2006-01-02")] = append(byDay[l.BornAt.Format("2006-01-02")], l)
-	}
-	var days []string
-	for d := range byDay {
-		days = append(days, d)
-	}
-	sort.Sort(sort.Reverse(sort.StringSlice(days)))
-	if len(days) > 14 {
-		days = days[:14]
-	}
-	type cell struct {
-		Age      string   `json:"age"`
-		Survival *float64 `json:"survival"`
-		Lo       *float64 `json:"lo"`
-		Hi       *float64 `json:"hi"`
-		N        int      `json:"n"`
-		NotYet   bool     `json:"not_yet"`
-		Reason   string   `json:"reason,omitempty"`
-	}
-	type row struct {
-		Day   string `json:"day"`
-		N     int    `json:"n"`
-		Cells []cell `json:"cells"`
-	}
-	out := []row{}
-	for _, d := range days {
-		t := lifetable.Compute(byDay[d], c.Def, res.AsOf)
-		rw := row{Day: d, N: t.N}
-		for _, x := range t.Rows {
-			rw.Cells = append(rw.Cells, cell{Age: x.Age, Survival: x.Survival, Lo: x.Lo, Hi: x.Hi, N: x.AtRisk, NotYet: x.AtRisk == 0 && x.NotYet > 0, Reason: x.Reason})
-		}
-		out = append(out, rw)
-	}
-	s.writeJSON(w, 200, map[string]any{"definition": c.Def.Key, "launchpad": pad, "rows": out,
-		"note": "Each day of birth is its own small group, so many cells have too few tokens to print a share."})
-}
-
-func (s *Server) checks(w http.ResponseWriter, r *http.Request) {
-	res, _ := s.result()
-	pad := r.URL.Query().Get("launchpad")
-	if pad == "" {
-		pad = publish.All
-	}
-	sub := 0
-	var ages []float64 // minutes from birth to the check, one per launch
-	for _, l := range res.Data.Launches {
-		cs := res.Data.Checks[l.ID]
-		if (pad == publish.All || l.Launchpad == pad) && len(cs) > 0 {
-			sub++
-			ages = append(ages, cs[0].ReadAt.Sub(l.BornAt).Minutes())
-		}
-	}
-	// the checks are read when a launch is sampled, not at its birth
-	var age map[string]any
-	if len(ages) > 0 {
-		sort.Float64s(ages)
-		age = map[string]any{"min_minutes": math.Round(ages[0]), "median_minutes": math.Round(ages[len(ages)/2]), "max_minutes": math.Round(ages[len(ages)-1])}
-	}
-	s.writeJSON(w, 200, map[string]any{"launchpad": pad, "subsample": sub, "checks": res.Checks[pad], "age_at_check": age,
-		"note": "Five safety checks are run on some of the tokens checked. Each runs when the token is first checked, ten minutes to two hours after launch (age_at_check), not at launch. By then holder shares may already show early trading. CoinGecko's holder numbers are in beta, as its documentation says."})
-}
-
-func (s *Server) deaths(w http.ResponseWriter, r *http.Request) {
-	res, _ := s.result()
-	c := choice(r)
-	pad := r.URL.Query().Get("launchpad")
-	if pad == "" {
-		pad = publish.All
-	}
-	def := c.Def.Key
-	if c.Def.Trading {
-		def = "liquid_5k"
-	}
-	causes := res.Causes[pad+"|"+def]
-	dead := 0
-	for _, x := range causes {
-		dead += x.Count
-	}
-	s.writeJSON(w, 200, map[string]any{"launchpad": pad, "definition": def, "cohort": cohortOf(res.Cohort), "dead": dead, "causes": causes,
-		"note": "CoinGecko reports liquidity events for PumpSwap and Meteora DAMM v2 only. A token gone on any other venue is “not covered”. One whose pool has not been read since is “not read”. Neither is folded into “faded away”. A removal's transaction signature is shown because it is the evidence for “liquidity removed”, a claim about the pool. Early buys' signatures are never shown: they lead to the buyers."})
-}
-
-func (s *Server) figure(w http.ResponseWriter, r *http.Request) {
-	res, _ := s.result()
-	id := r.PathValue("id")
-	f, ok := res.Figures[id]
-	if !ok {
-		writeErr(w, 404, "There is no figure with that id.")
-		return
-	}
-	type source struct {
-		Hash      string    `json:"hash"`
-		URL       string    `json:"url"`
-		FetchedAt time.Time `json:"fetched_at"`
-		Bytes     int       `json:"bytes"`
-	}
-	srcs := []source{}
-	limit := f.Hashes
-	if len(limit) > 50 {
-		limit = limit[:50]
-	}
-	if len(limit) > 0 {
-		rows, err := s.DB.Query(r.Context(), `select hash, url, fetched_at, bytes from responses where hash = any($1) order by fetched_at desc`, limit)
-		if err == nil {
-			for rows.Next() {
-				var x source
-				if rows.Scan(&x.Hash, &x.URL, &x.FetchedAt, &x.Bytes) == nil {
-					srcs = append(srcs, x)
-				}
-			}
-			rows.Close()
-		}
-	}
-	s.writeJSON(w, 200, map[string]any{"figure": f, "sources": srcs, "sources_total": len(f.Hashes),
-		"pools_href": "/api/pools?figure=" + id})
 }

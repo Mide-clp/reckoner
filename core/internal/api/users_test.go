@@ -23,8 +23,8 @@ import (
 	"github.com/mide-clp/half-life/core/internal/testdb/synthset"
 )
 
-// TestWalletSignInPrivacyAndDelete: buyers are public only as aggregates;
-// a wallet signs in, sees that it is signed in, then deletes its data.
+// TestWalletSignInPrivacyAndDelete: a wallet signs in, sees that it is
+// signed in, then deletes its data.
 func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	db := testdb.Open(t)
 	ctx := context.Background()
@@ -82,15 +82,6 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 		return resp.StatusCode, out, string(raw)
 	}
 
-	// public buyers: bands, no addresses
-	code, out, raw := do("GET", "/api/buyers", nil)
-	if code != 200 || len(out["bands"].([]any)) != 3 {
-		t.Fatalf("buyers: %d %.300s", code, raw)
-	}
-	if strings.Contains(raw, me) || strings.Contains(raw, r0.Buyers[1].Wallet) {
-		t.Fatal("a wallet address is public without its owner's choice")
-	}
-
 	// signed out: nothing private
 	if _, out, _ := do("GET", "/api/me", nil); out["signed_in"] != false {
 		t.Errorf("me signed out = %v", out)
@@ -129,7 +120,7 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 		t.Errorf("sessions = %d, hash bytes = %d", sessions, len(stored))
 	}
 
-	_, out, _ = do("GET", "/api/me", nil)
+	_, out, _ := do("GET", "/api/me", nil)
 	if out["signed_in"] != true || out["wallet"] != me {
 		t.Fatalf("me = %v", out)
 	}
@@ -161,9 +152,6 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	}
 	if _, out, _ := do("GET", "/api/me", nil); out["signed_in"] != false {
 		t.Error("still signed in after delete")
-	}
-	if _, _, raw := do("GET", "/api/buyers", nil); strings.Contains(raw, me) {
-		t.Error("a deleted wallet is still listed")
 	}
 }
 

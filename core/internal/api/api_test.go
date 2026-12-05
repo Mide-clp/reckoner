@@ -114,10 +114,15 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		fig = id
 		break
 	}
-	routes := []string{"/healthz", "/api/meta", "/api/launchpads", "/api/launchpads/" + pad, "/api/life-tables", "/api/cohorts",
-		"/api/checks", "/api/deaths", "/api/figures/" + fig, "/api/pools?figure=" + fig, "/api/narratives", "/api/lists/card", "/api/lists/trending_pools", "/api/narratives/named", "/api/narratives/solana", "/api/mood", "/api/buyers",
+	routes := []string{"/healthz", "/api/meta", "/api/life-tables", "/api/lists/card", "/api/lists/trending_pools", "/api/narratives/named", "/api/narratives/solana",
 		"/api/editions", "/api/editions/1", "/api/editions/1/dataset.json", "/api/editions/1/memo"}
 	// the operator's status needs the admin token (audit 5 Dec, item 12)
+	// the routes no page read are gone (audit 5 Dec, item 22)
+	for _, p := range []string{"/api/launchpads", "/api/launchpads/" + pad, "/api/figures/" + fig, "/api/buyers", "/api/mood", "/api/deaths"} {
+		if code, _ := get(p); code == 200 {
+			t.Errorf("%s still answers", p)
+		}
+	}
 	for _, p := range []string{"/api/pipeline", "/api/ops"} {
 		if code, _ := get(p); code != 401 {
 			t.Errorf("%s without the admin token: %d", p, code)

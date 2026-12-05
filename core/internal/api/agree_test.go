@@ -56,70 +56,22 @@ func agree(t *testing.T, get func(string) (int, string)) {
 		Tables   []table                `json:"tables"`
 	}
 	decode("/api/life-tables", &lt)
-	var pads struct {
-		Launchpads []struct {
-			ID           string   `json:"id"`
-			N            int      `json:"n"`
-			BornEstimate *int     `json:"born_estimate"`
-			SampledShare *float64 `json:"sampled_share"`
-			HalfLife     string   `json:"half_life"`
-			Survival     map[string]struct {
-				Value *float64 `json:"value"`
-			} `json:"survival"`
-		} `json:"launchpads"`
-	}
-	decode("/api/launchpads", &pads)
-
 	// tokens followed in the cohort week: one number everywhere
 	if lt.Cohort.From != meta.Cohort.From || lt.All.N != meta.Cohort.N {
 		t.Errorf("cohort %s n %d in life tables, %s n %d in meta", lt.Cohort.From, lt.All.N, meta.Cohort.From, meta.Cohort.N)
 	}
-	sum, tsum := 0, 0
-	for _, p := range pads.Launchpads {
-		sum += p.N
-	}
+	tsum := 0
 	for _, x := range lt.Tables {
 		tsum += x.N
 	}
-	if sum != meta.Cohort.N || tsum != meta.Cohort.N {
-		t.Errorf("followed: launchpads add to %d, tables to %d, cohort says %d", sum, tsum, meta.Cohort.N)
+	if tsum != meta.Cohort.N {
+		t.Errorf("followed: tables add to %d, cohort says %d", tsum, meta.Cohort.N)
 	}
 	// estimated births and the sampled share: the same on every route
 	if !sameInt(meta.BornEstimate, lt.All.BornEstimate) || !sameFloat(meta.SampledShare, lt.All.SampledShare) {
 		t.Errorf("all launchpads: meta born %v share %v, life tables born %v share %v",
 			deref(meta.BornEstimate), derefF(meta.SampledShare), deref(lt.All.BornEstimate), derefF(lt.All.SampledShare))
 	}
-	byPad := map[string]table{}
-	for _, x := range lt.Tables {
-		byPad[x.Launchpad] = x
-	}
-	for _, p := range pads.Launchpads {
-		x := byPad[p.ID]
-		if p.N != x.N || !sameInt(p.BornEstimate, x.BornEstimate) || !sameFloat(p.SampledShare, x.SampledShare) || p.HalfLife != x.HalfLife {
-			t.Errorf("%s: launchpads n %d born %v half-life %q; life tables n %d born %v half-life %q",
-				p.ID, p.N, deref(p.BornEstimate), p.HalfLife, x.N, deref(x.BornEstimate), x.HalfLife)
-		}
-		if p.BornEstimate != nil && *p.BornEstimate < p.N {
-			t.Errorf("%s: %d born but %d followed", p.ID, *p.BornEstimate, p.N)
-		}
-		for _, row := range x.Rows {
-			if !sameFloat(p.Survival[row.Age].Value, row.Survival) {
-				t.Errorf("%s at %s: %v on launchpads, %v in life tables", p.ID, row.Age, derefF(p.Survival[row.Age].Value), derefF(row.Survival))
-			}
-		}
-
-		// the launchpad's own page: the same week and the same figures as
-		// the front page's row for it
-		var page struct {
-			Cohort struct{ From string } `json:"cohort"`
-			Table  table                 `json:"table"`
-		}
-		decode("/api/launchpads/"+p.ID, &page)
-		if page.Cohort.From != meta.Cohort.From || page.Table.N != p.N || page.Table.HalfLife != p.HalfLife {
-			t.Errorf("%s page: week %s n %d, front page week %s n %d", p.ID, page.Cohort.From, page.Table.N, meta.Cohort.From, p.N)
-		}
-	}
-
 	// one set of words per meaning; "trading" is only the swap test
 	for _, d := range meta.Definitions {
 		if d.Name == "" || d.Says == "" || d.Means == "" {
