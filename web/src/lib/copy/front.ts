@@ -55,6 +55,7 @@ export const chart = {
   born: 'launch',
   halfGone: (tick: string) => `half were gone within ${tick}`,
   all: (v: string) => `All ${v}`,
+  apart: 'A dot off the line is an age only the earliest tokens have reached. It can sit above the line until more tokens are that old.',
   aria: (name: string, parts: string[]) => `Line chart: ${name} tokens still trading by age. ${parts.join(', ')}.`,
 };
 

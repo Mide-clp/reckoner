@@ -24,6 +24,8 @@
     for (let i = 0; i < ages.length; i++) {
       const r = rs.find((x) => x.age === ages[i]);
       if (!r || r.survival == null) break;
+      // the line never rises: an age above the one before it is drawn as a dot of its own
+      if (last != null && r.survival > last) break;
       d += ` H${X(i + 1)} V${Y(r.survival)}`;
       last = r.survival; li = i + 1;
     }
@@ -64,7 +66,9 @@
       {#if big || (a !== '6h' && a !== '3d')}<text x={X(i + 1)} y={H - 10} text-anchor={!big && i === ages.length - 1 ? 'end' : 'middle'}>{AGE_TICK[a]}</text>{/if}
     {/each}
     {#each points as q (q.a)}
-      {#if q.i === p.li}
+      {#if q.i > p.li}
+        <circle cx={X(q.i)} cy={Y(q.r!.survival!)} r="4" class="hero-apart" /><text x={X(q.i)} y={Y(q.r!.survival!) - 10} text-anchor="middle" class="s">{pct(q.r!.survival)}</text>
+      {:else if q.i === p.li}
         <circle cx={X(q.i)} cy={Y(q.r!.survival!)} r="5" class="hero-end" />
       {:else}
         <circle cx={X(q.i)} cy={Y(q.r!.survival!)} r="3.5" class="fi" />
@@ -81,4 +85,10 @@
       <text x={X(hi) + 8} y={halfY} class="g halo">{chart.halfGone(AGE_TICK[half ?? '1h'])}</text>
     {/if}
   </svg>
+  {#if points.some((q) => q.i > p.li)}<p class="hc-apart">{chart.apart}</p>{/if}
 </div>
+
+<style>
+  .hero-apart { fill: var(--surface); stroke: var(--soft); stroke-width: 1.8; }
+  .hc-apart { margin: 6px 0 0; font: 400 13px/18px var(--sans); color: var(--soft); }
+</style>

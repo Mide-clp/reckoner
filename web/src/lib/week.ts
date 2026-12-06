@@ -5,13 +5,17 @@ import type { Share } from './format';
 /** The ages the first read draws: the ones /api/meta lists, born to 7 days. */
 export const firstReadAges = (m: Meta) => m.ages.map((a) => a.key).filter((k) => k !== '30d');
 
-/** The oldest age with a share, and its row: 7 days in a full week, earlier while the week is young. */
+/** The oldest age with a share that is not above an earlier age's share, and its row: 7 days in a full week,
+ *  earlier while the week is young. Each age is counted from the tokens old enough to reach it, so a later age can
+ *  come out above an earlier one while few tokens are that old; such an age does not lead the page. */
 export function latest(t: Table, ages: string[]): { age: string; row: Row } | null {
-  for (let i = ages.length - 1; i >= 0; i--) {
-    const row = t.rows.find((r) => r.age === ages[i]);
-    if (row && row.survival != null) return { age: ages[i], row };
+  let out: { age: string; row: Row } | null = null, low = Infinity;
+  for (const age of ages) {
+    const row = t.rows.find((r) => r.age === age);
+    if (!row || row.survival == null) continue;
+    if (row.survival <= low) { out = { age, row }; low = row.survival; }
   }
-  return null;
+  return out;
 }
 
 export const shareOf = (r: Row): Share => ({ k: r.alive, n: r.at_risk, value: r.survival, lo: r.lo, hi: r.hi });
