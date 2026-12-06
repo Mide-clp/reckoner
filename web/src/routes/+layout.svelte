@@ -96,7 +96,7 @@
   {@render children()}
   <footer class="colophon">
     <span>
-      <Credit inline of={['coingecko', 'geckoterminal']} />{#if meta} <span>{shell.asRead(time(meta.read_at))}</span>{/if}
+      <Credit inline of={['coingecko', 'geckoterminal']} />{#if meta}<span style="margin-left: 14px">{shell.asRead(time(meta.read_at))}</span>{/if}
     </span>
     {#if meta?.last_edition}
       <span><a href={`/editions/${meta.last_edition.day}`}>{shell.latestEdition(date(meta.last_edition.day))}</a></span>

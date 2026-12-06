@@ -263,8 +263,25 @@ func (s *Server) everyFrom(ctx context.Context) *time.Time {
 // open pool; nil while its moves wait for a hand check.
 func (s *Server) padMoved(ctx context.Context, p padInfo, now time.Time) (*lifetable.Share, bool, error) {
 	var n, k int
-	if err := s.DB.QueryRow(ctx, `select count(*), count(*) filter (where graduated_at is not null) from launches
-		where launchpad_id = any($1) and born_at <= $2`, p.IDs, now.Add(-24*time.Hour)).Scan(&n, &k); err != nil {
+	rows, err := s.DB.Query(ctx, `select launchpad_id, count(*), count(*) filter (where graduated_at is not null) from launches
+		where launchpad_id = any($1) and born_at <= $2 group by 1`, p.IDs, now.Add(-24*time.Hour))
+	if err != nil {
+		return nil, false, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var pn, pk int
+		if err := rows.Scan(&id, &pn, &pk); err != nil {
+			return nil, false, err
+		}
+		// all launchpads together leaves out any whose moves wait for a hand check
+		if p.ID == publish.All && pn >= lifetable.MinSample && float64(pk) > unusualMoved*float64(pn) && !handChecked[id] {
+			continue
+		}
+		n, k = n+pn, k+pk
+	}
+	if err := rows.Err(); err != nil {
 		return nil, false, err
 	}
 	sh := lifetable.NewShare(k, n)

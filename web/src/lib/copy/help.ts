@@ -150,4 +150,11 @@ export const help: Record<string, HelpEntry> = {
   'pad-state': { text: 'On the curve: still on the launchpad. Open pool: it moved to one. Gone: its pool holds almost nothing.' },
   'pad-holds': { text: "The money in the token's pool when it was last checked." },
   'pad-counted': { text: 'The rules behind every number on this page.' },
+  'cmp-name': { text: 'The site where a token is created. Open one to see it in depth.' },
+  'cmp-day': { text: 'Tokens launched on the last whole day.' },
+  'cmp-d7': { text: 'Of the tokens at least 7 days old, the share whose pool still held $5,000 or more.' },
+  'cmp-trend': { text: "Its share of the tokens on Solana's trending list in the last 7 days." },
+  'cmp-held': { text: 'Of its tokens, the share whose creator held more than a tenth of the supply when checked.' },
+  'cmp-power': { text: 'Of its tokens, the share whose creator can still make more tokens or freeze holders.' },
+  'cmp-draw': { text: 'Tick up to three launchpads to draw them on the chart above the table.' },
 };

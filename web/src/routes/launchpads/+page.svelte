@@ -3,6 +3,8 @@
      Then Pick a launchpad: the launchpad table. Prototype launchpads.html and front.js; STAGES 1. -->
 <script lang="ts">
   import Credit from '#lib/components/Credit.svelte';
+  import PadCompare from '#lib/components/PadCompare.svelte';
+  import { padList, type PadList } from '#lib/api';
   import { meta as readMeta, weekPair, type Meta, type Pair } from '#lib/api';
   import { joined, longDate, oneIn, pct, period, base, time } from '#lib/format';
   const clock = (at: string) => new Date(at).toISOString().slice(11, 16);
@@ -11,7 +13,6 @@
   import { shell } from '#lib/copy/shell';
   import { firstReadAges, latest, rowAt, sevenDayDue, shareOf } from '#lib/week';
   import HeroChart from '#lib/components/HeroChart.svelte';
-  import LaunchpadTable from '#lib/components/LaunchpadTable.svelte';
   import Help from '#lib/components/Help.svelte';
 
   let data = $state<{ m: Meta; p: Pair } | null>(null);
@@ -22,6 +23,8 @@
     Promise.all([readMeta(), weekPair()]).then(([m, p]) => (data = { m, p })).catch(() => (failed = true));
   }
   load();
+  let pads = $state<PadList | null>(null);
+  padList().then((x) => (pads = x)).catch(() => {});
 
   const v = $derived.by(() => {
     if (!data) return null;
@@ -81,10 +84,9 @@
   <section class="pick" id="pick" aria-labelledby="pick-h">
     <div class="pick-head"><h2 id="pick-h">{front.pickH}<Help key="pick" label={front.pickH} /></h2><p>{front.pickLine}</p></div>
     {#if v.big}
-      <LaunchpadTable week={v.w} prev={v.p.prev} label={v.label} age={v.p.partial ? v.big.age : '7d'} />
+      {#if pads}<PadCompare data={pads} />{:else}<div class="sk sk-chart"></div>{/if}
     {:else}
       <p class="def">{front.noTable(v.m.first_figure?.['1h'] ? time(v.m.first_figure['1h']) : '')}</p>
     {/if}
-    <Credit of={['geckoterminal']} />
   </section>
 {/if}

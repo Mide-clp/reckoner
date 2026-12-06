@@ -106,3 +106,23 @@ export const pad = {
   },
   said,
 };
+
+export const compare = {
+  cols: { name: 'Launchpad', day: 'Launches a day', moved: 'Moved to an open pool', d1: 'Still trading after a day', d7: 'Still trading after 7 days', trend: 'Share of trending', held: 'Creator held over 10% at launch', power: 'Creator can make more or freeze' } as Record<string, string>,
+  few: 'Too few to say',
+  fewHover: (k: number) => `${n(k)} so far; ${APP} needs ${MIN}`,
+  from: (d: string) => `From ${longDate(d).replace(/ \d{4}$/, '')}`,
+  notShown: 'Being checked',
+  draw: (name: string) => `Draw ${name} on the chart`,
+  drawH: 'Draw',
+  drawFull: 'Three are drawn. Untick one to draw another.',
+  quiet: (k: number) => `Quiet (${n(k)}): launchpads with no launch in the last 7 days.`,
+  show: 'Show them',
+  hide: 'Hide them',
+  sortBy: 'Sort by',
+  sorted: (col: string, up: boolean) => `Sorted by ${col}, ${up ? 'lowest first' : 'highest first'}`,
+  chartAria: (names: string[]) => `The share of tokens still trading at each age: ${names.join(', ')}.`,
+  all: 'All launchpads',
+  open: (name: string) => `See ${name} in depth`,
+  trendOf: (k: number, total: number) => `${n(k)} of ${n(total)}`,
+};
