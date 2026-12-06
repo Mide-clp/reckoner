@@ -156,3 +156,25 @@ export async function walletNarratives(w: string): Promise<WalletNarratives> {
   if ((r.status === 400 || r.status === 409 || r.status === 429) && b?.error) throw new Refused(r.status, b.error);
   throw new Error(`wallet narratives: ${r.status}`);
 }
+
+// One launchpad in depth, and every launchpad on one line each.
+export type PadShare = Share & { age?: string; not_yet?: number; first_on?: string; reason?: string; weighted?: boolean };
+export type PadAfter = { n: number; mean: number; too_few: boolean };
+export type PadLatest = { name: string; symbol: string; launched_at: string; pool_usd: number | null; state: string; url: string };
+export type PadPage = {
+  id: string; name: string; what?: string; site?: string; parent?: { id: string; name: string }; moves_to: string[]; since: string; launches: number; min: number; as_of: string;
+  every_launch_from?: string; first_count_on?: string; days: { day: string; n: number | null }[];
+  trading: Record<string, PadShare[]>; trading_all: Record<string, PadShare[]>;
+  moved?: { share: Share; minutes_hist: number[]; timed: number };
+  trending?: { k: number; total: number; after: { horizon: string; mine: PadAfter; all: PadAfter }[] };
+  facts?: { id: string; share: Share }[];
+  creators?: { launches: number; wallets: number; repeat: number; busiest: number; split: number[]; from: string };
+  latest: PadLatest[];
+};
+export type PadRow = {
+  id: string; name: string; parent?: string; launches: number; launches_yesterday: number | null; first_count_on?: string; quiet: boolean;
+  moved?: Share; trading_1d: PadShare; trading_7d: PadShare; trending_k: number; trending_total: number; creator_over_10?: Share; kept_power?: Share; curve: PadShare[];
+};
+export type PadList = { as_of: string; min: number; every_launch_from?: string; launchpads: PadRow[] };
+export const padPage = (id: string) => get<PadPage>(`/api/launchpads/${encodeURIComponent(id)}`);
+export const padList = () => get<PadList>('/api/launchpads');
