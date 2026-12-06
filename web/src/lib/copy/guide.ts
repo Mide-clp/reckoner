@@ -44,7 +44,7 @@ function make() {
       means: 'One table of each list\'s tokens: their price 1 hour, 6 hours and a day later, with a likely range. It shows how many were gone within a day, and the random tokens beside them.',
       where: { page: 'Lists', href: '/', action: 'Read the table' }, example: '{trend_say}' },
     { n: 7, id: 'launchpads', kind: 'source', layer: 'source', name: 'Launchpads', line: 'Where new tokens appear',
-      means: 'Sites where anyone can launch a token with one button. {APP} watches five of them.',
+      means: 'Sites where anyone can launch a token with one button. {APP} watches every one it finds on Solana.',
       where: { page: 'Launchpads', href: '/launchpads', action: 'Compare launchpads' }, example: 'Watched now: {pad_names}.' },
     { n: 8, id: 'checks', kind: 'working', layer: 'working', name: 'Checks new tokens', line: 'From 1 hour to 7 days',
       means: '{APP} checks about 1 in 5 new tokens, picked by the hour they launched, at 1 hour, 6 hours, 1 day, 3 days and 7 days. Is its pool still $5,000 or more? Then it is still trading. If not, it is gone.',

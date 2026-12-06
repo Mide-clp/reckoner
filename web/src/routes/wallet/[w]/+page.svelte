@@ -3,6 +3,7 @@
      not stored. ?view=narratives is the Narratives held tab: GET /api/wallet/{w}/narratives joined with
      /api/narratives/named for each narrative's stage and numbers. -->
 <script lang="ts">
+  import NotFound from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { listedBuys, walletNarratives, named, Refused, type ListedBuys, type WalletNarratives, type Named } from '#lib/api';
   import { chg, said, date, longDate, time, usd as money } from '#lib/format';
@@ -29,7 +30,9 @@
     if (v === 'narratives') Promise.all([walletNarratives(w), named()]).then(([x, a]) => (nd = { w: x, all: a.named })).catch(no);
     else listedBuys(w).then((d) => (data = d)).catch(no);
   }
-  $effect(() => load(addr, view));
+  // an address is 32 to 44 base58 letters and digits; anything else is not looked up
+  const valid = $derived(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr));
+  $effect(() => { if (valid) load(addr, view); });
   const ready = $derived(view === 'narratives' ? !!nd : !!data);
   const readAt = $derived(view === 'narratives' ? nd?.w.read_at : data?.read_at);
   // each held narrative with its numbers; fading and ended named in the headline
@@ -59,9 +62,11 @@
   </nav>
 {/snippet}
 
-<p class="crumbs"><a href={view === 'narratives' ? '/narratives' : '/'}>{view === 'narratives' ? T.crumbNarr : T.crumbHome}</a> › {T.crumb} {short}</p>
+{#if valid}<p class="crumbs"><a href={view === 'narratives' ? '/narratives' : '/'}>{view === 'narratives' ? T.crumbNarr : T.crumbHome}</a> › {T.crumb} {short}</p>{/if}
 
-{#if failed}
+{#if !valid}
+  <NotFound what="wallet" />
+{:else if failed}
   <section class="err"><h1>{L.wallet.failed}</h1><p><button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button></p></section>
 {:else if refused}
   <section class="err"><h1>{refused}</h1><p><button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button> <a href="/">{T.linkLists}</a></p></section>

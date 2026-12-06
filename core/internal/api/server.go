@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -231,8 +232,14 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 	_, _ = w.Write(append(b, '\n'))
 }
 
-// spa serves the static web app: real files as they are, every other path
-// the app shell so client routes resolve.
+// pages are the addresses the web app has a page for: the fixed ones, and
+// one name under each of the others.
+var pages = regexp.MustCompile(`^/(launchpads|narratives|editions|method|guide|(list|launchpad|narratives|editions|wallet)/[^/]+)?/?$`)
+
+// spa serves the static web app: real files as they are, and the app shell
+// for every other path so client routes resolve. An address the app has no
+// page for gets the shell with 404; the shell shows its not-found page and
+// the address stays as typed.
 func spa(dir string) http.Handler {
 	fs := http.FileServer(http.Dir(dir))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -252,8 +259,18 @@ func spa(dir string) http.Handler {
 			}
 		}
 		for _, f := range []string{"/200.html", "/index.html"} {
-			if _, err := os.Stat(dir + f); err == nil {
+			if _, err := os.Stat(dir + f); err != nil {
+				continue
+			}
+			if pages.MatchString(p) {
 				http.ServeFile(w, r, dir+f)
+				return
+			}
+			if b, err := os.ReadFile(dir + f); err == nil {
+				w.Header().Set("Content-Type", "text/html; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
+				w.WriteHeader(http.StatusNotFound)
+				_, _ = w.Write(b)
 				return
 			}
 		}

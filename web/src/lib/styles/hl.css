@@ -371,6 +371,9 @@ svg text.lb { font-size: 12px; font-weight: 600; fill: var(--ink); }
 .pt-ch svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pt-ch.up, .pt-ch.down { color: var(--ink); } .pt-ch svg { color: var(--soft); } .pt-ch.same, .pt-ch.none, .pt-ch.unclear { color: var(--soft); font-weight: 400; }
 
+.pt .pt-fold td { padding: 0; background: var(--surface-2); }
+.pt .pt-fold button { width: 100%; text-align: left; padding: 12px 20px; font: 500 14px/20px var(--sans); color: var(--ink); background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.pt .pt-fold button:hover { text-decoration-color: var(--ink); }
 .pt-few th, .pt-few td { color: var(--soft); } .pt-few .pt-name { color: var(--soft); font-weight: 500; }
 .pt-why { font: 400 13px/18px var(--sans); color: var(--soft) !important; }
 .pt tfoot tr { border-top: 1px solid var(--border-strong, var(--border)); background: var(--surface-2); }

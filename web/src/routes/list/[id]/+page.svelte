@@ -2,6 +2,7 @@
      whether each day's record is written to Solana, and every token that first appeared on it on one day, with its
      price then, its price 1 hour, 6 hours and a day later, and its pool money then and a day later. -->
 <script lang="ts">
+  import NotFoundPage from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { listsCard, oneList, NotFound, type ListsCard, type OneList, type ListToken } from '#lib/api';
   import { chg, n, said, sizeSay, longDate, date, period, usd } from '#lib/format';
@@ -61,7 +62,7 @@
 <svelte:head><title>{name} · {APP}</title></svelte:head>
 
 {#if missing}
-  <section class="err"><h1>{L.one.notFound}</h1><p><a href="/">{L.one.back}</a></p></section>
+  <NotFoundPage what="list" />
 {:else if failed}
   <section class="err"><h1>{L.error}</h1><p><button class="btn quiet" onclick={() => tries++}>{L.tryAgain}</button></p></section>
 {:else if !data}

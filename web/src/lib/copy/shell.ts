@@ -14,8 +14,25 @@ export const shell = {
   close: 'Close',
   asRead: (t: string) => `Last updated ${t}.`,
   latestEdition: (d: string) => `Latest edition, week of ${d}`,
-  notFound: 'There is no page at this address.',
-  backHome: 'Go to Lists', // the deck's 'Go to Launchpads', with the home page now Lists
+  // no page here: an unknown address, or a list, narrative, launchpad, edition or wallet that was not found
+  nf: {
+    label: 'Not found',
+    title: 'No page here',
+    head: 'No page here.',
+    sub: 'The address may be mistyped, or the page may have moved.',
+    features: [
+      ['/', 'Lists', 'What happened to tokens after they hit a trending list'],
+      ['/launchpads', 'Launchpads', 'How long new tokens last on each launchpad'],
+      ['/narratives', 'Narratives', 'Which kinds of coins are beating Bitcoin, and when it stops'],
+    ],
+    what: {
+      list: [`${APP} has no list at this address.`, 'It follows six lists.', '/', 'See the six lists'],
+      narrative: [`${APP} has not named a narrative at this address.`, 'A narrative gets a page on the day it is named.', '/narratives', 'See every named narrative'],
+      launchpad: [`${APP} follows no launchpad at this address.`, `A launchpad gets a page once ${APP} finds it on Solana.`, '/launchpads', 'See every launchpad'],
+      edition: ['There is no edition with this number.', 'Editions come out on Mondays.', '/editions', 'See every edition'],
+      wallet: ['This is not a Solana wallet address.', 'An address is 32 to 44 letters and digits. Check that all of it was pasted.', '/#wp-h', 'Paste it again'],
+    } as Record<string, [string, string, string, string]>,
+  },
   errorLine: `${APP} could not load the numbers just now. Nothing is lost. Try again in a moment.`,
   tryAgain: 'Try again',
   loading: 'Loading the latest numbers',

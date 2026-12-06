@@ -156,7 +156,6 @@ export const lists = {
     tokensH: (day: string) => `Every token on this list on ${day}`,
     tokensNone: 'No token first appeared on this list that day.',
     back: 'All lists',
-    notFound: 'There is no list at this address.',
     written: 'Written to Solana',
     cols: { token: 'Token', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later', moneyThen: 'Pool money then', moneyDay: 'Pool money a day later' },
   },

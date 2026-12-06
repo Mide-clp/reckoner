@@ -32,13 +32,16 @@
   const names = (a: Named[]) => (a.length < 2 ? a.map((x) => x.name).join('') : a.slice(0, -1).map((x) => x.name).join(', ') + ' and ' + a[a.length - 1].name);
   // building first, then emerging, fading and ended; best against Bitcoin first within a stage
   const rows = $derived(data ? [...data.named].sort((a, b) => (STAGE_ORDER[a.stage_now] - STAGE_ORDER[b.stage_now]) || ((b.since ?? 0) - (a.since ?? 0))) : []);
-  const allToday = $derived(!!data && data.named.length > 0 && data.named.every((x) => x.named_on === today));
+  // a narrative has a number once it has a reading after the day it was named
+  const hasNumber = (x: Named) => x.since_series.length > 1 && x.since != null;
+  const allToday = $derived(!!data && data.named.length > 0 && !data.named.some(hasNumber));
+  const lastNamed = $derived(data?.named.reduce((m, x) => (x.named_on > m ? x.named_on : m), '') ?? '');
   const lastRun = $derived(data?.runs[0] ?? null);
 
   // a word-sized line of its coins against Bitcoin since the naming; 0 is Bitcoin
   function spark(x: Named, w = 96, h = 26) {
     const vs = x.since_series.map((p) => p.v);
-    if (vs.length < 2) return null;
+    if (vs.length < 3) return null; // under three points the figure stands alone
     const lo = Math.min(0, ...vs), hi = Math.max(0.01, ...vs), y = (v: number) => 2 + (h - 4) * (1 - (v - lo) / (hi - lo)), xs = (i: number) => 1 + (w - 2) * i / (vs.length - 1);
     return { w, h, zero: y(0), d: 'M' + vs.map((v, i) => `${xs(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L') };
   }
@@ -82,11 +85,13 @@
       {@render btcLine()}
       {#if lastRun}<p class="def">{T.today(longDate(lastRun.day))} {T.runSay(lastRun.categories, lastRun.placed, lastRun.named)} {T.nextCheck}</p>{/if}
     {:else if allToday}
-      <h1 id="verdict">{T.headlineFirst(data.named.length, longDate(today))} <span>{T.firstSub}</span></h1>
+      <h1 id="verdict">{T.headlineFirst(data.named.length, longDate(lastNamed || today))} <span>{T.firstSub}</span></h1>
       {@render btcLine()}
     {:else}
       {@const fading = data.named.filter((x) => x.stage_now === 'fading')}
-      <h1 id="verdict">{T.headline(data.named.filter((x) => (x.since ?? 0) > 0).length, data.named.length)} <span>{T.fadingSub(fading.length, names(fading))}</span></h1>
+      {@const known = data.named.filter(hasNumber)}
+      {@const fresh = data.named.filter((x) => !hasNumber(x) && x.named_on === today)}
+      <h1 id="verdict">{T.headline(known.filter((x) => (x.since ?? 0) > 0).length, known.length, data.named.length - known.length)} <span>{fresh.length ? T.freshSub(fresh.length, longDate(nextDay(today))) + ' ' : ''}{T.fadingSub(fading.length, names(fading))}</span></h1>
       {@render btcLine()}
     {/if}
     <p class="def">{T.def}</p>
@@ -116,7 +121,7 @@
                 <td class="r bs" data-label={T.cols.since}>
                   <span class="bsw">
                     {#if sp}<svg class="nsp {x.stage_now}" width={sp.w} height={sp.h} viewBox="0 0 {sp.w} {sp.h}" aria-hidden="true"><line x1="0" x2={sp.w} y1={sp.zero} y2={sp.zero} class="nsp-zero" /><path d={sp.d} class="nsp-line" /></svg>{/if}
-                    {#if x.since_series.length > 1 && x.since != null}<b>{chg(x.since)}</b>{:else}<span class="soft">{T.firstOn(date(nextDay(x.named_on)))}</span>{/if}
+                    {#if hasNumber(x)}<b>{chg(x.since)}</b>{:else}<span class="soft">{T.firstOn(date(nextDay(x.named_on)))}</span>{/if}
                   </span>
                 </td>
                 <td data-label={T.cols.top}>{#if x.top_coin_week}{x.top_coin_week.symbol}<small>{T.thisWeek(chg(x.top_coin_week.change_7d))}</small>{:else}<span class="soft">{T.firstOn(date(nextDay(x.named_on)))}</span>{/if}</td>

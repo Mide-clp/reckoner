@@ -2,6 +2,7 @@
      against Bitcoin since it was named, the 7-day result, its warning signs with the reading on the day and the latest,
      and the coins it had that day. Reads GET /api/narratives/named. Not drawn yet: the looking-back line and sharing. -->
 <script lang="ts">
+  import NotFound from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { named, type NamedList } from '#lib/api';
   import { chg, chgSay, date, longDate, n, price, usd } from '#lib/format';
@@ -58,7 +59,7 @@
 {:else if !data}
   <section class="hb solo" aria-busy="true"><p role="status">{T.loading}</p><div class="sk sk-h"></div></section>
 {:else if !x}
-  <section class="err"><h1>{T.one.notFound}</h1><p><a href="/narratives">{T.one.back}</a></p></section>
+  <NotFound what="narrative" />
 {:else}
   <section class="hb solo" aria-labelledby="verdict">
     <p class="promise"><a href="/narratives">{T.title}</a> · {x.name}</p>

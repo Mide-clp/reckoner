@@ -1,6 +1,7 @@
 <!-- One launchpad: how its tokens end. First read (clarity round A): a verdict, one card with the big number and its
      curve against all launchpads, then every launchpad in the shared table with this one marked. Prototype launchpad.js. -->
 <script lang="ts">
+  import NotFound from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { meta as readMeta, weekPair, type Meta, type Pair } from '#lib/api';
@@ -39,7 +40,7 @@
 {#if failed}
   <section class="err"><h1>{shell.errorLine}</h1><p><button class="btn quiet" onclick={load}>{shell.tryAgain}</button></p></section>
 {:else if v?.missing}
-  <section class="err"><h1>{W.missing}</h1><p><a href="/launchpads">{W.allLink}</a></p></section>
+  <NotFound what="launchpad" />
 {:else if !v}
   <section class="hero" aria-busy="true"><div><div class="sk sk-h"></div><div class="sk sk-h short"></div></div><div class="hero-card"><div class="sk sk-chart"></div></div></section>
 {:else}

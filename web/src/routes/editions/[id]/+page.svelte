@@ -2,6 +2,7 @@
      this browser. Under it: that week in brief, how to cite and verify it without Half-Life, and its files.
      Prototype edition.html and edition.js; STAGES 8. -->
 <script lang="ts">
+  import NotFoundPage from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { edition as readEdition, NotFound, type EditionDetail } from '#lib/api';
   import { date, longDate, n, oneIn, pct, said, time } from '#lib/format';
@@ -94,7 +95,7 @@
 {/snippet}
 
 {#if failed === 'gone'}
-  <section class="err"><h1>{W.missing}</h1><p><a href="/editions">{W.allLink}</a></p></section>
+  <NotFoundPage what="edition" />
 {:else if failed}
   <section class="err"><h1>{W.loadError}</h1><p><button class="btn quiet" onclick={() => tries++}>{shell.tryAgain}</button> <a href="/editions">{W.allLink}</a></p></section>
 {:else if !v || !d}

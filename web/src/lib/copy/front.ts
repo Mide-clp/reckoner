@@ -90,7 +90,6 @@ export const launchpad = {
   title: (name: string) => `${name}: how long its tokens last · ${APP}`,
   vsAll: 'Dashed line: all launchpads.',
   checkedSoFar: (k: number) => `${n(k)} tokens checked so far.`,
-  missing: `${APP} has no launchpad at this address.`,
   allLink: 'See all launchpads',
 };
 
@@ -121,6 +120,8 @@ export const table = {
   keyRange: 'Pale band: where the true number probably is',
   keyWhat: (p: string) => `Tokens launched ${p}. Still trading means the pool holds $5,000 or more.`,
   pinnedHere: 'You are here',
+  foldShow: (k: number) => `${n(k)} more ${k === 1 ? 'launchpad has' : 'launchpads have'} too few tokens to say yet. Show ${k === 1 ? 'it' : 'them'}`,
+  foldHide: (k: number) => `Hide the ${n(k)} ${k === 1 ? 'launchpad' : 'launchpads'} with too few tokens to say`,
   /** One column per age: the ages already due with their count and range, the rest with their date. */
   colAge: (age: string) => `After ${AGE_WORD[age]}`,
   due: (when: string) => `Due ${when}`,

@@ -41,8 +41,13 @@ export const narratives = {
   title: 'Narratives',
   promise: 'Which kinds of coins are beating Bitcoin, and when does it stop?',
   since: `${APP} has been watching CoinGecko's coin groups every day since 5 December 2026.`,
-  headline: (beating: number, all: number) => `${n(beating)} of ${n(all)} narratives are beating Bitcoin since they were named.`,
-  headlineFirst: (all: number, day: string) => `${APP} named ${n(all)} ${all === 1 ? 'narrative' : 'narratives'} on ${day}, its first day.`,
+  // counts only narratives that have a number; `fresh` were named too recently to have one
+  headline: (beating: number, known: number, fresh: number) =>
+    beating === known
+      ? `${known === 1 ? 'The one narrative' : `All ${n(known)} narratives`} with a number ${known === 1 ? 'is' : 'are'} beating Bitcoin since ${known === 1 ? 'it was' : 'they were'} named.`
+      : `${n(beating)} of ${fresh ? 'the ' : ''}${n(known)} narratives${fresh ? ' with a number' : ''} are beating Bitcoin since they were named.`,
+  freshSub: (fresh: number, day: string) => `${n(fresh)} more ${fresh === 1 ? 'was' : 'were'} named today; ${fresh === 1 ? 'its' : 'their'} first number comes on ${day}.`,
+  headlineFirst: (all: number, day: string) => `${APP} named ${n(all)} ${all === 1 ? 'narrative' : 'narratives'} on ${day}.`,
   firstSub: 'How they do against Bitcoin shows from tomorrow.',
   fadingSub: (k: number, names: string) => (k === 0 ? 'None is fading yet.' : `${n(k)} ${k === 1 ? 'is' : 'are'} fading: ${names}.`),
   noneHead: `${APP} has not named a narrative yet.`,
@@ -58,7 +63,7 @@ export const narratives = {
   of: (k: number, m: number) => `${n(k)} of ${n(m)}`,
   notYet: 'Not yet',
   /** A number not ready yet names its day. d: '6 Dec 2026' */
-  firstOn: (d: string) => `First on ${d}`,
+  firstOn: (d: string) => `First number on ${d}`,
   legend: { emerging: 'a first sign', building: 'more coins joining', fading: 'two signs hit, after building', ended: 'two signs hit, after emerging or fading', notHit: 'not hit', hit: 'hit' },
   legendCoins: 'Its coins are the ones in the group on the day it was named, each counted equally. Above 0% means they did better than Bitcoin.',
   runsH: "Each day's check",
@@ -148,7 +153,6 @@ export const narratives = {
     coinCols: { coin: 'Coin', cap: 'Value on the day it was named', price: 'Price that day' },
     topChip: 'Top coin this week',
     back: 'Back to Narratives',
-    notFound: 'There is no narrative at this address.',
   },
   help: {
     tgVs: "The average change of the group's Solana pools against Bitcoin, each pool counted equally. Above 0% means they did better.",

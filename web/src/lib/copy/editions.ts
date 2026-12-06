@@ -81,7 +81,6 @@ export const edition = {
     (sealed ? `${name} is the file recorded on Solana.` : `${name} is the file the fingerprint above belongs to.`) +
     ' The manifest file lists the fingerprints of the others. A blank under Rows means the file is not a table.',
   all: 'All editions',
-  missing: 'There is no edition with this number.',
   allLink: 'See all editions',
   loadError: `${APP} could not load this edition just now. Nothing is lost. Try again in a moment.`,
   title: (id: number) => `Edition No. ${id} · ${APP}`,

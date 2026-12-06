@@ -70,8 +70,16 @@
       return dir === 'asc' ? c : -c;
     });
     few.sort((a, b) => b.n - a.n);
-    return known.concat(few); // too few to say always sit at the bottom
+    return { known, few }; // launchpads with a number come first
   });
+  // more than three launchpads without a number fold under one line, so the table stays one screen;
+  // the launchpad whose page this is always shows
+  const FOLD = 3;
+  let open = $state(false);
+  const folds = $derived(sorted.few.length > FOLD);
+  const shown = $derived(folds ? sorted.known.concat(sorted.few.filter((r) => r.id === current)) : sorted.known.concat(sorted.few));
+  const folded = $derived(folds ? sorted.few.filter((r) => r.id !== current) : []);
+  const span = $derived(4 + others.length + (prev ? 1 : 0) + 1);
 
   function sortBy(k: Key, d: 'asc' | 'desc') {
     key = k; dir = d;
@@ -179,7 +187,11 @@
       </tr>
     </thead>
     <tbody>
-      {#each sorted as r (r.id)}{@render row(r, false)}{/each}
+      {#each shown as r (r.id)}{@render row(r, false)}{/each}
+      {#if folded.length}
+        <tr class="pt-fold"><td colspan={span}><button type="button" aria-expanded={open} onclick={() => (open = !open)}>{open ? W.foldHide(folded.length) : W.foldShow(folded.length)}</button></td></tr>
+        {#if open}{#each folded as r (r.id)}{@render row(r, false)}{/each}{/if}
+      {/if}
     </tbody>
     <tfoot>{@render row(all, true)}</tfoot>
   </table>
@@ -199,6 +211,7 @@
   @media (max-width: 760px) {
     .pt-wrap :global(.pt) { min-width: 0; }
     .pt-wrap :global(.pt tr) { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "name name go" "sv sv sv" "a1 a2 a3" "n half half" "d d d"; }
+    .pt-wrap :global(.pt tr.pt-fold) { display: block; padding: 0; }
     .pt-wrap :global(.pt tr > td.pt-n) { grid-area: n; }
     .pt-wrap :global(.pt tr > td.pt-half) { grid-area: half; }
     .pt-wrap :global(.pt tr > td.pt-d) { grid-area: d; justify-self: start; }
