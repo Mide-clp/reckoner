@@ -3,6 +3,7 @@
      not stored. ?view=narratives is the Narratives held tab: GET /api/wallet/{w}/narratives joined with
      /api/narratives/named for each narrative's stage and numbers. -->
 <script lang="ts">
+  import { signin } from '#lib/copy/shell';
   import Credit from '#lib/components/Credit.svelte';
   import NotFound from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
@@ -70,7 +71,11 @@
 {:else if failed}
   <section class="err"><h1>{L.wallet.failed}</h1><p><button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button></p></section>
 {:else if refused}
-  <section class="err"><h1>{refused}</h1><p><button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button> <a href="/">{T.linkLists}</a></p></section>
+  {#if /Sign in/.test(refused)}
+    <section class="err"><h1>{refused}</h1><p><button class="btn accent" onclick={() => window.dispatchEvent(new Event('sign-in'))}>{signin.button}</button> <a href="/">{T.linkLists}</a></p></section>
+  {:else}
+    <section class="err"><h1>{refused}</h1><p><button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button> <a href="/">{T.linkLists}</a></p></section>
+  {/if}
 {:else if !ready}
   <section class="hb solo" aria-busy="true"><p role="status" class="note2">{view === 'narratives' ? N.loading : L.wallet.loading}</p><div class="sk sk-h"></div><div class="sk sk-t"></div></section>
 {:else if view === 'narratives' && nd}

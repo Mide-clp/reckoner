@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -103,6 +104,67 @@ func (b *Bags) Read(ctx context.Context, wallet, visitor string) ([]cg.Holding, 
 var ErrTradesAllowance = errors.New("this wallet has been looked up 10 times today; try again after 00:00 UTC")
 var ErrTradesVisitor = errors.New("you have looked up 30 wallets today; try again after 00:00 UTC")
 
+// Wallet checks a day: a reader who is not signed in gets ChecksVisitor,
+// and every reader at one network address shares ChecksAddress; a signed-in
+// reader gets ChecksSignedIn. A check counts only when it answers, and a
+// wallet read in the last 10 minutes costs nothing.
+const (
+	ChecksVisitor  = 3
+	ChecksAddress  = 5
+	ChecksSignedIn = 25
+)
+
+// ErrChecksSignedOut: a reader who is not signed in has used the day's
+// checks. ErrChecksSignedIn: a signed-in reader has.
+var (
+	ErrChecksSignedOut = errors.New("the day's wallet checks are used; signing in gives more")
+	ErrChecksSignedIn  = errors.New("the day's wallet checks are used")
+)
+
+// SignedIn marks a reader's wallet in the visitor a read is made for.
+func SignedIn(wallet string) string { return "in\x00" + wallet }
+
+// SignedOut is a reader with no session: a network address and the browser
+// it says it is.
+func SignedOut(address, browser string) string { return "out\x00" + address + "\x00" + browser }
+
+type dayCount struct {
+	host string
+	max  int
+	full error
+}
+
+// checks are the day's counters a reader's wallet check is held to.
+func (b *Bags) checks(kind, visitor string) []dayCount {
+	parts := strings.SplitN(visitor, "\x00", 3)
+	if len(parts) == 2 && parts[0] == "in" {
+		return []dayCount{{b.allowanceHost(kind+"u", parts[1]), ChecksSignedIn, ErrChecksSignedIn}}
+	}
+	address := visitor
+	if len(parts) == 3 {
+		address = parts[1]
+	}
+	return []dayCount{{b.allowanceHost(kind+"v", visitor), ChecksVisitor, ErrChecksSignedOut}, {b.allowanceHost(kind+"a", address), ChecksAddress, ErrChecksSignedOut}}
+}
+
+func (b *Bags) room(ctx context.Context, counts []dayCount) error {
+	for _, c := range counts {
+		if quota.Used(ctx, b.D.DB, c.host) >= c.max {
+			return c.full
+		}
+	}
+	return nil
+}
+
+func (b *Bags) spend(ctx context.Context, counts []dayCount) error {
+	for _, c := range counts {
+		if _, _, err := quota.Take(ctx, b.D.DB, c.host, c.max); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 type tradesEntry struct {
 	at time.Time
 	t  []cg.WalletTrade
@@ -125,24 +187,16 @@ func (b *Bags) Trades(ctx context.Context, wallet, visitor string) ([]cg.WalletT
 		return e.t, e.at, nil
 	}
 	b.mu.Unlock()
-	wh, vh := b.allowanceHost("tw", wallet), b.allowanceHost("tv", visitor)
-	if quota.Used(ctx, b.D.DB, wh) >= BagsPerWallet {
-		return nil, now, ErrTradesAllowance
-	}
-	if quota.Used(ctx, b.D.DB, vh) >= BagsPerVisitor {
-		return nil, now, ErrTradesVisitor
+	counts := append([]dayCount{{b.allowanceHost("tw", wallet), BagsPerWallet, ErrTradesAllowance}}, b.checks("t", visitor)...)
+	if err := b.room(ctx, counts); err != nil {
+		return nil, now, err
 	}
 	t, _, err := b.D.CG.For("wallet").WalletTrades(ctx, wallet)
 	if err != nil {
 		return nil, now, err
 	}
-	for _, x := range []struct {
-		host string
-		max  int
-	}{{wh, BagsPerWallet}, {vh, BagsPerVisitor}} {
-		if _, _, err := quota.Take(ctx, b.D.DB, x.host, x.max); err != nil {
-			return nil, now, err
-		}
+	if err := b.spend(ctx, counts); err != nil {
+		return nil, now, err
 	}
 	b.mu.Lock()
 	b.trades[wallet] = tradesEntry{at: now, t: t}
@@ -171,24 +225,16 @@ func (b *Bags) Holdings(ctx context.Context, wallet, visitor string) ([]cg.Holdi
 		return e.h, e.at, nil
 	}
 	b.mu.Unlock()
-	wh, vh := b.allowanceHost("hw", wallet), b.allowanceHost("hv", visitor)
-	if quota.Used(ctx, b.D.DB, wh) >= BagsPerWallet {
-		return nil, now, ErrHoldingsAllowance
-	}
-	if quota.Used(ctx, b.D.DB, vh) >= BagsPerVisitor {
-		return nil, now, ErrTradesVisitor
+	counts := append([]dayCount{{b.allowanceHost("hw", wallet), BagsPerWallet, ErrHoldingsAllowance}}, b.checks("h", visitor)...)
+	if err := b.room(ctx, counts); err != nil {
+		return nil, now, err
 	}
 	h, _, err := b.D.CG.For("wallet").Balances(ctx, wallet)
 	if err != nil {
 		return nil, now, err
 	}
-	for _, x := range []struct {
-		host string
-		max  int
-	}{{wh, BagsPerWallet}, {vh, BagsPerVisitor}} {
-		if _, _, err := quota.Take(ctx, b.D.DB, x.host, x.max); err != nil {
-			return nil, now, err
-		}
+	if err := b.spend(ctx, counts); err != nil {
+		return nil, now, err
 	}
 	b.mu.Lock()
 	b.held[wallet] = bagsEntry{at: now, h: h}

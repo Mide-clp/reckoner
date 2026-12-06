@@ -154,12 +154,16 @@ func seconds(n int) string {
 const (
 	msgDaily = "Daily limit reached, resets at 00:00 UTC."
 	msgLater = "Try again later."
+	// a reader who is not signed in, at the day's wallet checks
+	msgSignIn = "Daily limit reached, resets at 00:00 UTC. Sign in to check up to 25 wallets a day."
 )
 
 // limited maps a wallet read's error to what the visitor is told.
 func limited(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, collect.ErrTradesAllowance), errors.Is(err, collect.ErrTradesVisitor),
+	case errors.Is(err, collect.ErrChecksSignedOut):
+		writeErr(w, http.StatusTooManyRequests, msgSignIn)
+	case errors.Is(err, collect.ErrChecksSignedIn), errors.Is(err, collect.ErrTradesAllowance), errors.Is(err, collect.ErrTradesVisitor),
 		errors.Is(err, collect.ErrHoldingsAllowance), errors.Is(err, collect.ErrAllowance),
 		errors.Is(err, collect.ErrVisitorAllowance), errors.Is(err, quota.ErrCeiling):
 		writeErr(w, http.StatusTooManyRequests, msgDaily)

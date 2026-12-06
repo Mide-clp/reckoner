@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/mide-clp/half-life/core/internal/collect"
 	"net/http"
 	"sort"
 	"time"
@@ -61,10 +62,7 @@ func (s *Server) listedBuys(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, msgLater)
 		return
 	}
-	visitor := r.RemoteAddr
-	if s.lim != nil {
-		visitor = s.lim.Client(r)
-	}
+	visitor := s.reader(r)
 	ts, at, err := s.Hooks.Trades(r.Context(), addr, visitor)
 	if err != nil {
 		limited(w, err)
@@ -235,10 +233,7 @@ func (s *Server) walletNarratives(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, msgLater)
 		return
 	}
-	visitor := r.RemoteAddr
-	if s.lim != nil {
-		visitor = s.lim.Client(r)
-	}
+	visitor := s.reader(r)
 	hs, at, err := s.Hooks.Holdings(r.Context(), addr, visitor)
 	if err != nil {
 		limited(w, err)
@@ -357,4 +352,19 @@ func (s *Server) matchHoldings(r *http.Request, hs []cg.Holding) (map[string]any
 		held = append(held, *by[id])
 	}
 	return map[string]any{"tokens": len(hs), "coins": len(coins), "coins_in": inAny, "coins_out": len(coins) - inAny, "not_coins": len(hs) - len(coins), "held": held}, nil
+}
+
+// reader names who a wallet check is for: the signed-in wallet, or else the
+// network address and browser of a reader with no session.
+func (s *Server) reader(r *http.Request) string {
+	if s.acct != nil {
+		if wa := s.acct.Wallet(r); wa != "" {
+			return collect.SignedIn(wa)
+		}
+	}
+	address := r.RemoteAddr
+	if s.lim != nil {
+		address = s.lim.Client(r)
+	}
+	return collect.SignedOut(address, r.UserAgent())
 }

@@ -26,8 +26,14 @@
   const short = (w: string) => `${w.slice(0, 4)}…${w.slice(-4)}`;
   const mine = $derived(!!me.wallet && page.url.pathname === `/wallet/${me.wallet}`);
 
-  function start(e: MouseEvent) {
-    opener = e.currentTarget as HTMLElement;
+  // a page may ask for the dialog (a sign-in offer beside what signing in gives)
+  $effect(() => {
+    const ask = () => start(null);
+    window.addEventListener('sign-in', ask);
+    return () => window.removeEventListener('sign-in', ask);
+  });
+  function start(e: MouseEvent | null) {
+    opener = (e?.currentTarget ?? document.activeElement) as HTMLElement | null;
     wallets = findWallets();
     step = wallets.length ? 'choose' : 'none';
     expired = false;
