@@ -1,7 +1,9 @@
 package api
 
 import (
+	"context"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/mide-clp/half-life/core/internal/reportcard"
@@ -93,7 +95,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			continue
 		}
-		in, err := reportcard.Load(ctx, s.DB, from, from.Add(24*time.Hour))
+		in, err := s.dayTokens(ctx, from)
 		if err != nil || in[id] == nil {
 			continue
 		}
@@ -159,4 +161,42 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		trs.Close()
 	}
 	s.writeJSON(w, 200, map[string]any{"id": id, "days": days, "day": day, "tokens": toks, "cluster": s.S.Cluster})
+}
+
+// listDays keeps each day's tokens for a few minutes: every list's page asks
+// for the same days, and readings land every 5 minutes.
+var listDays struct {
+	sync.Mutex
+	m map[listDayKey]listDayVal
+}
+
+type listDayKey struct {
+	db  any
+	day time.Time
+}
+
+type listDayVal struct {
+	at time.Time
+	in map[string]*reportcard.Input
+}
+
+func (s *Server) dayTokens(ctx context.Context, day time.Time) (map[string]*reportcard.Input, error) {
+	k := listDayKey{s.DB, day}
+	listDays.Lock()
+	v, ok := listDays.m[k]
+	listDays.Unlock()
+	if ok && time.Since(v.at) < listsCardTTL {
+		return v.in, nil
+	}
+	in, err := reportcard.Load(ctx, s.DB, day, day.Add(24*time.Hour))
+	if err != nil {
+		return nil, err
+	}
+	listDays.Lock()
+	if listDays.m == nil {
+		listDays.m = map[listDayKey]listDayVal{}
+	}
+	listDays.m[k] = listDayVal{time.Now(), in}
+	listDays.Unlock()
+	return in, nil
 }
