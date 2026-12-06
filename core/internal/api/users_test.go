@@ -160,13 +160,36 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 		}
 	}
 
+	// following: a launchpad that exists is kept, shown to the reader only,
+	// and something that does not exist is not
+	var padID string
+	_ = db.QueryRow(ctx, `select id from launchpads order by id limit 1`).Scan(&padID)
+	if code, o, raw := do("PUT", "/api/me/following/launchpad/"+padID, map[string]string{}); code != 200 || o["following"] != true {
+		t.Fatalf("follow a launchpad: %d %s", code, raw)
+	}
+	if code, _, _ := do("PUT", "/api/me/following/wallet/not-an-address", map[string]string{}); code != 404 {
+		t.Errorf("follow a wallet that is not an address: %d, want 404", code)
+	}
+	if _, o, raw := do("GET", "/api/me", nil); !strings.Contains(raw, padID) || o["following"] == nil {
+		t.Errorf("me does not list what is followed: %s", raw)
+	}
+	if code, o, raw := do("GET", "/api/me/since", nil); code != 200 || o["first_visit"] != true {
+		t.Errorf("since, on a first visit: %d %s", code, raw)
+	}
+	var kept int
+	_ = db.QueryRow(ctx, `select count(*) from following where wallet = $1`, me).Scan(&kept)
+	if kept != 1 {
+		t.Errorf("following rows = %d, want 1", kept)
+	}
+
 	// delete my data
 	if code, _, raw := do("DELETE", "/api/me", nil); code != 200 {
 		t.Fatalf("delete: %d %s", code, raw)
 	}
 	var left, dnc int
 	_ = db.QueryRow(ctx, `select (select count(*) from early_buys where wallet = $1) + (select count(*) from wallet_prefs where wallet = $1)
-		+ (select count(*) from follows where wallet = $1) + (select count(*) from wallet_sessions where wallet = $1)`, me).Scan(&left)
+		+ (select count(*) from follows where wallet = $1) + (select count(*) from wallet_sessions where wallet = $1)
+		+ (select count(*) from following where wallet = $1) + (select count(*) from reader_visits where wallet = $1)`, me).Scan(&left)
 	_ = db.QueryRow(ctx, `select count(*) from do_not_collect where wallet = $1`, me).Scan(&dnc)
 	if left != 0 || dnc != 1 {
 		t.Errorf("after delete: %d rows left, do-not-collect %d", left, dnc)

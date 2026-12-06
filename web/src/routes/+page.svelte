@@ -2,6 +2,7 @@
      the report card (Sun 6): the headline about the trending list, the record line, and one table of every list
      against the random comparison, then the Launchpads and Narratives strips. The wallet box shows once the lists have a day; the chart band comes later. -->
 <script lang="ts">
+  import Since from '#lib/components/Since.svelte';
   import Credit from '#lib/components/Credit.svelte';
   import { named, listsCard, meta as readMeta, weekPair, type CardPart, type ListsCard } from '#lib/api';
   import { firstReadAges, latest, sevenDayDue } from '#lib/week';
@@ -92,7 +93,9 @@
      the day-later one is not ready; a cell with too few says how many so far, or "Not yet" when none, never "0 of 0" -->
 {#snippet cell(p: CardPart, h: '1h' | '6h' | '24h', label: string, band: { lo: number; hi: number } | null = null)}
   {@const x = p.at[h]}
-  {#if x.n >= (card?.min_tokens ?? 30)}
+  <Since />
+
+{#if x.n >= (card?.min_tokens ?? 30)}
     {#if h === '24h'}
       <td class="fig" data-label={label}><div class="fp">
         <svg viewBox="0 0 {PW} 28" preserveAspectRatio="none" aria-hidden="true">

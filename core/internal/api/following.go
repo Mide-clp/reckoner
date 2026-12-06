@@ -1,0 +1,220 @@
+package api
+
+import (
+	"net/http"
+	"sort"
+	"strconv"
+	"time"
+)
+
+// What a signed-in reader follows. Nothing here is shown to anyone else.
+
+// MaxFollowedWallets is how many wallets one reader may follow.
+const MaxFollowedWallets = 10
+
+// visitGap: opening the panel again within this long is the same visit.
+const visitGap = 30 * time.Minute
+
+type followed struct {
+	ID   string `json:"id"`
+	Name string `json:"name,omitempty"`
+}
+
+func (s *Server) followingOf(r *http.Request, wa string) (map[string][]followed, error) {
+	out := map[string][]followed{"wallet": {}, "launchpad": {}, "narrative": {}}
+	rows, err := s.DB.Query(r.Context(), `select f.kind, f.target, coalesce(
+			case f.kind when 'launchpad' then (select p.name from launchpads p where p.id = f.target)
+				when 'narrative' then (select c.name from narrative_calls c where c.id::text = f.target) end, '')
+		from following f where f.wallet = $1 order by f.created_at`, wa)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var kind string
+		var f followed
+		if err := rows.Scan(&kind, &f.ID, &f.Name); err != nil {
+			return nil, err
+		}
+		out[kind] = append(out[kind], f)
+	}
+	return out, rows.Err()
+}
+
+func (s *Server) following(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	out, err := s.followingOf(r, walletOf(r))
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, msgLater)
+		return
+	}
+	s.writeJSON(w, 200, map[string]any{"wallets": out["wallet"], "launchpads": out["launchpad"], "narratives": out["narrative"], "max_wallets": MaxFollowedWallets})
+}
+
+// follow adds (PUT) or removes (DELETE) one thing the reader follows.
+func (s *Server) follow(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	wa, kind, target := walletOf(r), r.PathValue("kind"), r.PathValue("target")
+	ctx := r.Context()
+	if r.Method == http.MethodDelete {
+		if _, err := s.DB.Exec(ctx, `delete from following where wallet = $1 and kind = $2 and target = $3`, wa, kind, target); err != nil {
+			writeErr(w, http.StatusInternalServerError, msgLater)
+			return
+		}
+		s.writeJSON(w, 200, map[string]any{"following": false})
+		return
+	}
+	var known bool
+	switch kind {
+	case "wallet":
+		if known = validWallet(target); known {
+			var n int
+			_ = s.DB.QueryRow(ctx, `select count(*) from following where wallet = $1 and kind = 'wallet' and target <> $2`, wa, target).Scan(&n)
+			if n >= MaxFollowedWallets {
+				writeErr(w, http.StatusConflict, "You follow "+strconv.Itoa(MaxFollowedWallets)+" wallets, the most one reader can. Stop following one to add another.")
+				return
+			}
+		}
+	case "launchpad":
+		_ = s.DB.QueryRow(ctx, `select exists (select 1 from launchpads where id = $1)`, target).Scan(&known)
+	case "narrative":
+		if id, err := strconv.ParseInt(target, 10, 64); err == nil {
+			_ = s.DB.QueryRow(ctx, `select exists (select 1 from narrative_calls where id = $1)`, id).Scan(&known)
+		}
+	}
+	if !known {
+		writeErr(w, http.StatusNotFound, "There is nothing to follow at that address.")
+		return
+	}
+	if _, err := s.DB.Exec(ctx, `insert into following (wallet, kind, target, created_at) values ($1, $2, $3, $4) on conflict do nothing`, wa, kind, target, time.Now().UTC()); err != nil {
+		writeErr(w, http.StatusInternalServerError, msgLater)
+		return
+	}
+	s.writeJSON(w, 200, map[string]any{"following": true})
+}
+
+// change is one row of "Since your last visit": something that happened to
+// a thing the reader follows.
+type change struct {
+	Kind     string    `json:"kind"` // launchpad, narrative, editions
+	ID       string    `json:"id,omitempty"`
+	Name     string    `json:"name"`
+	Sentence string    `json:"sentence"`
+	At       time.Time `json:"at"`
+	Href     string    `json:"href"`
+}
+
+func count(n int, one, many string) string {
+	if n == 1 {
+		return "One " + one
+	}
+	return commas(n) + " " + many
+}
+
+// lastVisit records this look at the panel and answers the visit before it
+// (nil on the first). A second look within half an hour is the same visit.
+func (s *Server) lastVisit(r *http.Request, wa string, record bool) *time.Time {
+	ctx, now := r.Context(), time.Now().UTC()
+	var seen time.Time
+	var before *time.Time
+	err := s.DB.QueryRow(ctx, `select seen_at, before_at from reader_visits where wallet = $1`, wa).Scan(&seen, &before)
+	if !record {
+		return before
+	}
+	switch {
+	case err != nil:
+		_, _ = s.DB.Exec(ctx, `insert into reader_visits (wallet, seen_at) values ($1, $2) on conflict do nothing`, wa, now)
+	case now.Sub(seen) > visitGap:
+		before = &seen
+		_, _ = s.DB.Exec(ctx, `update reader_visits set before_at = seen_at, seen_at = $2 where wallet = $1`, wa, now)
+	}
+	return before
+}
+
+// since is what happened to the launchpads and narratives a reader follows
+// since their last visit, newest first. Opening it is the visit.
+func (s *Server) since(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	wa, ctx := walletOf(r), r.Context()
+	before := s.lastVisit(r, wa, true)
+	f, err := s.followingOf(r, wa)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, msgLater)
+		return
+	}
+	items := []change{}
+	out := map[string]any{"first_visit": before == nil, "following": f}
+	if before == nil {
+		out["items"] = items
+		s.writeJSON(w, 200, out)
+		return
+	}
+	out["since"] = *before
+	for _, p := range f["launchpad"] {
+		// a launchpad's own launches and those of the sites that launch through it
+		var n, moved int
+		var last *time.Time
+		_ = s.DB.QueryRow(ctx, `select count(*), count(*) filter (where l.graduated_at > $2), max(l.born_at)
+			from launches l where (l.launchpad_id = $1 or l.launchpad_id like $1 || '-%') and l.born_at > $2`, p.ID, *before).Scan(&n, &moved, &last)
+		if n == 0 || last == nil {
+			continue
+		}
+		say := count(n, "token launched", "tokens launched") + " since then."
+		if moved > 0 {
+			say += " " + count(moved, "of them has moved to an open pool.", "of them have moved to an open pool.")
+		}
+		items = append(items, change{Kind: "launchpad", ID: p.ID, Name: p.Name, Sentence: say, At: *last, Href: "/launchpad/" + p.ID})
+	}
+	day := before.Format("2006-01-02")
+	for _, c := range f["narrative"] {
+		id, _ := strconv.ParseInt(c.ID, 10, 64)
+		href := "/narratives/" + c.ID
+		rows, err := s.DB.Query(ctx, `select t.day, t.from_stage, t.to_stage from narrative_stages t where t.call_id = $1 and t.day > $2::date and t.from_stage <> t.to_stage order by t.day`, id, day)
+		if err == nil {
+			for rows.Next() {
+				var d time.Time
+				var from, to string
+				if rows.Scan(&d, &from, &to) == nil {
+					items = append(items, change{Kind: "narrative", ID: c.ID, Name: c.Name, Sentence: "It went from " + from + " to " + to + ".", At: d, Href: href})
+				}
+			}
+			rows.Close()
+		}
+		rows, err = s.DB.Query(ctx, `select k.day, count(*) from narrative_checks k where k.call_id = $1 and k.day > $2::date and k.read and not k.holds group by 1 order by 1`, id, day)
+		if err == nil {
+			for rows.Next() {
+				var d time.Time
+				var n int
+				if rows.Scan(&d, &n) == nil {
+					items = append(items, change{Kind: "narrative", ID: c.ID, Name: c.Name, Sentence: count(n, "warning sign was hit that day.", "warning signs were hit that day."), At: d, Href: href})
+				}
+			}
+			rows.Close()
+		}
+		rows, err = s.DB.Query(ctx, `select o.computed_at, o.days from narrative_outcomes o where o.call_id = $1 and o.computed_at > $2 order by 1`, id, *before)
+		if err == nil {
+			for rows.Next() {
+				var at time.Time
+				var days int
+				if rows.Scan(&at, &days) == nil {
+					items = append(items, change{Kind: "narrative", ID: c.ID, Name: c.Name, Sentence: "Its " + strconv.Itoa(days) + "-day check came due.", At: at, Href: href})
+				}
+			}
+			rows.Close()
+		}
+	}
+	var eds int
+	var edAt *time.Time
+	_ = s.DB.QueryRow(ctx, `select count(*), max(made_at) from day_records where kind = 'edition' and made_at > $1`, *before).Scan(&eds, &edAt)
+	if eds > 0 && edAt != nil {
+		items = append(items, change{Kind: "editions", Name: "Editions", Sentence: count(eds, "daily edition was sealed since then.", "daily editions were sealed since then."), At: *edAt, Href: "/editions"})
+	}
+	sort.SliceStable(items, func(i, j int) bool { return items[i].At.After(items[j].At) })
+	out["more"] = 0
+	if len(items) > 8 {
+		out["more"] = len(items) - 8
+		items = items[:8]
+	}
+	out["items"] = items
+	s.writeJSON(w, 200, out)
+}

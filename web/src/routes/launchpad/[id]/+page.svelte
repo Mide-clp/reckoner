@@ -1,6 +1,7 @@
 <!-- One launchpad in depth: the sentence, its tiles, a row of section links, then one section a question. A section
      with nothing sound to show is left out, never shown empty or in part. -->
 <script lang="ts">
+  import Follow from '#lib/components/Follow.svelte';
   import Credit from '#lib/components/Credit.svelte';
   import Help from '#lib/components/Help.svelte';
   import NotFound from '#lib/components/NotFound.svelte';
@@ -93,6 +94,7 @@
           {/each}
         </select>
       {:else}<span>{d.name}</span>{/if}
+      <Follow kind="launchpad" id={d.id} name={d.name} />
     </p>
     {#if v.quiet}
       <h1 id="verdict">{W.quiet.h1(d.name, d.launches, d.since)}</h1>

@@ -2,6 +2,7 @@
      against Bitcoin since it was named, the 7-day result, its warning signs with the reading on the day and the latest,
      and the coins it had that day. Reads GET /api/narratives/named. Not drawn yet: the looking-back line and sharing. -->
 <script lang="ts">
+  import Follow from '#lib/components/Follow.svelte';
   import Credit from '#lib/components/Credit.svelte';
   import NotFound from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
@@ -75,6 +76,7 @@
       <p class="btcline"><svg viewBox="0 0 16 16" aria-hidden="true"><path d={b.change_30d < 0 ? 'M3 5L8 11L13 5' : 'M3 11L8 5L13 11'} /></svg><span>{T.btc(b.change_30d < 0, Math.abs(b.change_30d), b.from, b.to)}</span></p>
     {/if}
     <p class="who"><Stage stage={x.stage_now} /><span>{T.one.namedBy}</span></p>
+    <p style="margin: 12px 0 0"><Follow kind="narrative" id={String(x.id)} name={x.name} /></p>
   </section>
 
   <section class="chart" aria-labelledby="ch-h">

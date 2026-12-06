@@ -4,6 +4,10 @@
   import { goto } from '$app/navigation';
   import { lists as W } from '#lib/copy/lists';
   import Help from '#lib/components/Help.svelte';
+  import { askSignIn, me } from '#lib/me.svelte';
+  import { following as F, signin } from '#lib/copy/shell';
+  const left = $derived(me.checks ? Math.max(0, me.checks.limit - me.checks.used) : 0);
+  const shut = $derived(me.ready && !me.wallet && !!me.checks && left === 0);
   let { h, lead, view = '', note = W.wallet.note }: { h: string; lead: string; view?: string; note?: string } = $props();
   const OK = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
   let v = $state('');
@@ -22,11 +26,20 @@
   <p class="lead">{lead}</p>
   <form class="paste" novalidate onsubmit={submit}>
     <label for="addr">{W.wallet.label}</label>
-    <input id="addr" bind:this={input} bind:value={v} oninput={() => (err = '')} autocomplete="off" spellcheck="false" placeholder={W.wallet.placeholder} aria-describedby="addr-err" aria-invalid={err ? 'true' : undefined} />
-    <button class="btn accent" type="submit">{W.wallet.button}</button>
+    <input id="addr" disabled={shut} bind:this={input} bind:value={v} oninput={() => (err = '')} autocomplete="off" spellcheck="false" placeholder={W.wallet.placeholder} aria-describedby="addr-err" aria-invalid={err ? 'true' : undefined} />
+    <button class="btn accent" type="submit" disabled={shut}>{W.wallet.button}</button>
     <p class="err" id="addr-err" role="alert">{err}</p>
     <p class="pnote">{note}</p>
   </form>
+  {#if me.ready && !me.wallet && me.checks}
+    {#if left > 0}
+      {@const l = F.limit(me.checks.limit, left)}
+      <p class="lim">{l[0]} <b>{l[1]}</b> <button type="button" class="linkb" onclick={() => askSignIn(signin.reasons.checks)}>{F.limitGo}</button></p>
+    {:else}
+      {@const l = F.atLimit(me.checks.limit)}
+      <p class="lim full"><b>{l[0]}</b> {l[1]} <button type="button" class="btn quiet" onclick={() => askSignIn(signin.reasons.checks)}>{F.atLimitGo}</button></p>
+    {/if}
+  {/if}
 </section>
 
 <style>
@@ -43,4 +56,7 @@
   .paste .err:empty { display: none; }
   .pnote { flex-basis: 100%; margin: 0; font: 400 13px/18px var(--sans); color: var(--soft); }
   @media (max-width: 1023px) { .wp { padding: 16px; } }
+  .lim { margin: 12px 0 0; font: 400 14px/20px var(--sans); color: var(--soft); } .lim b { color: var(--ink); }
+  .lim.full { padding: 10px 12px; background: var(--accent-soft); border-radius: var(--r); color: var(--ink); }
+  .linkb { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 </style>

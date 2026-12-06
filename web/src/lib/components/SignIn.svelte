@@ -4,7 +4,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { signin as T } from '#lib/copy/shell';
-  import { me, loadMe, send } from '#lib/me.svelte';
+  import { ask, me, loadMe, send } from '#lib/me.svelte';
   import { findWallets, connect, sign, refused, type Found } from '#lib/wallets';
 
   type Step = 'choose' | 'none' | 'connecting' | 'message' | 'signing' | 'refused' | 'failed' | 'limit';
@@ -32,7 +32,10 @@
     window.addEventListener('sign-in', ask);
     return () => window.removeEventListener('sign-in', ask);
   });
+  // the dialog covers the whole page, so it lives on the body, not inside the top bar
+  function toBody(node: HTMLElement) { document.body.appendChild(node); return { destroy() { node.remove(); } }; }
   function start(e: MouseEvent | null) {
+    if (e) { ask.reason = ''; ask.then = null; }
     opener = (e?.currentTarget ?? document.activeElement) as HTMLElement | null;
     wallets = findWallets();
     step = wallets.length ? 'choose' : 'none';
@@ -76,7 +79,8 @@
       await send('POST', '/api/auth/verify', { address, message, signature });
       await loadMe();
       open = false;
-      goto(`/wallet/${address}`);
+      // signed in from a page's own offer: stay there and do what was asked
+      if (ask.then) { const then = ask.then; ask.then = null; ask.reason = ''; then(); } else goto(`/wallet/${address}`);
     } catch (e) { fail(e); }
   }
   function fail(e: unknown) {
@@ -105,7 +109,7 @@
 
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="screen" onclick={(e) => { if (e.target === e.currentTarget) close(); }}>
+  <div class="screen" use:toBody onclick={(e) => { if (e.target === e.currentTarget) close(); }}>
     <div class="slip" role="dialog" aria-modal="true" aria-labelledby="slip-h">
       <button type="button" class="x" onclick={close}>{T.close}</button>
       <span class="lab">{T.kicker}</span>
@@ -129,6 +133,8 @@
           </ol>
         {/if}
         {#if step === 'choose' || step === 'connecting' || step === 'none'}
+          {#if ask.reason}<p style="margin: 0 0 12px; padding: 8px 12px; background: var(--accent-soft); border-radius: var(--r); font: 500 14px/20px var(--sans)">{ask.reason}</p>{/if}
+          <h3 style="font: 600 14px/20px var(--sans); margin: 0 0 6px">{T.givesH}</h3>
           <ul class="adds">{#each T.adds as [b, t] (b)}<li><b>{b}</b> {t}</li>{/each}</ul>
         {/if}
         {#if step === 'choose'}

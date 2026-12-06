@@ -148,11 +148,23 @@ func (s *Server) authSignOut(w http.ResponseWriter, r *http.Request) {
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	wa := s.acct.Wallet(r)
+	// the day's wallet checks, used and allowed, for this reader
+	var checks any
+	if s.Hooks.Checks != nil {
+		used, limit := s.Hooks.Checks(r.Context(), s.reader(r))
+		checks = map[string]int{"used": used, "limit": limit}
+	}
 	if wa == "" {
-		s.writeJSON(w, 200, map[string]any{"signed_in": false})
+		s.writeJSON(w, 200, map[string]any{"signed_in": false, "wallet_checks": checks})
 		return
 	}
-	out := map[string]any{"signed_in": true, "wallet": wa}
+	out := map[string]any{"signed_in": true, "wallet": wa, "wallet_checks": checks, "max_wallets": MaxFollowedWallets}
+	if f, err := s.followingOf(r, wa); err == nil {
+		out["following"] = f
+	}
+	if t := s.lastVisit(r, wa, false); t != nil {
+		out["last_visit"] = *t
+	}
 	// only an admin's own answer says so
 	if slices.Contains(s.S.AdminWallets, wa) {
 		out["admin"] = true

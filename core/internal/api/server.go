@@ -60,6 +60,8 @@ type Hooks struct {
 	Publish func(ctx context.Context) error                    // recount the tables now
 	// Trades reads a pasted wallet's latest trades; nil when not set.
 	Trades func(ctx context.Context, wallet, visitor string) ([]cg.WalletTrade, time.Time, error)
+	// Checks answers the wallet checks a reader has used today and may make; nil when not set.
+	Checks func(ctx context.Context, visitor string) (used, limit int)
 	// Holdings reads a pasted wallet's balances; nil when not set.
 	Holdings func(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error)
 }
@@ -135,6 +137,10 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/auth/signout", s.user(s.authSignOut))
 	m.HandleFunc("GET /api/me", s.me)
 	m.HandleFunc("DELETE /api/me", s.user(s.signedIn(s.deleteMe)))
+	m.HandleFunc("GET /api/me/following", s.signedIn(s.following))
+	m.HandleFunc("PUT /api/me/following/{kind}/{target}", s.user(s.signedIn(s.follow)))
+	m.HandleFunc("DELETE /api/me/following/{kind}/{target}", s.user(s.signedIn(s.follow)))
+	m.HandleFunc("GET /api/me/since", s.signedIn(s.since))
 	m.HandleFunc("GET /card/launchpad/{file}", s.ready(s.cardLaunchpad))
 	m.HandleFunc("GET /card/edition/{file}", s.ready(s.cardEdition))
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {

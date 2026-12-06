@@ -147,6 +147,18 @@ func (b *Bags) checks(kind, visitor string) []dayCount {
 	return []dayCount{{b.allowanceHost(kind+"v", visitor), ChecksVisitor, ErrChecksSignedOut}, {b.allowanceHost(kind+"a", address), ChecksAddress, ErrChecksSignedOut}}
 }
 
+// ChecksUsed answers how many of the day's wallet checks a reader has used
+// and how many they may make.
+func (b *Bags) ChecksUsed(ctx context.Context, visitor string) (used, limit int) {
+	counts := b.checks("t", visitor)
+	limit = counts[0].max
+	left := limit
+	for _, c := range counts {
+		left = min(left, max(c.max-quota.Used(ctx, b.D.DB, c.host), 0))
+	}
+	return limit - left, limit
+}
+
 func (b *Bags) room(ctx context.Context, counts []dayCount) error {
 	for _, c := range counts {
 		if quota.Used(ctx, b.D.DB, c.host) >= c.max {

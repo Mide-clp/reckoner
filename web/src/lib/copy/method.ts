@@ -73,9 +73,10 @@ export const method = {
       ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask, kept so a second look is quick', '10 minutes'],
       ['A wallet you paste', 'A count of today\'s look-ups, with no address', 'Until the end of the day (UTC)'],
       ['A signed-in wallet', 'That you are signed in', '30 days from signing in'],
+      ['A signed-in wallet', 'The launchpads, narratives and wallets you follow, and when you last visited', 'Until you stop following, or delete your data'],
     ] as [string, string, string][],
     delOut: 'appears here once you sign in.',
-    foot: `${APP} never stores a wallet's trades or balances. No page shows a wallet address except to the person who pasted it.`,
+    foot: `${APP} never stores a wallet's trades or balances. No page shows a wallet address except to the person who pasted or followed it.`,
   },
   /** Every launchpad followed: found on CoinGecko's venue list or told apart on Solana. */
   found: {

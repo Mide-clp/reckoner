@@ -3,6 +3,9 @@
      not stored. ?view=narratives is the Narratives held tab: GET /api/wallet/{w}/narratives joined with
      /api/narratives/named for each narrative's stage and numbers. -->
 <script lang="ts">
+  import { me } from '#lib/me.svelte';
+  import Follow from '#lib/components/Follow.svelte';
+  import { following } from '#lib/copy/shell';
   import { signin } from '#lib/copy/shell';
   import Credit from '#lib/components/Credit.svelte';
   import NotFound from '#lib/components/NotFound.svelte';
@@ -55,7 +58,7 @@
 <svelte:head><title>{view === 'narratives' ? T.titleNarr : T.title}</title></svelte:head>
 
 {#snippet addrLine()}
-  <p class="addr"><span>{T.crumb} <code>{short}</code></span><span>{T.checked(time(readAt))}</span><Credit inline of={['geckoterminal', 'coingecko']} /></p>
+  <p class="addr"><span>{T.crumb} <code>{short}</code></span><span>{T.checked(time(readAt))}</span><Credit inline of={['geckoterminal', 'coingecko']} />{#if me.wallet !== addr}<Follow kind="wallet" id={addr} name={following.walletName(short)} />{/if}</p>
 {/snippet}
 {#snippet tabs()}
   <nav class="tabs2" aria-label={T.tabs.aria}>

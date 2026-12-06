@@ -182,6 +182,8 @@ func (s *Store) DeleteData(ctx context.Context, wallet string) error {
 		`delete from buyers where wallet = $1`,
 		`delete from wallet_prefs where wallet = $1`,
 		`delete from follows where wallet = $1`,
+		`delete from following where wallet = $1`,
+		`delete from reader_visits where wallet = $1`,
 		`delete from wallet_sessions where wallet = $1`,
 	} {
 		if _, err := tx.Exec(ctx, q, wallet); err != nil {
