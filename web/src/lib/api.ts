@@ -8,7 +8,7 @@ export type Meta = {
   as_of: string; read_at: string; paused: boolean; paused_at: string | null;
   attribution: string; attribution_url: string;
   ages: Age[]; cohort: Week; first_figure: Record<string, string>;
-  last_edition: { id: number; week_of: string } | null;
+  last_edition: { day: string } | null;
   followed_since_start: number; every_launch_from: string | null;
 };
 export type Row = {
@@ -25,22 +25,28 @@ export type LifeTables = {
   as_of: string; cohort: Week; weeks: Week[]; definition: string; floor: number; alive: string;
   headline: Headline | null; all: Table; tables: Table[]; sentence?: { text: string };
 };
+export type EdGap = { part: string; from?: string; to?: string; what: string };
 export type Edition = {
-  id: number; week_of: string; week_to?: string; label: string; frozen_at: string; as_of: string; method_version: number;
-  dataset_sha256: string; note: string[]; publisher: string | null; memo: string;
-  memo_status: 'unsigned' | 'sent' | 'confirmed'; memo_signature: string | null; memo_slot: number | null; memo_block_time: string | null;
-  headline: Headline | null; launches: number;
+  day: string; sha256: string; file: string; made_at: string; memo: string;
+  memo_status: 'unsigned' | 'sending' | 'sent' | 'confirmed' | 'failed'; memo_signature: string | null; memo_slot: number | null; memo_block_time: string | null;
+  memo_tx_url?: string; publisher: string | null;
 };
-export type EditionFile = { name: string; rows: number | null; bytes: number; sha256: string; href: string };
-/** The week's Lists and Narratives in an edition: in the same data file, so under the same seal. */
-export type EdListRow = { id?: string; tokens: number; n_24h: number; mean_24h: number | null; lo_24h: number | null; hi_24h: number | null; too_few: boolean; gone: number; gone_of: number; comparison?: EdListRow };
-export type EdDay = { day: string; kind: string; items: number; sha256: string };
-export type EdLists = { from: string; to: string; min_tokens: number; rows: EdListRow[]; days: EdDay[] };
-export type EdCall = { id: number; category_id: string; name: string; named_on: string; stage_named: string; stage: string; coins: number; warning_signs: number; signs_hit: number; vs_bitcoin: number | null };
-export type EdNarr = { day: string; named_this_week: number; calls: EdCall[]; days: EdDay[] };
+export type EditionItem = Edition & { gaps: EdGap[]; launches: number | null; listed: number | null; named: number | null };
+export type EditionFile = { name: string; what: string; sha256: string; url: string; bytes: number };
+export type EdAfter = { n: number; mean: number | null };
+export type EdListRow = { list: string; tokens: number; after_1h?: EdAfter; after_6h?: EdAfter; after_24h?: EdAfter; gone?: number; gone_of?: number };
+export type EdTrading = { launched: string; age: string; still_trading: number; of: number; not_checked: number };
+export type EdPad = { id: string; name: string; launches: number; every_launch_read: boolean; trading: EdTrading[] };
+export type EdNarrative = { name: string; named: string; stage: string; changed_from?: string; warning_signs: string[]; result_days?: number };
+export type EdContents = {
+  day: string; sealed_as_of: string; gaps: EdGap[];
+  lists: { record: { file: string; sha256: string; items: number } | null; rows: EdListRow[]; day_before: string; day_before_rows: EdListRow[] };
+  launchpads: { every_launch_read: boolean; all: EdPad; launchpads: EdPad[] };
+  narratives: { checked: boolean; named_today: string[]; narratives: EdNarrative[] };
+};
 export type EditionDetail = {
-  edition: Edition; files: EditionFile[]; dataset_href: string; cluster: string; rpc_url: string; card_url: string;
-  dataset: { cohort_from: string; cohort_to: string; launches: number; headline: Headline | null; tables: (Table & { definition: string })[]; lists?: EdLists; narratives?: EdNarr };
+  edition: Edition; files: EditionFile[]; cluster: string; rpc_url: string; memo_prefix: string;
+  previous: string | null; next: string | null; contents?: EdContents; contents_error?: string;
 };
 
 export class NotFound extends Error {}
@@ -61,7 +67,7 @@ export function meta(): Promise<Meta> {
 }
 
 export const lifeTables = (cohort?: string) => get<LifeTables>('/api/life-tables' + (cohort ? `?cohort=${encodeURIComponent(cohort)}` : ''));
-export const editions = () => get<{ cluster: string; editions: Edition[] }>('/api/editions');
+export const editions = () => get<{ cluster: string; editions: EditionItem[] }>('/api/editions');
 export const edition = (id: string | number) => get<EditionDetail>(`/api/editions/${encodeURIComponent(String(id))}`);
 
 /** The week a page shows and the week before it, for "Since last week".

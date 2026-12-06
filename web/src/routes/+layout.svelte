@@ -98,7 +98,7 @@
       {#if meta}<a href={meta.attribution_url} rel="noopener"><b>{meta.attribution}</b></a>. {shell.asRead(time(meta.read_at))}{:else}<b>Data by CoinGecko API</b>{/if}
     </span>
     {#if meta?.last_edition}
-      <span><a href={`/editions/${meta.last_edition.id}`}>{shell.latestEdition(date(meta.last_edition.week_of))}</a></span>
+      <span><a href={`/editions/${meta.last_edition.day}`}>{shell.latestEdition(date(meta.last_edition.day))}</a></span>
     {/if}
   </footer>
 </main>

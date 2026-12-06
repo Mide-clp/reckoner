@@ -1,17 +1,18 @@
-<!-- One edition: verdict, the base under it, frozen and sealed defined together, and the proof card with a real verify in
-     this browser. Under it: that week in brief, how to cite and verify it without Half-Life, and its files.
-     Prototype edition.html and edition.js; STAGES 8. -->
+<!-- One day's edition: the day in a sentence, the proof card with a real verify in this browser, what was not
+     recorded, the day's three parts, its share card, how to quote and verify it without the app, and its files. -->
 <script lang="ts">
   import NotFoundPage from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { edition as readEdition, NotFound, type EditionDetail } from '#lib/api';
-  import { date, longDate, n, oneIn, pct, said, time } from '#lib/format';
-  import { edition as W, editions as E } from '#lib/copy/editions';
+  import { longDate, n, time } from '#lib/format';
+  import { edition as W } from '#lib/copy/editions';
   import { APP } from '#lib/copy/app';
   import { shell } from '#lib/copy/shell';
   import { lists as LC } from '#lib/copy/lists';
+  import { STAGE } from '#lib/copy/narratives';
   import { sha256Hex, verifyEdition, type Outcome } from '#lib/verify';
   import Help from '#lib/components/Help.svelte';
+  import ShareCard from '#lib/components/ShareCard.svelte';
 
   let d = $state<EditionDetail | null>(null);
   let failed = $state<'gone' | 'error' | null>(null);
@@ -24,46 +25,29 @@
   $effect(() => {
     const want = id;
     void tries;
-    d = null; failed = null; phase = 'idle'; out = null;
+    d = null; failed = null; phase = 'idle'; out = null; held = null;
     readEdition(want).then((x) => { if (want === id) d = x; }).catch((e) => (failed = e instanceof NotFound ? 'gone' : 'error'));
   });
 
   const v = $derived.by(() => {
     if (!d) return null;
-    const e = d.edition, h = e.headline ?? d.dataset?.headline ?? null, sealed = e.memo_status === 'confirmed' && !!e.memo_signature;
+    const e = d.edition, c = d.contents ?? null, sealed = e.memo_status === 'confirmed' && !!e.memo_signature;
     const sealedOn = e.memo_block_time ? longDate(e.memo_block_time) : '';
-    return { e, h, launches: e.launches ?? d.dataset?.launches ?? 0, sealed, sealedOn, short: `Week of ${date(e.week_of)}`, range: !!e.week_to, frozenOn: longDate(e.frozen_at), cite: W.cite(e.id, e.label, time(e.frozen_at), e.dataset_sha256, sealed ? e.memo_signature : null) };
+    const name = (k: string) => LC.rows[k as keyof typeof LC.rows] ?? k;
+    const hit = c ? c.narratives.narratives.filter((x) => x.warning_signs.length > 0 || x.changed_from) : [];
+    const pads = c ? [...c.launchpads.launchpads].filter((p) => p.launches > 0).sort((a, b) => b.launches - a.launches) : [];
+    return { e, c, sealed, sealedOn, name, hit, quiet: c ? c.narratives.narratives.length - hit.length : 0, pads,
+      cite: W.cite(e.day, time(e.made_at), e.sha256, sealed ? e.memo_signature : null) };
   });
-  // three sections, one seal: only when the edition's file holds Lists and Narratives
-  const three = $derived.by(() => {
-    const ds = d?.dataset;
-    if (!ds || (!ds.lists && !ds.narratives)) return null;
-    const L = ds.lists ?? null, N = ds.narratives ?? null;
-    const judged = (L?.rows ?? []).filter((r) => !r.too_few && r.mean_24h != null);
-    const tr = judged.find((r) => r.id === 'trending_pools') ?? null;
-    let lfig = W.three.listsFew, rnd = '';
-    if (tr && tr.mean_24h != null) {
-      const lv = tr.lo_24h != null && tr.hi_24h != null && tr.lo_24h < 0 && tr.hi_24h > 0;
-      lfig = lv ? LC.headline.level : tr.mean_24h < 0 ? LC.headline.down(said(tr.mean_24h)) : LC.headline.up(said(tr.mean_24h));
-      const c = tr.comparison;
-      if (c && !c.too_few && c.mean_24h != null) rnd = W.three.random(c.mean_24h);
-    }
-    const by = [...judged].sort((a, b) => a.mean_24h! - b.mean_24h!);
-    const name = (id?: string) => LC.rows[(id ?? '') as keyof typeof LC.rows] ?? id ?? '';
-    const calls = N?.calls ?? [];
-    const fading = calls.filter((c) => c.stage === 'fading');
-    const shown = [...fading, ...calls.filter((c) => c.stage !== 'fading')].slice(0, 2);
-    return { L, N, lfig, rnd, worst: by.length > 1 ? by[0] : null, best: by.length > 1 ? by[by.length - 1] : null, name, fading, shown };
-  });
-  const pstate = $derived(!v ? 'none' : v.e.memo_status === 'sent' ? 'sent' : !v.sealed ? 'none' : phase === 'run' ? 'run' : phase === 'done' && out ? (out.fileOk && out.error ? 'wait' : out.fileOk && out.memoOk ? 'ok' : 'bad') : 'wait');
+  const pstate = $derived(!v ? 'none' : v.e.memo_status === 'sent' || v.e.memo_status === 'sending' ? 'sent' : !v.sealed ? 'none' : phase === 'run' ? 'run' : phase === 'done' && out ? (out.fileOk && out.error ? 'wait' : out.fileOk && out.memoOk ? 'ok' : 'bad') : 'wait');
 
   async function run() {
     if (!d || !v || phase === 'run') return;
     phase = 'run';
-    // a public Solana RPC, the same one the core reads; without one, the record cannot be read from this browser
+    // a public Solana RPC; without one, the record cannot be read from this browser
     const rpc = d.rpc_url || (d.cluster === 'mainnet-beta' ? 'https://api.mainnet-beta.solana.com' : `https://api.${d.cluster}.solana.com`);
     try {
-      out = await verifyEdition({ id: v.e.id, sha: v.e.dataset_sha256, datasetHref: d.dataset_href, signature: v.e.memo_signature!, rpc });
+      out = await verifyEdition({ prefix: d.memo_prefix, sha: v.e.sha256, datasetHref: d.files[0].url, signature: v.e.memo_signature!, rpc });
     } catch {
       out = { file: '', fileOk: false, memo: null, memoOk: false, blockTime: null, error: 'file' };
     }
@@ -74,7 +58,7 @@
   async function hold(e: Event) {
     const f = (e.currentTarget as HTMLInputElement).files?.[0];
     if (!f || !v) return;
-    held = { name: f.name, ok: (await sha256Hex(await f.arrayBuffer())) === v.e.dataset_sha256 };
+    held = { name: f.name, ok: (await sha256Hex(await f.arrayBuffer())) === v.e.sha256 };
   }
   async function copy() {
     if (!v) return;
@@ -84,7 +68,7 @@
   const shortHash = (h: string) => `${h.slice(0, 12)}…${h.slice(-8)}`;
 </script>
 
-<svelte:head><title>{v ? W.title(v.e.id) : `Weekly edition · ${APP}`}</title></svelte:head>
+<svelte:head><title>{v ? W.title(v.e.day) : `Daily edition · ${APP}`}</title></svelte:head>
 
 {#snippet glyph(k: string)}
   {#if k === 'ok'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.6v5.8c0 4.5-3.2 8-7.5 9.6-4.3-1.6-7.5-5.1-7.5-9.6V5.6z" /><path d="m8.6 12.2 2.5 2.5 4.7-5" /></svg>
@@ -101,14 +85,14 @@
 {:else if !v || !d}
   <section class="hb" aria-busy="true"><div><div class="sk sk-h"></div><div class="sk sk-h short"></div></div><div class="hcard"><div class="sk sk-card"></div></div></section>
 {:else}
-  {@const h = v.h}
-  <p class="crumbs"><a href="/editions">{W.all}</a> › No. {v.e.id}</p>
+  {@const c = v.c}
+  <p class="crumbs"><a href="/editions">{W.all}</a> › {longDate(v.e.day)}</p>
   <section class="hb" aria-labelledby="verdict">
     <div>
-      <p class="promise">{v.range ? W.promiseRange(v.e.id) : three ? W.promiseAll(v.e.id) : W.promise(v.e.id)}</p>
-      <h1 id="verdict">{v.range ? E.verdictRange(v.e.label) : h?.share.value != null ? E.verdict(v.short, oneIn(h.share.value), pct(h.share.value)) : E.verdictFew(v.short)}</h1>
-      {#if !v.range && h && h.share.n < v.launches}<p class="based">{W.based(h.share.n, v.launches)}</p>{/if}
-      <p class="def">{@html v.sealed ? W.defSealed(v.frozenOn) : W.defNot(v.frozenOn)}</p>
+      <p class="promise">{W.promise(v.e.day)}</p>
+      <h1 id="verdict">{c ? W.verdict(c.launchpads.all.launches, c.launchpads.every_launch_read) : W.missing}</h1>
+      <p class="def">{@html v.sealed ? W.defSealed(v.sealedOn) : W.defNot}</p>
+      <p class="days">{#if d.previous}<a href={`/editions/${d.previous}`}>‹ {W.older}</a>{/if}{#if d.next}<a href={`/editions/${d.next}`}>{W.newer} ›</a>{/if}</p>
     </div>
     <div class="hcard proof {pstate}" aria-live="polite">
       <div class="st">{@render glyph(pstate)}<b>{W.state[pstate as keyof typeof W.state]}</b><Help key="proof" label={W.state[pstate as keyof typeof W.state]} /></div>
@@ -125,37 +109,41 @@
     </div>
   </section>
 
-  {#if three}
-    {@const t = three}
+  {#if c && c.gaps.length}
+    <section class="gaps" aria-labelledby="gaps-h">
+      <h2 id="gaps-h">{W.gapsH}<Help key="ed-gaps" label={W.gapsH} /></h2>
+      <ul>{#each c.gaps as g, i (i)}<li>{g.what}</li>{/each}</ul>
+      <p>{W.gapsFoot}</p>
+    </section>
+  {/if}
+
+  {#if c}
     <div class="three">
       <section aria-labelledby="t-lists">
         <h2 id="t-lists">{W.three.lists}<Help key="ed-lists" label={W.three.lists} /></h2>
-        {#if t.L}
-          <p class="fig">{t.lfig} {#if t.rnd}<span>{t.rnd}</span>{/if}</p>
-          <ul>
-            {#if t.worst && t.worst.mean_24h != null}<li>{W.three.worst(t.name(t.worst.id), t.worst.mean_24h, t.worst.lo_24h, t.worst.hi_24h)}</li>{/if}
-            {#if t.best && t.best.mean_24h != null}<li>{W.three.best(t.name(t.best.id), t.best.mean_24h, t.best.lo_24h, t.best.hi_24h)}</li>{/if}
-            {#if t.L.days.length}<li>{W.three.listDays(t.L.days.length)}</li>{/if}
-          </ul>
-        {:else}<p class="fig">{W.three.listsFew}</p>{/if}
+        <p class="fig">{W.three.listed(c.lists.rows.reduce((a, r) => a + r.tokens, 0))}</p>
+        <ul>{#each c.lists.rows as r (r.list)}<li>{W.three.row(v.name(r.list), r.after_1h?.mean ?? null, r.after_6h?.mean ?? null, r.tokens)}</li>{/each}</ul>
+        {#if c.lists.day_before_rows.length}
+          <h3>{W.three.beforeH(c.lists.day_before)}</h3>
+          <ul>{#each c.lists.day_before_rows as r (r.list)}<li>{W.three.before(v.name(r.list), r.after_24h?.mean ?? null, r.gone ?? 0, r.gone_of ?? 0)}</li>{/each}</ul>
+        {/if}
         <a class="go" href="/">{W.three.listsGo}</a>
       </section>
       <section aria-labelledby="t-pads">
         <h2 id="t-pads">{W.three.pads}<Help key="ed-pads" label={W.three.pads} /></h2>
-        {#if v.range}<p class="fig">{W.three.padsRange}</p>{:else}
-        <p class="fig">{h?.share.value == null ? W.three.padsFew : oneIn(h.share.value) ? W.three.padsFig(oneIn(h.share.value)!) : W.three.padsPct(pct(h.share.value))} <span>{W.three.padsWhen(v.e.label.replace(/^Week of /, 'the week of '))}</span></p>
-        <ul>{#each v.e.note.slice(1, 3) as x, i (i)}<li>{x}</li>{/each}</ul>{/if}
+        <p class="fig">{c.launchpads.every_launch_read ? W.three.padsEvery : W.three.padsPart}</p>
+        <ul>{#each c.launchpads.all.trading as t (t.launched + t.age)}<li>{W.three.trading(t.launched, t.age, t.still_trading, t.of, t.launched === c.day)}</li>{/each}</ul>
+        <h3>{W.three.pads}: {n(c.launchpads.all.launches)}</h3>
+        <ul>{#each v.pads.slice(0, 6) as p (p.id)}<li>{W.three.padRow(p.name, p.launches)}</li>{/each}</ul>
         <a class="go" href="/launchpads">{W.three.padsGo}</a>
       </section>
       <section aria-labelledby="t-narr">
         <h2 id="t-narr">{W.three.narr}<Help key="ed-narr" label={W.three.narr} /></h2>
-        {#if t.N}
-          <p class="fig">{W.three.fading(t.fading.length, t.N.day)} <span>{W.three.named(t.N.named_this_week)}</span></p>
-          <ul>
-            {#each t.shown as c (c.id)}<li>{W.three.call(c.name, c.signs_hit, c.warning_signs, c.vs_bitcoin)}</li>{/each}
-            <li>{W.three.every}</li>
-          </ul>
-        {:else}<p class="fig">{W.three.named(0)}</p>{/if}
+        <p class="fig">{c.narratives.checked ? W.three.named(c.narratives.named_today) : W.three.notChecked}</p>
+        <ul>
+          {#each v.hit.slice(0, 6) as x (x.name + x.named)}<li>{W.three.call(x.name, (STAGE[x.stage] ?? x.stage).toLowerCase(), x.warning_signs.length)}</li>{/each}
+          {#if v.quiet > 0}<li>{W.three.quiet(v.quiet)}</li>{/if}
+        </ul>
         <a class="go" href="/narratives">{W.three.narrGo}</a>
       </section>
     </div>
@@ -163,10 +151,9 @@
   {/if}
 
   <div class="two">
-    <section class="brief" aria-labelledby="brief-h">
-      <h2 id="brief-h">{v.range ? W.briefRange : three ? W.briefPads : W.briefH}<Help key="brief" label={v.range ? W.briefRange : three ? W.briefPads : W.briefH} /></h2>
-      <ul>{#each v.e.note.slice(0, 6) as t, i (i)}<li>{t}</li>{/each}</ul>
-      <p class="bfoot">{W.briefFoot(time(v.e.frozen_at))}</p>
+    <section aria-labelledby="share-h">
+      <div class="sec-head"><h2 id="share-h" class="small">{W.shareH}<Help key="ed-share" label={W.shareH} /></h2></div>
+      {#if c}<ShareCard kind="edition" id={v.e.day} label={W.shareH} />{/if}
     </section>
     <section aria-labelledby="cite-h">
       <div class="sec-head"><h2 id="cite-h" class="small">{W.citeH}<Help key="cite" label={W.citeH} /></h2></div>
@@ -175,19 +162,19 @@
         <p class="ui acts-row"><button type="button" class="btn quiet" onclick={copy}>{copied ? W.copied : W.copy}</button><button type="button" class="btn quiet" onclick={() => fileInput?.click()}>{W.hold}</button><input type="file" hidden bind:this={fileInput} onchange={hold} /></p>
         {#if held}<p class="held" role="status"><b>{held.ok ? W.holdOk : W.holdBad}</b> {held.ok ? W.holdOkWhy(held.name) : W.holdBadWhy(held.name)}</p>{/if}
         <p>{v.sealed ? W.howSealed : W.howNot}</p>
-        <p class="cmd">shasum -a 256 {d.files.find((f) => f.sha256 === v.e.dataset_sha256)?.name ?? d.files[0]?.name}</p>
+        <p class="cmd">shasum -a 256 half-life-{v.e.file}</p>
         {#if v.sealed && v.e.memo_signature}<p class="ui"><a href={explorer(v.e.memo_signature, d.cluster)} target="_blank" rel="noopener">{W.explorer}</a></p>{/if}
       </div>
     </section>
   </div>
 
   <section class="sec" id="files" aria-labelledby="files-h">
-    <div class="sec-head"><h2 id="files-h" class="small">{W.filesH(v.e.id)}<Help key="files" label={W.filesH(v.e.id)} /></h2><span class="meta">{W.filesMeta(d.files.length)}</span></div>
+    <div class="sec-head"><h2 id="files-h" class="small">{W.filesH(v.e.day)}<Help key="files" label={W.filesH(v.e.day)} /></h2><span class="meta">{W.filesMeta(d.files.length)}</span></div>
     <div class="scrollx">
       <table class="t">
         <thead><tr>
           <th scope="col">{W.cols.file}<Help key="col-file" label={W.cols.file} tabbable={false} /></th>
-          <th scope="col" class="r">{W.cols.rows}<Help key="rows" label={W.cols.rows} tabbable={false} /></th>
+          <th scope="col">{W.cols.what}<Help key="col-file-what" label={W.cols.what} tabbable={false} /></th>
           <th scope="col" class="r">{W.cols.bytes}<Help key="col-bytes" label={W.cols.bytes} tabbable={false} /></th>
           <th scope="col">{W.cols.fp}<Help key="fingerprint" label={W.cols.fp} tabbable={false} /></th>
           <th scope="col"><span class="vh">{W.download}</span></th>
@@ -195,17 +182,17 @@
         <tbody>
           {#each d.files as f (f.name)}
             <tr>
-              <td>{#if f.sha256 === v.e.dataset_sha256}<b>{f.name}</b>{:else}{f.name}{/if}</td>
-              <td class="r" data-label={W.cols.rows}>{f.rows == null ? '' : n(f.rows)}</td>
+              <td>{#if f.sha256 === v.e.sha256}<b>{f.name}</b>{:else}{f.name}{/if}</td>
+              <td data-label={W.cols.what}>{W.what[f.what] ?? f.what}</td>
               <td class="r" data-label={W.cols.bytes}>{n(f.bytes)}</td>
               <td data-label={W.cols.fp}><span class="mono-cut" title={f.sha256}>{shortHash(f.sha256)}</span></td>
-              <td class="r nolab"><a href={f.href} download data-sveltekit-reload>{W.download}</a></td>
+              <td class="r nolab"><a href={f.url} download data-sveltekit-reload>{W.download}</a></td>
             </tr>
           {/each}
         </tbody>
       </table>
     </div>
-    <p class="foot">{W.filesFoot(d.files.find((f) => f.sha256 === v.e.dataset_sha256)?.name ?? '', v.sealed)}</p>
+    <p class="foot">{W.filesFoot(v.e.file, v.sealed)}</p>
   </section>
 {/if}
 
@@ -220,4 +207,10 @@
   .one-seal { font: 400 13px/18px var(--sans); color: var(--soft); margin: -20px 0 28px; display: flex; gap: 8px; align-items: center; }
   .one-seal svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; flex: none; }
   @media (max-width: 1023px) { .three { grid-template-columns: 1fr; } .one-seal { margin-top: -16px; } }
+  .three h3 { font: 600 13px/18px var(--sans); color: var(--soft); margin: 8px 0 0; }
+  .gaps { margin: 0 0 24px; padding: 14px 18px; border-radius: var(--r-lg); background: var(--surface-2); }
+  .gaps h2 { font: 600 15px/22px var(--sans); margin: 0 0 4px; display: flex; gap: 6px; align-items: baseline; }
+  .gaps ul { margin: 0; padding-left: 18px; font: 400 14px/21px var(--sans); }
+  .gaps p { margin: 6px 0 0; font: 400 13px/18px var(--sans); color: var(--soft); }
+  .days { display: flex; gap: 16px; font: 500 14px/20px var(--sans); margin: 8px 0 0; }
 </style>

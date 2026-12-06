@@ -13,7 +13,7 @@ export const shell = {
   menu: 'Menu',
   close: 'Close',
   asRead: (t: string) => `Last updated ${t}.`,
-  latestEdition: (d: string) => `Latest edition, week of ${d}`,
+  latestEdition: (d: string) => `Latest edition, ${d}`,
   // no page here: an unknown address, or a list, narrative, launchpad, edition or wallet that was not found
   nf: {
     label: 'Not found',
@@ -29,7 +29,7 @@ export const shell = {
       list: [`${APP} has no list at this address.`, 'It follows six lists.', '/', 'See the six lists'],
       narrative: [`${APP} has not named a narrative at this address.`, 'A narrative gets a page on the day it is named.', '/narratives', 'See every named narrative'],
       launchpad: [`${APP} follows no launchpad at this address.`, `A launchpad gets a page once ${APP} finds it on Solana.`, '/launchpads', 'See every launchpad'],
-      edition: ['There is no edition with this number.', 'Editions come out on Mondays.', '/editions', 'See every edition'],
+      edition: ['There is no edition for this day.', 'An edition comes out each night at 00:20 UTC.', '/editions', 'See every edition'],
       wallet: ['This is not a Solana wallet address.', 'An address is 32 to 44 letters and digits. Check that all of it was pasted.', '/#wp-h', 'Paste it again'],
     } as Record<string, [string, string, string, string]>,
   },

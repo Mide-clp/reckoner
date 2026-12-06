@@ -12,7 +12,7 @@ Paste any Solana wallet address to see which of its buys were on a list, and whi
 
 ## Pages
 
-Lists (`/`, and `/list/<id>` for one list), Launchpads (`/launchpads`, `/launchpad/<id>`), Narratives (`/narratives`, `/narratives/<id>`, and `?view=solana` for GeckoTerminal's Solana token groups), a pasted wallet (`/wallet/<address>`), Weekly editions (`/editions`, `/editions/<id>`, where your browser can verify a sealed edition against Solana), How it works (`/method`) and a tour (`/guide`). The HTTP API answers under `/api/`.
+Lists (`/`, and `/list/<id>` for one list), Launchpads (`/launchpads`, `/launchpad/<id>`), Narratives (`/narratives`, `/narratives/<id>`, and `?view=solana` for GeckoTerminal's Solana token groups), a pasted wallet (`/wallet/<address>`), Daily editions (`/editions`, `/editions/<day>`, where your browser can verify a sealed edition against Solana), How it works (`/method`) and a tour (`/guide`). The HTTP API answers under `/api/`.
 
 ## Run it
 
@@ -35,7 +35,7 @@ echo '<YOUR_API_KEY>' > data/keys/coingecko_api_key
 
 The running copy notices the key within a minute and switches to live collection. No rebuild or restart is needed.
 
-Everything scheduled runs inside the containers. That covers reading new tokens, their later checks, the weekly edition and its memo, and database dumps. No script or `make` target is needed to run the app.
+Everything scheduled runs inside the containers. That covers reading new tokens, their later checks, the daily edition and its memo, and database dumps. No script or `make` target is needed to run the app.
 
 ## Keys
 
@@ -46,7 +46,7 @@ Keys live in the keys folder, `KEYS_DIR` (default `./data/keys`). Each file hold
 | `coingecko_api_key` | CoinGecko Pro key; turns on live collection | You |
 | `solana_rpc_url` | Solana RPC for account reads and memos (default: public mainnet). It may carry its own key; it is never served or logged | You (optional) |
 | `half_life_publisher.json` | The key that signs each edition's memo | Half-Life, on first live start. Its address is in the log; send it a little SOL to pay for memos |
-| `halflife_admin_token` | The admin token, for scripts and `curl` (pause updates, freeze or anchor an edition, see key usage) | Half-Life, on first start |
+| `halflife_admin_token` | The admin token, for scripts and `curl` (pause updates, see key usage) | Half-Life, on first start |
 
 To become admin, put your Solana wallet address in `HALFLIFE_ADMIN_WALLETS` in `.env` (comma-separated for more than one) and restart.
 Then sign in with that wallet: an Admin entry appears in the top bar. Nobody else sees it, and its routes answer 404 to them. The admin token file is for scripts and `curl` only.
@@ -57,7 +57,7 @@ Settings in `.env` you may want:
 
 - `HALFLIFE_DAILY_CALLS`: CoinGecko calls a day for the whole app (default 12500). Lower it if your key is shared.
 - `HALFLIFE_DOMAIN`: the public name the app is served under. Wallet sign-in works under that name, or on localhost when it is unset.
-- `HALFLIFE_AUTO_ANCHOR=false`: freeze editions but do not send their memos.
+- `HALFLIFE_AUTO_ANCHOR=false`: write editions but do not send their memos.
 - `HALFLIFE_CLUSTER`: the cluster memos are written to (default `mainnet-beta`; the RPC must serve it).
 
 ## Data
@@ -89,7 +89,7 @@ docker compose up -d
 ## How Solana is used
 
 - **The data is Solana's.** Every list, pool, launch and wallet is a Solana one, read through CoinGecko's on-chain API.
-- **The record is on Solana.** Each day's lists and narratives, and each weekly edition, get a SHA-256 fingerprint written in a Solana memo, so nobody can change them later without it showing. Memos are signed by the app's own publisher key and need a little SOL; until it is funded, records are kept with status "unsigned" and the pages say none is on Solana yet.
+- **The record is on Solana.** Each day's edition gets a SHA-256 fingerprint written in a Solana memo, and the edition holds the fingerprints of the day's lists and narratives files, so nobody can change them later without it showing. Memos are signed by the app's own publisher key and need a little SOL; until it is funded, records are kept with status "unsigned" and the pages say none is on Solana yet.
 - **Your browser checks it.** One edition's page reads the memo from a public Solana RPC and compares it with the file, with no account and nothing sent to the app.
 - **Launchpads are told apart on Solana.** Some launchpads share one venue (Meteora DBC, Raydium LaunchLab). For each new pool there, Half-Life reads the pool's account and the config or platform account it names; a LaunchLab platform's own account carries its name and website. A key that cannot be named counts under "Other on" that venue. At most 3,000 account reads a day.
 - **Every new token is read on Solana.** Within three hours of its launch Half-Life reads the token's mint account (mint and freeze rights, risky Token-2022 extensions), its launch pool's account (which names the creator on pump.fun, Meteora DBC and Raydium LaunchLab) and its largest token accounts with their owners. From these come the ten largest wallets' share and the creator's share; accounts owned by a program, such as the launchpad's own pool, are not counted as wallets. About 1.5 RPC calls a token, at most 120,000 a day, and no CoinGecko calls. The creator's address is stored to count repeat creators and is never shown.
@@ -98,18 +98,16 @@ docker compose up -d
 
 ## Editions and proof on Solana
 
-Each Monday at 00:30 UTC, Half-Life freezes the cohort week whose launches have all reached their 7-day reading. A missed Monday is frozen the next day. One data file holds the week's Launchpads, Lists and Narratives, so its one SHA-256 fingerprint seals all three. Beside it:
+Each night at 00:20 UTC, Half-Life writes the edition of the UTC day that just ended: one JSON file, `edition-<day>.json`, holding what was recorded for that day by then.
 
-- `life-tables.csv`;
-- `lists.csv`, each list's tokens that week and what they did a day later, with the comparison group;
-- `narratives.csv`, every named narrative and where it stood on the week's last day;
-- `launches.csv.gz`, with each launch's mint, first pool, state and reserve at each age;
-- `sources.txt`, the fingerprints of the CoinGecko answers it was counted from;
-- `manifest.json`.
+- **Lists:** how many tokens first appeared on each list that day and their average price change 1 hour and 6 hours later, and for the day before, the change a day later and how many were gone.
+- **Launchpads:** each launchpad's launches that day, whether every launch was read, and how many tokens were still trading at each age reached that night (an hour and 6 hours for that day's launches, a day for the day before's, then 3, 7 and 30 days as they come due).
+- **Narratives:** the narratives named that day, each named narrative's stage, any warning sign hit that day, and any result that came due.
+- **Gaps:** any part of the day that was not recorded is named in the file. A gap is never filled in afterwards.
 
-Each day's lists and narratives are also written to a record file at 00:05 UTC the next day, and its fingerprint goes in a memo of its own.
+Beside it are `lists-<day>.tsv` (every list as saved, each time it was read) and `narratives-<day>.tsv` (the day's narrative check). The edition holds their fingerprints, so one memo a day covers all three. The seal waits until 00:20 because the day's last half hour of launches is read ten minutes after it ends. `half-life edition <day>` prints a day's edition without writing or sending anything.
 
-The fingerprint goes to Solana in a memo signed by the publisher key. Anyone can download the data file, recompute its SHA-256 and compare it with the memo. `GET /api/editions/{id}/memo` gives the signature and the signer. If you run a public copy, publish the publisher's address somewhere other than the app (your project page, for example), so readers can check the signer against something the server does not serve.
+The fingerprint goes to Solana in a memo signed by the publisher key. Anyone can download the data file, recompute its SHA-256 and compare it with the memo. `GET /api/editions/{day}/memo` gives the signature and the signer. If you run a public copy, publish the publisher's address somewhere other than the app (your project page, for example), so readers can check the signer against something the server does not serve.
 
 ## How it uses CoinGecko
 

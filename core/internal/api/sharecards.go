@@ -199,12 +199,69 @@ func (s *Server) narrativeCard(ctx context.Context, id int64) (sharecard.Card, s
 	}, name, nil
 }
 
+// editionCard is one day's edition as a picture: the day's launches, how
+// the day before's stood a day later, and the lists' hour-later change.
+func (s *Server) editionCard(ctx context.Context, id string) (sharecard.Card, error) {
+	day, err := time.Parse("2006-01-02", id)
+	if err != nil {
+		return sharecard.Card{}, errNoCard
+	}
+	e, err := s.scanDayEdition(s.DB.QueryRow(ctx, `select `+dayEditionCols+` from day_records where kind = 'edition' and day = $1`, day))
+	if err != nil {
+		return sharecard.Card{}, errNoCard
+	}
+	ed, err := s.readDay(e)
+	if err != nil {
+		return sharecard.Card{}, errNoCard
+	}
+	all := ed.Launchpads.All
+	say := fmt.Sprintf("%s tokens", commas(all.Launches))
+	headline := fmt.Sprintf("%s launched on Solana launchpads on %s.", say, longDay(day))
+	if !ed.Launchpads.EveryRead {
+		headline = fmt.Sprintf("%s launched on %s were checked.", say, longDay(day))
+	}
+	var subs []string
+	for _, t := range all.Trading {
+		if t.Age == "24h" && t.Of >= reportcard.MinTokens {
+			subs = append(subs, fmt.Sprintf("Of %s launched the day before, %s were still trading a day later.", commas(t.Of), commas(t.Alive)))
+		}
+	}
+	for _, r := range ed.Lists.Rows {
+		if r.List == "trending_pools" && r.After1h != nil && r.After1h.Mean != nil {
+			t, _ := trendSay(*r.After1h.Mean)
+			subs = append(subs, fmt.Sprintf("Tokens that hit Trending on Solana were %s an hour later.", t))
+		}
+	}
+	if n := len(ed.Narratives.Named); n > 0 {
+		subs = append(subs, fmt.Sprintf("Narratives named: %d.", n))
+	}
+	source := "On-chain data by CoinGecko API"
+	if e.MemoStatus == "confirmed" {
+		source = "Fingerprint written to Solana · " + source
+	}
+	sub := strings.Join(subs, " ")
+	return sharecard.Card{Layout: sharecard.Statement, Promise: cardPromise, Chip: s.chip(), Kicker: "Daily edition, " + longDay(day),
+		Headline: headline, Emphasis: say, Sub: sub, Source: source, Alt: headline + " " + sub}, nil
+}
+
+// commas prints a count with thousands separators.
+func commas(n int) string {
+	s := fmt.Sprint(n)
+	for i := len(s) - 3; i > 0; i -= 3 {
+		s = s[:i] + "," + s[i:]
+	}
+	return s
+}
+
 // cardFor resolves a share link's kind and id to its card and the page it stands for.
 func (s *Server) cardFor(ctx context.Context, kind, id string) (sharecard.Card, string, string, error) {
 	switch kind {
 	case "list":
 		c, err := s.listCard(ctx, id)
 		return c, "/list/" + id, listNames[id], err
+	case "edition":
+		c, err := s.editionCard(ctx, id)
+		return c, "/editions/" + id, "Edition of " + id, err
 	case "narrative":
 		var n int64
 		if _, err := fmt.Sscan(id, &n); err != nil {

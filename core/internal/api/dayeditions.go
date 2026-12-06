@@ -121,20 +121,28 @@ func (s *Server) edition(w http.ResponseWriter, r *http.Request) {
 		What   string `json:"what"`
 		SHA256 string `json:"sha256"`
 		URL    string `json:"url"`
+		Bytes  int64  `json:"bytes"`
 	}
-	files := []file{{e.File, "edition", e.SHA256, "/api/editions/" + e.Day + "/files/" + e.File}}
+	size := func(name string) int64 {
+		if st, err := os.Stat(filepath.Join(s.S.RecordsDir, filepath.Base(name))); err == nil {
+			return st.Size()
+		}
+		return 0
+	}
+	files := []file{{e.File, "edition", e.SHA256, "/api/editions/" + e.Day + "/files/" + e.File, size(e.File)}}
 	rows, err := s.DB.Query(r.Context(), `select kind, file, sha256 from day_records where day = $1 and kind <> $2 order by kind`, e.Day, dayedition.Name)
 	if err == nil {
 		for rows.Next() {
 			var f file
 			if rows.Scan(&f.What, &f.Name, &f.SHA256) == nil {
-				f.URL = "/api/editions/" + e.Day + "/files/" + f.Name
+				f.URL, f.Bytes = "/api/editions/"+e.Day+"/files/"+f.Name, size(f.Name)
 				files = append(files, f)
 			}
 		}
 		rows.Close()
 	}
-	out := map[string]any{"edition": e, "files": files, "cluster": s.S.Cluster}
+	out := map[string]any{"edition": e, "files": files, "cluster": s.S.Cluster, "rpc_url": s.S.SolanaRPC,
+		"memo_prefix": strings.TrimSuffix(e.Memo, e.SHA256)}
 	var prev, next *string
 	_ = s.DB.QueryRow(r.Context(), `select max(day)::text from day_records where kind = $1 and day < $2`, dayedition.Name, e.Day).Scan(&prev)
 	_ = s.DB.QueryRow(r.Context(), `select min(day)::text from day_records where kind = $1 and day > $2`, dayedition.Name, e.Day).Scan(&next)

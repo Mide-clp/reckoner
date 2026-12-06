@@ -182,8 +182,7 @@ function make() {
       ['Could not be checked', 'The safety check had no answer. It is not a yes.'],
     ]],
     ['Editions and proof', [
-      ['Edition', 'One week\'s tables, fixed as they stood, with a number.'],
-      ['Numbers fixed', 'The edition\'s numbers were fixed on a date and never change.'],
+      ['Edition', 'One day\'s record, written that night. Its numbers never change.'],
       ['Sealed', 'The edition\'s fingerprint was written to Solana, so anyone can verify it.'],
       ['Memo', 'A short public note on Solana. {APP} writes each edition\'s fingerprint in one.'],
             ['Verify', 'Your browser computes the edition\'s fingerprint and compares it with the one on Solana.'],

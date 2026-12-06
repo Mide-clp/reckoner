@@ -55,7 +55,7 @@ export const method = {
   },
   src: {
     h: 'Where the data comes from',
-    lead: "Data by CoinGecko API. Solana holds the nightly lists and each edition's seal. What each part reads:",
+    lead: "Data by CoinGecko API. Solana holds each day's seal. What each part reads:",
     parts: [
       ['Lists', "CoinGecko's six lists, then each token's price 1 hour, 6 hours and a day after it appeared, and the same for random new tokens."],
       ['Launchpads', 'New Solana tokens on every launchpad found, and whether each still trades as it ages.'],

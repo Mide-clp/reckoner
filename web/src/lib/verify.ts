@@ -6,8 +6,6 @@ export async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** The memo a sealed edition carries: half-life:v1:{id}:{sha256}. */
-export const expectedMemo = (id: number, sha: string) => `half-life:v1:${id}:${sha}`;
 
 /** The memo text in a getTransaction answer (jsonParsed): the Memo program's parsed instruction, or its log line. */
 export function memoOf(tx: unknown): string | null {
@@ -24,7 +22,8 @@ export function memoOf(tx: unknown): string | null {
 
 export type Outcome = { file: string; fileOk: boolean; memo: string | null; memoOk: boolean; blockTime: number | null; error?: string };
 
-export async function verifyEdition(o: { id: number; sha: string; datasetHref: string; signature: string; rpc: string }): Promise<Outcome> {
+/** prefix is the memo's text before the fingerprint: a sealed edition's memo is the prefix, then its file's SHA-256. */
+export async function verifyEdition(o: { prefix: string; sha: string; datasetHref: string; signature: string; rpc: string }): Promise<Outcome> {
   const bytes = await (await fetch(o.datasetHref, { cache: 'no-store' })).arrayBuffer();
   const file = await sha256Hex(bytes);
   const out: Outcome = { file, fileOk: file === o.sha, memo: null, memoOk: false, blockTime: null };
@@ -36,7 +35,7 @@ export async function verifyEdition(o: { id: number; sha: string; datasetHref: s
     const j = await r.json();
     out.memo = memoOf(j.result);
     out.blockTime = j.result?.blockTime ?? null;
-    out.memoOk = out.memo === expectedMemo(o.id, file);
+    out.memoOk = out.memo === o.prefix + file;
   } catch (e) {
     out.error = 'rpc';
   }

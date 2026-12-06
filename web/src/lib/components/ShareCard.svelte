@@ -2,7 +2,7 @@
      into a post or chat, and the picture itself. Shown only where the card exists. -->
 <script lang="ts">
   import { shell } from '#lib/copy/shell';
-  let { kind, id, label }: { kind: 'list' | 'narrative'; id: string | number; label: string } = $props();
+  let { kind, id, label }: { kind: 'list' | 'narrative' | 'edition'; id: string | number; label: string } = $props();
   let copied = $state(false);
   const link = $derived(typeof location === 'undefined' ? '' : `${location.origin}/s/${kind}/${id}`);
   async function copy() {
