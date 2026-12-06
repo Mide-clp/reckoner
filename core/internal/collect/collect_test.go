@@ -169,7 +169,7 @@ func count(t *testing.T, d *Deps, sql string, args ...any) int {
 	return n
 }
 
-func TestSamplerReaderBirths(t *testing.T) {
+func TestDiscoveryAndReader(t *testing.T) {
 	d, f, now := setup(t)
 	ctx := context.Background()
 
@@ -224,30 +224,6 @@ func TestSamplerReaderBirths(t *testing.T) {
 	}
 	if f.calls != calls || count(t, d, `select count(*) from launches`) != 6 {
 		t.Errorf("second run called %d times and changed launches", f.calls-calls)
-	}
-
-	// births: token info for every launch not yet read, checks on the subsample
-	if err := d.Births(ctx); err != nil {
-		t.Fatalf("births: %v", err)
-	}
-	if n := count(t, d, `select count(*) from launches where info_read_at is null and born_at > $1`, now.Add(-2*time.Hour)); n != 0 {
-		t.Errorf("%d launches without token info", n)
-	}
-	// token info, and so sectors, only for the checks' subsample
-	want := 0
-	if InSubsample("L2", CheckSubPct) {
-		want = 1
-	}
-	if n := count(t, d, `select count(*) from launch_sectors s join launches l on l.id = s.launch_id where l.base_mint = 'L2'`); n != want {
-		t.Errorf("L2 sectors = %d, want %d", n, want)
-	}
-
-	for _, row := range []struct{ id, want string }{{"mint_authority", "pass"}, {"top10_concentration", "fail"}, {"token_extensions", "could_not_run"}} {
-		var n, other int
-		_ = d.DB.QueryRow(ctx, `select count(*) filter (where outcome = $2), count(*) filter (where outcome <> $2) from birth_checks where check_id = $1`, row.id, row.want).Scan(&n, &other)
-		if other != 0 {
-			t.Errorf("%s: %d results not %s", row.id, other, row.want)
-		}
 	}
 
 	// readings at 1 hour: A graduates to PA2, C has vanished
@@ -353,7 +329,7 @@ func TestPauseAndCeilingStopCalls(t *testing.T) {
 	if _, err := d.DB.Exec(ctx, `insert into api_calls (day, host, calls) values ((now() at time zone 'utc')::date, $1, 3)`, AppHost); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.Births(ctx); err != nil && !errors.Is(err, quota.ErrCeiling) {
+	if err := d.Holders(ctx); err != nil && !errors.Is(err, quota.ErrCeiling) {
 		t.Fatal(err)
 	}
 	if err := d.MapLaunchpads(ctx); !errors.Is(err, quota.ErrCeiling) || f.calls != 0 {
@@ -371,9 +347,6 @@ func TestStatusWindow(t *testing.T) {
 		if got := Status(c.age, due, due.Add(c.at)); got != c.want {
 			t.Errorf("%s at %v: %s, want %s", c.age, c.at, got, c.want)
 		}
-	}
-	if !InSubsample("x", 100) || InSubsample("x", 0) {
-		t.Error("subsample bounds")
 	}
 	_ = fmt.Sprint()
 }

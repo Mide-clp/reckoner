@@ -110,11 +110,12 @@ func (c *core) startLive(ctx context.Context) error {
 	c.daily(ctx, "mood", 0, 25, func(ctx context.Context, _ time.Time) error { return d.Mood(ctx) })
 	c.every(ctx, "discovery", 5*time.Minute, d.Discover)
 	c.every(ctx, "birth", 10*time.Minute, func(ctx context.Context) error {
-		if err := d.Births(ctx); err != nil {
+		if err := d.Holders(ctx); err != nil {
 			return err
 		}
 		return d.Revisits(ctx)
 	})
+	c.every(ctx, "chain", 2*time.Minute, d.ChainReads)
 	c.every(ctx, "reader", 2*time.Minute, d.Read)
 	c.every(ctx, "lists", 15*time.Minute, d.SnapshotLists)
 	c.every(ctx, "followups", 5*time.Minute, d.FollowUps)

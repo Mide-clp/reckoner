@@ -27,6 +27,7 @@ type TokenInfo struct {
 	AuthorityKnown  bool     // the answer carried both authority fields
 	Top10Pct        *float64 // share of supply the ten largest holders own, 0-100
 	DevPct          *float64 // developer_holding_percentage, 0-100
+	Holders         *int64   // how many wallets hold it; nil when CoinGecko gives none
 }
 
 // TokenInfo reads one token's info.
@@ -41,7 +42,7 @@ func (k *Caller) TokenInfo(ctx context.Context, mint string) (*TokenInfo, *clien
 	}
 	a := ti.Data.Attributes
 	out := &TokenInfo{Address: a.Address, Name: a.Name, Symbol: a.Symbol, Categories: a.GTCategoryIDs, DevPct: num(a.DeveloperHoldingPct),
-		Top10Pct: num(a.Holders.DistributionPct["top_10"])}
+		Top10Pct: num(a.Holders.DistributionPct["top_10"]), Holders: a.Holders.Count}
 	if a.CoinGeckoCoinID != nil {
 		out.CoinGeckoID = *a.CoinGeckoCoinID
 	}
