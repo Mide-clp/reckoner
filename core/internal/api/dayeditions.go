@@ -10,6 +10,7 @@ import (
 
 	"github.com/mide-clp/half-life/core/internal/daybook"
 	"github.com/mide-clp/half-life/core/internal/dayedition"
+	"github.com/mide-clp/half-life/core/internal/lifetable"
 	"github.com/mide-clp/half-life/core/internal/links"
 )
 
@@ -69,10 +70,16 @@ func (s *Server) editions(w http.ResponseWriter, r *http.Request) {
 	defer rows.Close()
 	type item struct {
 		dayEdition
+		No       int              `json:"no"`
 		Gaps     []dayedition.Gap `json:"gaps"`
 		Launches *int             `json:"launches"`
 		Listed   *int             `json:"listed"`
 		Named    *int             `json:"named"`
+		// the numbers that came due: the day before's trending tokens a day
+		// later, and the day before's launches still trading after a day
+		Trending1d *float64         `json:"trending_1d"`
+		Trading1d  *lifetable.Share `json:"trading_1d"`
+		Has7d      bool             `json:"has_7d"`
 	}
 	out := []item{}
 	for rows.Next() {
@@ -89,8 +96,26 @@ func (s *Server) editions(w http.ResponseWriter, r *http.Request) {
 				t += row.Tokens
 			}
 			it.Launches, it.Listed, it.Named = &l, &t, &n
+			for _, row := range ed.Lists.Before {
+				if row.List == "trending_pools" && row.After24h != nil {
+					it.Trending1d = row.After24h.Mean
+				}
+			}
+			for _, tr := range ed.Launchpads.All.Trading {
+				switch tr.Age {
+				case "24h":
+					sh := lifetable.NewShare(tr.Alive, tr.Of)
+					it.Trading1d = &sh
+				case "7d":
+					it.Has7d = tr.Of > 0
+				}
+			}
 		}
 		out = append(out, it)
+	}
+	// editions are numbered from the first day, oldest first
+	for i := range out {
+		out[i].No = len(out) - i
 	}
 	s.writeJSON(w, 200, map[string]any{"editions": out, "cluster": s.S.Cluster, "seal_minute": int(dayedition.SealAfter / time.Minute)})
 }

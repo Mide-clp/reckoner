@@ -2,7 +2,7 @@
      in one table, newest first. -->
 <script lang="ts">
   import { editions as readEditions, type EditionItem } from '#lib/api';
-  import { date, longDate, n, time } from '#lib/format';
+  import { chgSay, date, longDate, n, pct, time } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { editions as W } from '#lib/copy/editions';
   import { shell } from '#lib/copy/shell';
@@ -66,25 +66,28 @@
       <table class="t eds">
         <thead><tr>
           <th scope="col">{W.cols.day}<Help key="col-ed-day" label={W.cols.day} tabbable={false} /></th>
+          <th scope="col" class="r">{W.cols.trending}<Help key="col-ed-trending" label={W.cols.trending} tabbable={false} /></th>
+          <th scope="col" class="r">{W.cols.trading}<Help key="col-ed-trading" label={W.cols.trading} tabbable={false} /></th>
           <th scope="col" class="r">{W.cols.launched}<Help key="col-ed-launched" label={W.cols.launched} tabbable={false} /></th>
-          <th scope="col" class="r">{W.cols.listed}<Help key="col-ed-listed" label={W.cols.listed} tabbable={false} /></th>
           <th scope="col" class="r">{W.cols.named}<Help key="col-ed-named" label={W.cols.named} tabbable={false} /></th>
-          <th scope="col">{W.cols.gaps}<Help key="col-ed-gaps" label={W.cols.gaps} tabbable={false} /></th>
+          <th scope="col">{W.cols.also}<Help key="col-ed-also" label={W.cols.also} tabbable={false} /></th>
           <th scope="col">{W.cols.sealed}<Help key="sealed" label={W.cols.sealed} tabbable={false} /></th>
         </tr></thead>
         <tbody>
           {#each list as e (e.day)}
             <tr>
-              <td><a href={`/editions/${e.day}`}>{longDate(e.day)}</a></td>
+              <td><a href={`/editions/${e.day}`}>{longDate(e.day)}</a><br /><small>No. {e.no}</small></td>
+              <td class="r" data-label={W.cols.trending}>{#if e.trending_1d != null}{chgSay(e.trending_1d)}{:else}<small>{W.firstResults}</small>{/if}</td>
+              <td class="r" data-label={W.cols.trading}>{#if e.trading_1d?.value != null}<b>{pct(e.trading_1d.value)}</b><br /><small>{n(e.trading_1d.k)} of {n(e.trading_1d.n)}</small>{:else if e.trading_1d}<small>{W.tooFew}</small>{:else}<small>{W.firstResults}</small>{/if}</td>
               <td class="r" data-label={W.cols.launched}>{e.launches == null ? '' : n(e.launches)}</td>
-              <td class="r" data-label={W.cols.listed}>{e.listed == null ? '' : n(e.listed)}</td>
               <td class="r" data-label={W.cols.named}>{e.named == null ? '' : e.named === 0 ? 'None' : n(e.named)}</td>
-              <td data-label={W.cols.gaps}>{e.gaps.length ? W.gaps(e.gaps.length) : W.noGaps}</td>
-              <td data-label={W.cols.sealed}>{@render glyph(sealed(e))}</td>
+              <td data-label={W.cols.also}>{e.has_7d ? W.seven : ''}</td>
+              <td data-label={W.cols.sealed}>{#if sealed(e) && e.gaps.length}<span class="gl gap">† <span>{W.sealedGap}</span></span>{:else if sealed(e)}{@render glyph(true)}{:else}<span class="gl no"><span>{W.notYet}</span></span>{/if}</td>
             </tr>
           {/each}
         </tbody>
       </table>
     </div>
+    <p class="foot">{W.foot}</p>
   </section>
 {/if}
