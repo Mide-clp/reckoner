@@ -5,7 +5,7 @@
   import NotFoundPage from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { listsCard, oneList, NotFound, type ListsCard, type OneList, type ListToken } from '#lib/api';
-  import { chg, n, said, sizeSay, longDate, date, period, usd , dayTime, memoUrl } from '#lib/format';
+  import { chg, n, said, sizeSay, longDate, date, period, usd, dayTime, memoUrl, pct } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { lists as L } from '#lib/copy/lists';
   import Help from '#lib/components/Help.svelte';
@@ -32,6 +32,7 @@
   const where = $derived(L.one.hit[id] ?? name);
   const row = $derived(card?.rows.find((r) => r.id === id) ?? null);
   const today = new Date().toISOString().slice(0, 10);
+  const MIN = $derived(card?.min_tokens ?? 30);
   const written = (d: { day: string; memo_status: string | null }) => (d.memo_status === 'confirmed' ? L.one.writtenYes : d.day >= today ? L.one.writtenToday : L.one.writtenWait);
   // never a blank cell. A reading not taken yet says when it is due; one that failed says so.
   const HRS = { '1h': 1, '6h': 6, '24h': 24 } as const;
@@ -90,12 +91,14 @@
     <div class="bh"><h2 id="days-h">{L.one.daysH}<Help key="days" label={L.one.daysH} /></h2></div>
     <div class="scrollx">
       <table class="t days">
-        <thead><tr><th scope="col">{L.one.dayCols.day}<Help key="col-day" label={L.one.dayCols.day} tabbable={false} /></th><th scope="col" class="r">{L.one.dayCols.n}<Help key="list-n" label={L.one.dayCols.n} tabbable={false} /></th><th scope="col">{L.one.written}<Help key="list-written" label={L.one.written} tabbable={false} /></th></tr></thead>
+        <thead><tr><th scope="col">{L.one.dayCols.day}<Help key="col-day" label={L.one.dayCols.day} tabbable={false} /></th><th scope="col" class="r">{L.one.dayCols.n}<Help key="list-n" label={L.one.dayCols.n} tabbable={false} /></th><th scope="col" class="r">{L.one.dayCols.d1}<Help key="list-range" label={L.one.dayCols.d1} tabbable={false} /></th><th scope="col" class="r">{L.one.dayCols.gone}<Help key="list-gone" label={L.one.dayCols.gone} tabbable={false} /></th><th scope="col">{L.one.written}<Help key="list-written" label={L.one.written} tabbable={false} /></th></tr></thead>
         <tbody>
           {#each data.days as d (d.day)}
             <tr aria-selected={d.day === data.day}>
               <td><a href={`/list/${id}?day=${d.day}`} data-sveltekit-noscroll>{d.day === today ? L.one.today(date(d.day)) : date(d.day)}</a></td>
               <td class="r" data-label={L.one.dayCols.n}>{d.day === today ? L.one.soFar(d.tokens) : n(d.tokens)}</td>
+              <td class="r" data-label={L.one.dayCols.d1}>{#if d.mean_24h != null}<b>{chg(d.mean_24h)}</b>{#if d.lo_24h != null && d.hi_24h != null} <small>({chg(d.lo_24h)} to {chg(d.hi_24h)})</small>{/if}{:else}<span class="soft">{L.cellFew(d.n_24h ?? 0)}</span>{/if}</td>
+              <td class="r" data-label={L.one.dayCols.gone}>{#if (d.gone_of ?? 0) >= MIN}{pct(d.gone / d.gone_of)}{:else if !d.gone_of && (d.n_24h ?? 0) > 0}<span class="soft">{L.goneNone}</span>{:else}<span class="soft">{L.cellFew(d.gone_of ?? 0)}</span>{/if}</td>
               <td data-label={L.one.written}>{#if d.memo_status === 'confirmed' && d.signature && d.written_at}<a href={memoUrl(d.signature, data.cluster)} target="_blank" rel="noopener">{dayTime(d.written_at)}</a>{:else}{written(d)}{/if}</td>
             </tr>
           {/each}

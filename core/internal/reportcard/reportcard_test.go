@@ -81,7 +81,9 @@ func TestGone(t *testing.T) {
 		{ID: "G3", Price0: f(1), Reserve0: f(50000), Readings: []Reading{rd("24h", "ok", f(1), f(5001))}},
 		{ID: "G4", Price0: f(1), Readings: []Reading{rd("24h", "ok", f(1), nil)}},
 		{ID: "G5", Price0: f(1), Reserve0: f(50000), Readings: []Reading{rd("1h", "ok", f(1), f(40000)), rd("24h", "missing", nil, nil)}},
-		{ID: "G6", Price0: f(1), Reserve0: f(20000), Readings: []Reading{rd("1h", "late", f(1), f(1500))}},
+		{ID: "G6", Price0: f(1), Reserve0: f(20000), Readings: []Reading{rd("1h", "late", f(1), f(1500)), rd("24h", "missing", nil, nil)}},
+		// under a day old: gone already, but left out until its day-later check is taken
+		{ID: "G8", Price0: f(1), Reserve0: f(20000), Readings: []Reading{rd("1h", "ok", f(1), f(500)), rd("24h", "due", nil, nil)}},
 		{ID: "G7", Price0: f(1), Reserve0: f(50000), Readings: []Reading{rd("6h", "missing", nil, f(10)), rd("24h", "ok", f(1), f(30000))}},
 	}
 	c := Compute(ts, 1)

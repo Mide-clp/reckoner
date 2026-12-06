@@ -140,7 +140,7 @@ export const lists = {
     // Newly launched has no random tokens row
     noComparison: 'No comparison: Not needed',
     daysH: 'Day by day',
-    dayCols: { day: 'Day', n: 'Tokens that appeared', written: 'Written to Solana' },
+    dayCols: { day: 'Day', n: 'Tokens that appeared', d1: 'Price a day later (likely between)', gone: 'Gone within a day', written: 'Written to Solana' },
     writtenYes: 'Yes',
     writtenWait: 'Waiting to be sent',
     writtenToday: 'Tonight at 00:05 UTC, once the day is over',

@@ -25,6 +25,7 @@ const (
 	StatusOK      = "ok"
 	StatusLate    = "late"
 	StatusMissing = "missing"
+	StatusDue     = "due" // not taken yet
 )
 
 // GoneUnderUSD is the pool money below which a token counts as gone.
@@ -174,39 +175,56 @@ func (t Token) drainedBy(h string) bool {
 // A token is gone when any ok or late reading at 1h, 6h or 24h shows pool
 // money under $1,000, or at or below 10% of its pool money at first
 // appearance (it lost 90% or more). A token counts in the denominator when
-// it has a starting pool money and either a usable 24h reading with pool
-// money or was already gone at an earlier reading. Tokens with no pool
+// it has a starting pool money, its 24h reading has been taken (read or
+// missed, not still due), and it either has a usable 24h reading with pool
+// money or was already gone at an earlier reading. A token under a day old
+// is left out even when it is already gone: counting the early deaths
+// before the survivors are a day old would overstate the share. Tokens with no pool
 // money (CoinGecko coins, Reserve0 nil) are left out. Missing readings are
 // never counted as gone: a token whose only later readings are missing is
 // left out, not counted as dead.
 func gone(ts []Token) (n, of int) {
 	for _, t := range ts {
-		if t.Reserve0 == nil {
+		isGone, known, old := t.goneAt()
+		if !known || !old {
 			continue
 		}
-		r0 := *t.Reserve0
-		isGone, has24 := false, false
-		for _, h := range Horizons {
-			r, ok := t.reading(h)
-			if !ok || r.Reserve == nil {
-				continue
-			}
-			if h == "24h" {
-				has24 = true
-			}
-			// x*10 <= r0 keeps 5,000 of 50,000 exact in floating point.
-			if *r.Reserve < GoneUnderUSD || *r.Reserve*10 <= r0 {
-				isGone = true
-			}
-		}
+		of++
 		if isGone {
 			n++
-			of++
-		} else if has24 {
-			of++
 		}
 	}
 	return n, of
+}
+
+// goneAt is one token's answer: gone at any reading so far, known when it
+// has pool money and is either gone or has a usable 24h reading, and old
+// when its 24h reading has been taken (read or missed, not still due).
+func (t Token) goneAt() (isGone, known, old bool) {
+	if t.Reserve0 == nil {
+		return false, false, false
+	}
+	for _, r := range t.Readings {
+		if r.Horizon == "24h" && r.Status != StatusDue {
+			old = true
+		}
+	}
+	r0 := *t.Reserve0
+	has24 := false
+	for _, h := range Horizons {
+		r, ok := t.reading(h)
+		if !ok || r.Reserve == nil {
+			continue
+		}
+		if h == "24h" {
+			has24 = true
+		}
+		// x*10 <= r0 keeps 5,000 of 50,000 exact in floating point.
+		if *r.Reserve < GoneUnderUSD || *r.Reserve*10 <= r0 {
+			isGone = true
+		}
+	}
+	return isGone, isGone || has24, old
 }
 
 func mean(xs []float64) float64 {
@@ -274,11 +292,11 @@ func (t Token) Change(h string) (float64, bool) {
 	return ch[0], true
 }
 
-// Gone says whether the token is gone within 24 hours, as the card counts
-// it; known is false when the card would leave it out.
+// Gone says whether the token is gone within 24 hours so far; known is
+// false when it has no pool money, or is not gone and has no 24h reading yet.
 func (t Token) Gone() (isGone, known bool) {
-	n, of := gone([]Token{t})
-	return n > 0, of > 0
+	isGone, known, _ = t.goneAt()
+	return isGone, known
 }
 
 // Slack is how far a pool's price rise may exceed what its pool money

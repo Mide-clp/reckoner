@@ -63,6 +63,14 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		Memo      *string    `json:"memo_status"`
 		Signature *string    `json:"signature"`
 		WrittenAt *time.Time `json:"written_at"`
+		// the day's own result: the average change a day later with its likely
+		// range, and how many were gone within a day
+		N24    int      `json:"n_24h"`
+		Mean24 *float64 `json:"mean_24h"`
+		Lo24   *float64 `json:"lo_24h"`
+		Hi24   *float64 `json:"hi_24h"`
+		Gone   int      `json:"gone"`
+		GoneOf int      `json:"gone_of"`
 	}
 	days := []dayJSON{}
 	for rows.Next() {
@@ -75,6 +83,32 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		days = append(days, d)
 	}
 	rows.Close()
+	// each of the newest 14 days gets its own numbers, counted the way the
+	// lists table counts them
+	for i := range days {
+		if i >= 14 {
+			break
+		}
+		from, err := time.Parse("2006-01-02", days[i].Day)
+		if err != nil {
+			continue
+		}
+		in, err := reportcard.Load(ctx, s.DB, from, from.Add(24*time.Hour))
+		if err != nil || in[id] == nil {
+			continue
+		}
+		c := reportcard.Compute(in[id].Tokens, 1)
+		h := c.At["24h"]
+		days[i].N24, days[i].Gone, days[i].GoneOf = h.N, c.Gone, c.GoneOf
+		if !h.TooFew {
+			m := h.Mean
+			days[i].Mean24 = &m
+			if c.HasRange {
+				lo, hi := c.Lo24, c.Hi24
+				days[i].Lo24, days[i].Hi24 = &lo, &hi
+			}
+		}
+	}
 	day := r.URL.Query().Get("day")
 	if day == "" && len(days) > 0 {
 		day = days[0].Day
