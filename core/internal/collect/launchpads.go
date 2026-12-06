@@ -95,7 +95,7 @@ func padList() []Pad {
 	return Pads
 }
 
-// RefreshPads reads the active launchpads into the list the sampler uses.
+// RefreshPads reads the active launchpads into the list discovery uses.
 func (d *Deps) RefreshPads(ctx context.Context) error {
 	rows, err := d.DB.Query(ctx, `select id, name, dex_ids, coalesce(venue, dex_ids[1]), coalesce(chain_keys, '{}'), separable, coalesce(note, '')
 		from launchpads where coalesce(active, true) order by coalesce(origin, 'configured') <> 'configured', coalesce(pools_day, 0) desc, id`)

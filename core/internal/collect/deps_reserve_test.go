@@ -12,7 +12,7 @@ func TestAppCeiling(t *testing.T) {
 		t.Fatalf("reserve: %d %d %d", Reserve(at(0, 0)), Reserve(at(20, 0)), Reserve(at(23, 50)))
 	}
 	if AppCeiling("lists", 7300, at(12, 0)) != 7300 || AppCeiling("followups", 7300, at(12, 0)) != 7300 ||
-		AppCeiling("birth", 7300, at(12, 0)) != 6580 || AppCeiling("reader", 7300, at(20, 0)) != 7060 || AppCeiling("sampler", 90, at(20, 0)) != 90 {
+		AppCeiling("birth", 7300, at(12, 0)) != 6580 || AppCeiling("reader", 7300, at(20, 0)) != 7060 || AppCeiling("discovery", 90, at(20, 0)) != 90 {
 		t.Fatal("ceiling")
 	}
 	for name := range reserved {

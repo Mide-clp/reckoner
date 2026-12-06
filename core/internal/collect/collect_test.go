@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"net/http"
 	"net/http/httptest"
 	"sort"
@@ -177,8 +176,8 @@ func TestSamplerReaderBirths(t *testing.T) {
 	if err := d.MapLaunchpads(ctx); err != nil {
 		t.Fatalf("map: %v", err)
 	}
-	if err := d.Sample(ctx); err != nil {
-		t.Fatalf("sample: %v", err)
+	if err := d.Discover(ctx); err != nil {
+		t.Fatalf("discover: %v", err)
 	}
 	// slot 10:00 holds A, B, C on pump.fun L2 on LaunchLab and L1bonk on LetsBonk's venue;
 	// OLD was born in the 09:00 slot, which the catch-up also reads
@@ -202,25 +201,25 @@ func TestSamplerReaderBirths(t *testing.T) {
 	}
 	// the shared venue is told apart by the mint, with no token info call
 	if n := count(t, d, `select count(*) from launches where info_read_at is not null`); n != 0 {
-		t.Errorf("%d launches had token info read by the sampler", n)
+		t.Errorf("%d launches had token info read at discovery", n)
 	}
 	for _, q := range f.queries {
 		for _, bad := range []string{"volume", "liquidity", "reserve", "trend", "score"} {
 			if strings.Contains(strings.ToLower(q), bad) {
-				t.Errorf("sampler query mentions %s: %s", bad, q)
+				t.Errorf("discovery query mentions %s: %s", bad, q)
 			}
 		}
 	}
 	if n := count(t, d, `select count(*) from responses`); n == 0 {
 		t.Error("answer fingerprints were not stored")
 	}
-	if n := count(t, d, `select coalesce(sum(calls), 0) from api_calls where host = 'coingecko-sampler'`); n == 0 {
-		t.Error("sampler calls were not counted")
+	if n := count(t, d, `select coalesce(sum(calls), 0) from api_calls where host = 'coingecko-discovery'`); n == 0 {
+		t.Error("discovery calls were not counted")
 	}
 
 	// idempotent: a second run reads nothing again
 	calls := f.calls
-	if err := d.Sample(ctx); err != nil {
+	if err := d.Discover(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if f.calls != calls || count(t, d, `select count(*) from launches`) != 6 {
@@ -321,7 +320,7 @@ func TestPauseAndCeilingStopCalls(t *testing.T) {
 	if _, err := d.DB.Exec(ctx, `update collect_state set paused = true`); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.Sample(ctx); !errors.Is(err, ErrPaused) {
+	if err := d.Discover(ctx); !errors.Is(err, ErrPaused) {
 		t.Errorf("paused sample err = %v", err)
 	}
 	if f.calls != 0 {
@@ -331,10 +330,10 @@ func TestPauseAndCeilingStopCalls(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := d.DB.Exec(ctx, `insert into api_calls (day, host, calls) values ((now() at time zone 'utc')::date, $1, $2)`,
-		QuotaHost("sampler"), Ceiling("sampler")); err != nil {
+		QuotaHost("discovery"), Ceiling("discovery")); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.Sample(ctx); !errors.Is(err, quota.ErrCeiling) {
+	if err := d.Discover(ctx); !errors.Is(err, quota.ErrCeiling) {
 		t.Errorf("over-ceiling sample err = %v", err)
 	}
 	if f.calls != 0 {
@@ -445,7 +444,7 @@ func TestNoKeyStopsBeforeAnyCall(t *testing.T) {
 	c := cg.New(nil, func() string { return "" })
 	gated := 0
 	c.Gate = func(context.Context, string) error { gated++; return nil }
-	if _, _, err := c.For("sampler").Dexes(context.Background(), 1); !errors.Is(err, cg.ErrNoKey) || gated != 0 {
+	if _, _, err := c.For("discovery").Dexes(context.Background(), 1); !errors.Is(err, cg.ErrNoKey) || gated != 0 {
 		t.Fatalf("err = %v, gate asked %d times", err, gated)
 	}
 	if !stopping(cg.ErrNoKey) {
@@ -453,10 +452,9 @@ func TestNoKeyStopsBeforeAnyCall(t *testing.T) {
 	}
 }
 
-// TestBusySlotIsSampledAcrossIt: a slot holding far more pools than the
-// cap is read at pages spread across it, not only at its end, and its
-// sampled share is the pools taken over the slot's estimated pools.
-func TestBusySlotIsSampledAcrossIt(t *testing.T) {
+// TestBusySlotIsReadWhole: a slot holding far more pools than a few pages
+// is read in shorter windows, each to its end, and every pool is kept.
+func TestBusySlotIsReadWhole(t *testing.T) {
 	d, f, _ := setup(t)
 	ctx := context.Background()
 	slot := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
@@ -470,48 +468,22 @@ func TestBusySlotIsSampledAcrossIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !sr.Spread || sr.ReadToEnd || sr.Pages > MaxPages {
-		t.Fatalf("spread %v, read to end %v, pages %d", sr.Spread, sr.ReadToEnd, sr.Pages)
+	if !sr.ReadToEnd || len(sr.Pools) != 600 || sr.Estimated != 600 {
+		t.Fatalf("read to end %v, %d pools, counted %d, in %d pages", sr.ReadToEnd, len(sr.Pools), sr.Estimated, sr.Pages)
 	}
-	// every third of the slot holds some of the pools read
-	parts := map[int]int{}
-	for _, p := range sr.Pools {
-		parts[int(p.CreatedAt.Sub(slot)/(10*time.Minute))]++
+	if sr.Pages > 45 {
+		t.Errorf("%d pages for 30 pages of pools", sr.Pages)
 	}
-	for i := 0; i < 3; i++ {
-		if parts[i] == 0 {
-			t.Errorf("no pools from minutes %d to %d of the slot (pages %v)", i*10, i*10+10, f.pages)
-		}
-	}
-	if sr.Estimated < 540 || sr.Estimated > 660 {
-		t.Errorf("estimated %d pools, 600 made (pages %v)", sr.Estimated, f.pages)
-	}
-	if err := d.sampleSlot(ctx, Venues()[0], slot); err != nil {
+	if err := d.readSlot(ctx, Venues()[0], slot); err != nil {
 		t.Fatal(err)
 	}
-	var share float64
-	_ = d.DB.QueryRow(ctx, `select pools_taken::float8 / pools_estimated from read_slots where launchpad_id = 'pump-fun' and slot_start = $1`, slot).Scan(&share)
-	if share < 0.07 || share > 0.1 {
-		t.Errorf("sampled share %.3f, about 50 of 600", share)
-	}
-}
-
-func TestPageAt(t *testing.T) {
-	end := time.Date(2026, 12, 1, 10, 30, 0, 0, time.UTC)
-	// page n ends n minutes before the slot's end
-	ms := []mark{{0, end}, {1, end.Add(-time.Minute)}, {10, end.Add(-10 * time.Minute)}}
-	for _, c := range []struct {
-		t    time.Time
-		want float64
-	}{{end.Add(-30 * time.Second), 0.5}, {end.Add(-5 * time.Minute), 5}, {end.Add(-20 * time.Minute), 20}} {
-		if got := pageAt(c.t, append([]mark(nil), ms...)); math.Abs(got-c.want) > 0.01 {
-			t.Errorf("pageAt(%s) = %.2f, want %.2f", c.t.Format("15:04:05"), got, c.want)
-		}
+	if n := count(t, d, `select pools_taken from read_slots where launchpad_id = 'pump-fun' and slot_start = $1 and read_to_end and pools_estimated = 600`, slot); n != 600 {
+		t.Errorf("%d launches stored of 600", n)
 	}
 }
 
 // TestOneHourReadingsOnTime walks the clock in one-minute ticks with the
-// live cadence (sampler every 5 minutes, reader every 2) over launches born
+// live cadence (discovery every 5 minutes, reader every 2) over launches born
 // one a minute, and counts how many 1-hour readings are inside their
 // window.
 func TestOneHourReadingsOnTime(t *testing.T) {
@@ -525,7 +497,7 @@ func TestOneHourReadingsOnTime(t *testing.T) {
 	for m := 0; m <= 4*60; m++ {
 		*now = start.Add(time.Duration(m) * time.Minute)
 		if m%5 == 0 {
-			if err := d.Sample(ctx); err != nil {
+			if err := d.Discover(ctx); err != nil {
 				t.Fatalf("sample at %s: %v", now.Format("15:04"), err)
 			}
 		}
@@ -570,7 +542,7 @@ func TestVenueAssignBySuffixThenCategory(t *testing.T) {
 func TestNoAnswerIsNotDeath(t *testing.T) {
 	d, f, now := setup(t)
 	ctx := context.Background()
-	if err := d.Sample(ctx); err != nil {
+	if err := d.Discover(ctx); err != nil {
 		t.Fatal(err)
 	}
 	f.mu.Lock()
@@ -614,7 +586,7 @@ func TestRevisitAtSevenDays(t *testing.T) {
 	if err := d.MapLaunchpads(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.Sample(ctx); err != nil {
+	if err := d.Discover(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if n := count(t, d, `select count(*) from launches where coingecko_coin_id is not null`); n != 0 {
@@ -679,7 +651,7 @@ func TestEventsReadAfterDeaths(t *testing.T) {
 	if err := d.MapLaunchpads(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.Sample(ctx); err != nil {
+	if err := d.Discover(ctx); err != nil {
 		t.Fatal(err)
 	}
 	var id int64

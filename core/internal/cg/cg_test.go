@@ -18,7 +18,7 @@ func fake(t *testing.T, h http.HandlerFunc) *Client {
 	return NewTest(srv.URL)
 }
 
-// No sampler request sorts or filters by volume, liquidity,
+// No discovery request sorts or filters by volume, liquidity,
 // trend or score.
 func TestWindowQueryOnlyTimeVenueAndPage(t *testing.T) {
 	w := Window{Dex: "pump-fun", From: time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC), To: time.Date(2026, 12, 1, 11, 0, 0, 0, time.UTC), Page: 2}
@@ -122,7 +122,7 @@ func TestMultiRefusesOver50(t *testing.T) {
 func TestGateRefusesBeforeSending(t *testing.T) {
 	c := fake(t, func(w http.ResponseWriter, r *http.Request) { t.Error("a refused call must not be sent") })
 	c.Gate = func(context.Context, string) error { return context.DeadlineExceeded }
-	if _, _, err := c.For("sampler").Dexes(context.Background(), 1); err == nil {
+	if _, _, err := c.For("discovery").Dexes(context.Background(), 1); err == nil {
 		t.Error("want the gate's error")
 	}
 }

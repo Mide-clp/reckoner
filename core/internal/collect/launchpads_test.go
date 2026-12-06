@@ -104,7 +104,7 @@ func TestLaunchLabSplit(t *testing.T) {
 	copy(plat[176:], "https://trix.market")
 	accs[wallet.Base58Encode(trix)], owner[wallet.Base58Encode(trix)] = plat, prog
 	if _, err := d.DB.Exec(ctx, `insert into read_slots (launchpad_id, slot_start, source, pages_read, pools_taken, read_to_end, read_at, pools_estimated, slot_minutes)
-		values ('raydium-launchlab', $1, 'sampler', 1, 28, true, $1, 56, 30)`, slot); err != nil {
+		values ('raydium-launchlab', $1, 'megafilter', 1, 28, true, $1, 56, 30)`, slot); err != nil {
 		t.Fatal(err)
 	}
 	var calls *int

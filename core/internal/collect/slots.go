@@ -15,18 +15,22 @@ import (
 	"github.com/mide-clp/half-life/core/internal/lifetable"
 )
 
-// Sampler settings.
+// Discovery settings.
 const (
-	PerPad   = 100 // pools kept per launchpad per hour
-	MaxPages = 10  // pages read per venue per slot at most
-	// SlotLen is the sampler's unit. Half an hour, read from 10 minutes
+	// SlotLen is discovery's unit. Half an hour, read from 10 minutes
 	// after it ends, stores every launch about 40 to 45 minutes after its
 	// birth: before its 1-hour reading's window opens at 54 minutes.
-	SlotLen     = 30 * time.Minute
-	PerSlot     = PerPad * int(SlotLen) / int(time.Hour)
-	CatchUp     = 6 // missed slots read again, newest first (3 hours)
-	SampleSrc   = "megafilter"
-	samplerLoop = "sampler"
+	SlotLen = 30 * time.Minute
+	// WholePages is how many pages a slot may hold and still be read as one
+	// window; a busier slot is read in shorter windows of about PartPages
+	// pages each, so no read goes deep into a long list.
+	WholePages   = 8
+	PartPages    = 6
+	WindowPages  = 30  // pages read in one window at most
+	SlotPages    = 160 // pages read for one venue's slot at most
+	CatchUp      = 12  // missed slots read again, newest first (6 hours)
+	SampleSrc    = "megafilter"
+	discoverLoop = "discovery"
 )
 
 // Taken is one pool the sampler keeps.
@@ -42,75 +46,38 @@ type SlotRead struct {
 	Venue     Venue
 	Start     time.Time
 	Pages     int
-	ReadToEnd bool
-	Spread    bool // pages were read spread across the slot, not from its end
-	Estimated int  // the slot's pools on the venue: counted when read to the end, else estimated from the pages read
+	ReadToEnd bool // every window of the slot was read to its end
+	Estimated int  // the slot's pools on the venue: a count when read to the end
 	Hashes    []string
 	Pools     []cg.Pool // in the slot, newest first, one per token
 	assigned  map[string]int
 }
 
-// mark is where a page read ends: page N's oldest pool was created at T.
-type mark struct {
-	N float64
-	T time.Time
-}
-
-// pageAt is the (fractional) page at which pools created at t are listed,
-// fitted from the pages read so far: between the two marks around t, or
-// at the pace of the nearest two.
-func pageAt(t time.Time, ms []mark) float64 {
-	if len(ms) == 1 {
-		return ms[0].N
-	}
-	sort.Slice(ms, func(i, j int) bool { return ms[i].N < ms[j].N })
-	a, b := ms[0], ms[1]
-	for i := 0; i+1 < len(ms); i++ {
-		a, b = ms[i], ms[i+1]
-		if !t.After(a.T) && !t.Before(b.T) {
-			break
-		}
-	}
-	if t.Before(ms[len(ms)-1].T) {
-		a, b = ms[len(ms)-2], ms[len(ms)-1]
-	}
-	if t.After(ms[0].T) {
-		a, b = ms[0], ms[1]
-	}
-	span := a.T.Sub(b.T).Seconds()
-	if span <= 0 {
-		return b.N
-	}
-	return a.N + (b.N-a.N)*a.T.Sub(t).Seconds()/span
-}
-
-// ReadSlot reads a venue's pools created in [start, start+SlotLen). A
-// quiet slot is read newest first to its end. A busy one (pump.fun makes
-// about 2,400 pools an hour, 20 to a page) is read at pages spread evenly
-// across it, each placed from the pace of the pages read before it, so the
-// sample is not the slot's last minutes. It never asks CoinGecko to sort
-// or filter by anything but creation time and venue.
+// ReadSlot reads every pool a venue created in [start, start+SlotLen),
+// newest first. A quiet slot is one window. A busy one (pump.fun makes
+// about 850 pools in half an hour, 20 to a page) is cut into shorter
+// windows by the pace of its first page, and each window is read to its
+// end. It never asks CoinGecko to sort or filter by anything but creation
+// time and venue.
 func (d *Deps) ReadSlot(ctx context.Context, v Venue, start time.Time) (*SlotRead, error) {
-	c := d.CG.For(samplerLoop)
+	c := d.CG.For(discoverLoop)
 	end := start.Add(SlotLen)
 	out := &SlotRead{Venue: v, Start: start}
-	want := PerSlot * len(v.Pads)
 	seen := map[string]bool{}
-	now := d.now()
-	read := map[int]bool{}
-	// page 0 ends at the slot's end: the megafilter's first page starts there
-	ms := []mark{{0, end}}
-	page := func(n int) (older bool, size int, err error) {
-		ps, size, r, err := c.Megafilter(ctx, cg.Window{Dex: v.Dex, From: start, To: end, Page: n}, now)
+	// page reads page n of [from, to). older says the page reached pools
+	// created before from, so the window is read to its end; oldest is the
+	// creation time of the page's oldest pool.
+	page := func(from, to time.Time, n int) (older bool, size int, oldest time.Time, err error) {
+		// the age bounds are worked out when the page is asked, so a long
+		// read does not let the window slide
+		ps, size, r, err := c.Megafilter(ctx, cg.Window{Dex: v.Dex, From: from, To: to, Page: n}, d.now())
 		if err != nil {
-			return false, 0, err
+			return false, 0, oldest, err
 		}
-		read[n] = true
 		out.Pages++
 		if h := hashOf(r); h != nil {
 			out.Hashes = append(out.Hashes, *h)
 		}
-		var oldest time.Time
 		for _, p := range ps {
 			if p.CreatedAt == nil || p.Dex != "" && p.Dex != v.Dex {
 				continue
@@ -119,67 +86,67 @@ func (d *Deps) ReadSlot(ctx context.Context, v Venue, start time.Time) (*SlotRea
 			if oldest.IsZero() || t.Before(oldest) {
 				oldest = t
 			}
-			if t.Before(start) {
+			if t.Before(from) {
 				older = true
-				continue
 			}
-			if !t.Before(end) || seen[p.BaseMint] {
+			if t.Before(start) || !t.Before(end) || seen[p.BaseMint] {
 				continue
 			}
 			seen[p.BaseMint] = true
 			out.Pools = append(out.Pools, p)
 		}
-		if size == cg.PageSize && !oldest.IsZero() {
-			ms = append(ms, mark{float64(n), oldest})
+		return older, size, oldest, nil
+	}
+	// window reads [from, to) from page first to its end
+	window := func(from, to time.Time, first int) (bool, error) {
+		for n := first; n <= WindowPages && out.Pages < SlotPages; n++ {
+			older, size, _, err := page(from, to, n)
+			if err != nil {
+				return false, err
+			}
+			if size < cg.PageSize || older {
+				return true, nil
+			}
 		}
-		return older, size, nil
+		return false, nil
 	}
 
-	older, size, err := page(1)
+	older, size, oldest, err := page(start, end, 1)
 	if err != nil {
 		return out, err
 	}
-	if size < cg.PageSize || older {
-		out.ReadToEnd, out.Estimated = true, len(out.Pools)
-		sortPools(out.Pools)
-		return out, nil
-	}
-	toStart := pageAt(start, append([]mark(nil), ms...))
-	if math.Ceil(toStart) <= float64(min(MaxPages, want/cg.PageSize+1)) {
-		// few enough pages to read the slot to its end
-		for n := 2; n <= MaxPages; n++ {
-			older, size, err := page(n)
+	switch {
+	case size < cg.PageSize || older:
+		out.ReadToEnd = true
+	default:
+		// pages the slot holds, at the pace of its first page
+		pages := float64(WholePages + 1)
+		if span := end.Sub(oldest); span > 0 {
+			pages = float64(SlotLen) / float64(span)
+		}
+		if pages <= WholePages {
+			if out.ReadToEnd, err = window(start, end, 2); err != nil {
+				return out, err
+			}
+			break
+		}
+		k := int(math.Ceil(pages / PartPages))
+		part := SlotLen / time.Duration(k)
+		out.ReadToEnd = true
+		for j := 0; j < k; j++ {
+			to := end.Add(-part * time.Duration(j))
+			from := to.Add(-part)
+			if j == k-1 {
+				from = start
+			}
+			done, err := window(from, to, 1)
 			if err != nil {
 				return out, err
 			}
-			if size < cg.PageSize || older {
-				out.ReadToEnd = true
-				break
-			}
-		}
-		if out.ReadToEnd {
-			out.Estimated = len(out.Pools)
-		}
-	} else {
-		out.Spread = true
-		k := min((want+cg.PageSize-1)/cg.PageSize, MaxPages-1)
-		part := SlotLen / time.Duration(k)
-		for j := 0; j < k; j++ {
-			t := end.Add(-part*time.Duration(j) - part/2)
-			n := max(1, int(math.Round(pageAt(t, append([]mark(nil), ms...))+0.5)))
-			if read[n] {
-				continue
-			}
-			if _, size, err := page(n); err != nil {
-				return out, err
-			} else if size == 0 {
-				break
-			}
+			out.ReadToEnd = out.ReadToEnd && done
 		}
 	}
-	if out.Estimated == 0 {
-		out.Estimated = int(math.Round(pageAt(start, append([]mark(nil), ms...)) * cg.PageSize))
-	}
+	out.Estimated = len(out.Pools)
 	sortPools(out.Pools)
 	return out, nil
 }
@@ -188,9 +155,9 @@ func sortPools(ps []cg.Pool) {
 	sort.SliceStable(ps, func(i, j int) bool { return ps[i].CreatedAt.After(*ps[j].CreatedAt) })
 }
 
-// Sample reads the slots that ended before now and are not read yet, for
-// every venue, and stores what it keeps. It is safe to run twice.
-func (d *Deps) Sample(ctx context.Context) error {
+// Discover reads the slots that ended before now and are not read yet, for
+// every venue, and stores every launch in them. It is safe to run twice.
+func (d *Deps) Discover(ctx context.Context) error {
 	// the launchpad list as the daily read (or a one-off run) left it
 	if err := d.RefreshPads(ctx); err != nil {
 		return err
@@ -209,7 +176,7 @@ func (d *Deps) Sample(ctx context.Context) error {
 			if done {
 				continue
 			}
-			if err := d.sampleSlot(ctx, v, slot); err != nil {
+			if err := d.readSlot(ctx, v, slot); err != nil {
 				if stopping(err) {
 					return err
 				}
@@ -240,39 +207,43 @@ func padIDs(v Venue) []string {
 	return out
 }
 
-func (d *Deps) sampleSlot(ctx context.Context, v Venue, slot time.Time) error {
+func (d *Deps) readSlot(ctx context.Context, v Venue, slot time.Time) error {
 	sr, err := d.ReadSlot(ctx, v, slot)
 	if err != nil {
 		return err
 	}
-	taken, capped, err := d.assign(ctx, sr)
-	if err != nil && !stopping(err) {
-		return err
+	if !sr.ReadToEnd {
+		// a slot not read to its end is not stored: it is read again whole,
+		// so no half hour is kept with launches missing
+		return fmt.Errorf("the slot holds more than %d pages", SlotPages)
 	}
+	taken, err := d.assign(ctx, sr)
 	if err != nil {
-		// the ceiling or the switch stopped the token reads: keep nothing
-		// from this hour, so it is read again whole
+		// the ceiling or the switch stopped the reads: keep nothing from
+		// this slot, so it is read again whole
 		return err
 	}
-	return d.saveSlot(ctx, sr, taken, capped)
+	if err := d.saveSlot(ctx, sr, taken); err != nil {
+		return err
+	}
+	// the first half hour read whole is where the full record starts
+	_, err = d.DB.Exec(ctx, `update collect_state set full_read_from = $1 where full_read_from is null`, slot)
+	return err
 }
 
-// assign gives each pool its launchpad (reading token info on a shared
-// venue) and keeps the newest PerPad per pad. capped says which pads hit
-// the cap, so the hour was not covered to its start.
-func (d *Deps) assign(ctx context.Context, sr *SlotRead) ([]Taken, map[string]bool, error) {
-	count := map[string]int{}
-	capped := map[string]bool{}
+// assign gives each pool its launchpad: by the account it names on Solana
+// on a shared venue, by its mint, or by its token's groups.
+func (d *Deps) assign(ctx context.Context, sr *SlotRead) ([]Taken, error) {
 	assigned := map[string]int{}
 	var out []Taken
-	c := d.CG.For(samplerLoop)
+	c := d.CG.For(discoverLoop)
 	var keys map[string]string
 	_, keyed := Keyed[sr.Venue.Dex]
 	split := keyed && len(sr.Venue.Pads) > 1
 	if split {
 		var err error
 		if keys, err = d.poolKeys(ctx, sr.Venue.Dex, sr.Pools); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 	}
 	for _, p := range sr.Pools {
@@ -288,7 +259,7 @@ func (d *Deps) assign(ctx context.Context, sr *SlotRead) ([]Taken, map[string]bo
 			info, r, err := c.TokenInfo(ctx, p.BaseMint)
 			if err != nil {
 				if stopping(err) {
-					return nil, nil, err
+					return nil, err
 				}
 				continue // cannot tell the pad apart; not taken
 			}
@@ -301,18 +272,13 @@ func (d *Deps) assign(ctx context.Context, sr *SlotRead) ([]Taken, map[string]bo
 			continue
 		}
 		assigned[t.Pad]++
-		if count[t.Pad] >= PerSlot {
-			capped[t.Pad] = true
-			continue
-		}
-		count[t.Pad]++
 		out = append(out, t)
 	}
 	sr.assigned = assigned
-	return out, capped, nil
+	return out, nil
 }
 
-func (d *Deps) saveSlot(ctx context.Context, sr *SlotRead, taken []Taken, capped map[string]bool) error {
+func (d *Deps) saveSlot(ctx context.Context, sr *SlotRead, taken []Taken) error {
 	at := d.now()
 	tx, err := d.DB.Begin(ctx)
 	if err != nil {
@@ -349,11 +315,11 @@ func (d *Deps) saveSlot(ctx context.Context, sr *SlotRead, taken []Taken, capped
 		var id int64
 		err := tx.QueryRow(ctx, `insert into launches (base_mint, launchpad_id, first_pool, current_pool, born_at, slot_start, source,
 				name, symbol, coingecko_coin_id, first_seen_at, birth_resp_hash, info_read_at, listed_at)
-			values ($1, $2, $3, $3, $4, $5, 'sampler', $6, $7, $8, $9, $10, $11, case when $8::text is not null then $9::timestamptz end)
+			values ($1, $2, $3, $3, $4, $5, 'discovery', $6, $7, $8, $9, $10, $11, case when $8::text is not null then $9::timestamptz end)
 			on conflict (base_mint) do nothing returning id`,
 			p.BaseMint, t.Pad, p.Address, born, sr.Start, name, symbol, coin, at, birthHash, infoAt).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
-			continue // already sampled
+			continue // already stored
 		}
 		if err != nil {
 			return err
@@ -380,7 +346,7 @@ func (d *Deps) saveSlot(ctx context.Context, sr *SlotRead, taken []Taken, capped
 		if o, ok := oldest[pad.ID]; ok {
 			old = &o
 		}
-		end := sr.ReadToEnd && !capped[pad.ID]
+		end := sr.ReadToEnd
 		est := padEstimate(sr, pad.ID)
 		if _, err := tx.Exec(ctx, `insert into read_slots (launchpad_id, slot_start, source, pages_read, pools_taken, read_to_end, oldest_taken_at, resp_hashes, read_at, pools_estimated, slot_minutes)
 			values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)

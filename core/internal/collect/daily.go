@@ -57,7 +57,7 @@ func (d *Deps) Narratives(ctx context.Context) error {
 }
 
 // Mood stores the day's market mood: Fear and Greed, SOL's price and
-// its 7-day change, and how many pools the sampler took the day before.
+// its 7-day change, and how many launches were stored the day before.
 // Fear and Greed may be missing from the key's plan; the row is written without it.
 func (d *Deps) Mood(ctx context.Context) error {
 	at := d.now()

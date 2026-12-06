@@ -71,7 +71,7 @@ func loadConfig() Config {
 		PublisherKeyFile: env("PUBLISHER_KEY_FILE", filepath.Join(datadir.KeysDir(), "half_life_publisher.json")),
 		Cluster:          env("HALFLIFE_CLUSTER", "mainnet-beta"),
 		AdminToken:       keys.Value("HALFLIFE_ADMIN_TOKEN"),
-		DailyCalls:       atoi(env("HALFLIFE_DAILY_CALLS", "7300"), 7300),
+		DailyCalls:       atoi(env("HALFLIFE_DAILY_CALLS", "12500"), 12500),
 	}
 }
 

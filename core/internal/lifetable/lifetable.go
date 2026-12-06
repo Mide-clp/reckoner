@@ -67,7 +67,7 @@ type Launch struct {
 	ID          int64
 	Launchpad   string
 	BornAt      time.Time
-	Source      string // sampler, backfill
+	Source      string // discovery, or sampler for launches kept before every launch was read
 	GraduatedAt *time.Time
 	Listed      bool
 	Readings    map[string]Reading

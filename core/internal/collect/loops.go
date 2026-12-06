@@ -21,10 +21,10 @@ type Loop struct {
 // Loops are every loop, in the order the collection page lists them.
 var Loops = []Loop{
 	{"launchpads.map", "Launchpad map", "Daily, 00:05 UTC", 40, "Launchpad map"},
-	{"sampler", "Following new tokens", "Every 5 minutes, half-hour slots", 6000, "Sampler"},
-	{"reader", "Checks as a token ages", "Every 2 minutes", 3000, "Readings as a pool ages"},
+	{"discovery", "Every new token on every launchpad", "Every 5 minutes, half-hour slots", 3600, "Discovery (about 2,600 pages a day)"},
+	{"reader", "Checks as a token ages", "Every 2 minutes", 5500, "Readings as a pool ages (about 4,000 a day once a week of launches is held)"},
 	{"backfill", "Older weeks", "Off: CoinGecko no longer lists a fifth of the dead pools from days ago, so a backfill would overstate survival (checked 5 Dec 2026)", 0, "Older weeks on day one"},
-	{"birth", "Token info and safety checks; token info again at 7 days for tokens still trading", "Every 10 minutes", 5000, "Did the safety checks predict death?"},
+	{"birth", "Token info and safety checks; token info again at 7 days for tokens still trading", "Every 10 minutes", 1400, "Did the safety checks predict death?"},
 	{"narratives", "Themes", "Daily, 00:20 UTC", 10, "Narratives"},
 	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "Market mood"},
 	{"buyers", "Early buys", "Parked", 0, "Who buys the survivors (parked)"},

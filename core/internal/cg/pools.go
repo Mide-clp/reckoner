@@ -87,7 +87,7 @@ func ParsePools(body []byte) ([]Pool, int, error) {
 // PageSize is how many pools a megafilter page holds.
 const PageSize = 20
 
-// Window is one sampler request: a venue's pools created in [From, To),
+// Window is one discovery request: a venue's pools created in [From, To),
 // newest first. The request never sorts or filters by volume, liquidity,
 // trend or score.
 type Window struct {

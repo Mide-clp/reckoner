@@ -52,7 +52,7 @@ Readers never see or give a key. The wallet paste takes a public address only: n
 
 Settings in `.env` you may want:
 
-- `HALFLIFE_DAILY_CALLS`: CoinGecko calls a day for the whole app (default 7300). Lower it if your key is shared.
+- `HALFLIFE_DAILY_CALLS`: CoinGecko calls a day for the whole app (default 12500). Lower it if your key is shared.
 - `HALFLIFE_DOMAIN`: the public name the app is served under. Wallet sign-in works under that name, or on localhost when it is unset.
 - `HALFLIFE_AUTO_ANCHOR=false`: freeze editions but do not send their memos.
 - `HALFLIFE_CLUSTER`: the cluster memos are written to (default `mainnet-beta`; the RPC must serve it).
