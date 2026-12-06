@@ -119,7 +119,12 @@ func (c *core) startLive(ctx context.Context) error {
 		return d.Revisits(ctx)
 	})
 	c.every(ctx, "chain", 2*time.Minute, d.ChainReads)
-	c.every(ctx, "reader", 2*time.Minute, d.Read)
+	c.every(ctx, "reader", 2*time.Minute, func(ctx context.Context) error {
+		if err := d.Read(ctx); err != nil {
+			return err
+		}
+		return d.MovedTimes(ctx)
+	})
 	c.every(ctx, "lists", 15*time.Minute, d.SnapshotLists)
 	c.every(ctx, "followups", 5*time.Minute, d.FollowUps)
 	c.every(ctx, "controls", 15*time.Minute, d.DrawControls)
