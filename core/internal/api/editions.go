@@ -152,7 +152,7 @@ func (s *Server) edition(w http.ResponseWriter, r *http.Request) {
 		out["dataset"] = ds
 	} else {
 		out["dataset"] = nil
-		out["dataset_error"] = "The edition's data file is not on this server."
+		out["dataset_error"] = "This edition's file is not available right now. Try again later."
 	}
 	s.writeJSON(w, 200, out)
 }
@@ -165,7 +165,7 @@ func (s *Server) editionDataset(w http.ResponseWriter, r *http.Request) {
 	}
 	_, b, _ := s.readDataset(e)
 	if b == nil {
-		writeErr(w, 404, "The edition's data file is not on this server.")
+		writeErr(w, 404, "This edition's file is not available right now. Try again later.")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -187,7 +187,7 @@ func (s *Server) editionFile(w http.ResponseWriter, r *http.Request) {
 	}
 	b, err := os.ReadFile(filepath.Join(s.S.EditionsDir, strconv.Itoa(e.ID), filepath.Base(name)))
 	if err != nil {
-		writeErr(w, 404, "The file is not on this server.")
+		writeErr(w, 404, "This file is not available right now. Try again later.")
 		return
 	}
 	switch {

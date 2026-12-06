@@ -62,7 +62,12 @@ func Run(ctx context.Context, db *pgxpool.Pool, now time.Time, t Thresholds) err
 		if now.UTC().Hour() < LateHour || screen == 0 || frozen == 0 || btc == 0 {
 			return ErrNotReady
 		}
-		note = fmt.Sprintf("run at %02d:00 UTC with %d of %d categories frozen and %d histories missing", LateHour, frozen, screen, pending)
+		note = fmt.Sprintf("Checked late, at %02d:00 UTC, with %d of %d groups in.", LateHour, frozen, screen)
+		if pending == 1 {
+			note += " 1 coin had no price history yet."
+		} else if pending > 1 {
+			note += fmt.Sprintf(" %d coins had no price history yet.", pending)
+		}
 	}
 	// the day's members, largest first
 	type cat struct {

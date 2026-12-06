@@ -74,7 +74,7 @@ function make() {
   G.sheet = {
     title: '{APP}',
     // The opening view: the report card, drawn with nothing in it yet. The build fills it.
-    chart: { title: 'What happened to the tokens on each list', sub: 'Price a day after a token first appeared, on average', empty: 'Empty until you build it', go: 'Build {APP}' },
+    chart: { title: 'What happened to the tokens on each list', sub: 'Price a day after a token first appeared, on average', empty: 'Press play to see how it works', go: 'Build {APP}' },
     alt: '{APP} drawn as a model in three rows. At the back, a board of data from CoinGecko. Row one, Lists: a machine saves the lists every 15 minutes, and a second machine checks each token\'s price 1, 6 and 24 hours later. A screen shows the report card. Behind it, a stack holds each day\'s record, and an arm writes it to Solana, a chain of blocks with a seal, each night. Row two, Narratives: a machine names groups of coins once a day and sends their coins and warning signs to the day\'s record. A screen shows each against Bitcoin. Row three, Launchpads: launchpads outside on the left send new tokens to a machine that checks each at five ages. A stack keeps one layer per age, and a screen shows this week\'s chart. In front, your wallet, joined to the report card by a dashed line, only if you paste it.',
     altEmpty: 'The report card, empty: one row for each of six lists and the random tokens, and a price axis from 40% down to 40% up. Nothing is drawn yet.',
     done: '{APP} is built. Next, follow a token on a list, a launchpad\'s new token, and a narrative through it.',
@@ -153,7 +153,7 @@ function make() {
       ['Reserve', 'The value a pool holds at a check, in US dollars.'],
       ['Too early', 'The token has not reached this age yet, so it is left out of this age\'s figure. It is never counted as still trading.'],
       ['Reached this age', 'The tokens that have lived to this age, so this check counts for them. At 7 days: tokens a week old.'],
-      ['Not read', 'The check could not be read, so it is left out.'],
+      ['Not known', 'The check has no answer, so it is left out.'],
       ['Cause', 'Why a token fell under the $5,000 line.'],
       ['Liquidity removed', 'One removal took half the pool or more.'],
       ['Faded away', 'The pool drained without one large removal.'],
@@ -172,8 +172,7 @@ function make() {
       ['Based on', 'How many tokens a number is based on, as in "based on 841 tokens".'],
       ['Likely range', 'The span the true share probably lies in, 9 times in 10. Fewer tokens give a wider range.'],
       ['Too few tokens', 'Fewer than 30. {APP} prints no share from so few.'],
-      ['Figure', 'One published number, or one numbered chart ("Figure 1").'],
-      ['Source', 'The CoinGecko answers a number was made from.'],
+      ['Point', 'A percentage point: from 15% to 17% is 2 points.'],
       ['Fingerprint', 'A short code made from a file. If one character of the file changes, the code changes.'],
     ]],
     ['Safety checks', [
@@ -181,14 +180,7 @@ function make() {
       ['Creator cannot make more of it', 'Yes means no one can create more of the token, so holders are not diluted.'],
       ['Creator cannot freeze holders', 'Yes means no one can stop holders from moving the token.'],
       ['Ten largest holders own under 30%', 'Yes means the ten largest holders, leaving out the pool itself, own under 30% of the token.'],
-      ['Not read (safety check)', 'The safety check had no answer. It is not a yes.'],
-    ]],
-    ['Themes and mood', [
-      ['Theme', 'A group of tokens the market treats together: memes, AI agents, DePIN.'],
-      ['Theme share', 'A theme\'s part of the value of the six Solana themes {APP} tracks.'],
-      ['Point', 'A percentage point: from 15% to 17% is 2 points.'],
-      ['Market mood', 'Three context readings: fear and greed, the SOL price, and new pools per day.'],
-      ['Fear and greed', 'CoinGecko\'s 0 to 100 reading of market sentiment. Low is fear.'],
+      ['Could not be checked', 'The safety check had no answer. It is not a yes.'],
     ]],
     ['Editions and proof', [
       ['Edition', 'One week\'s tables, fixed as they stood, with a number.'],
@@ -201,15 +193,6 @@ function make() {
       ['Reader', 'Anyone reading {APP}. No account is needed.'],
       ['Sign in', 'You sign a message, not a transaction. No key, no fee. Your balances are read once and never stored.'],
       ['Not checked', 'A token you hold that {APP} did not follow from launch. It has no place on the curve.'],
-      ['Early buy', 'A buy in a token\'s first hour.'],
-      ['Group', 'Wallets counted together (the top tenth, the middle, the bottom tenth), so nobody is named.'],
-      ['Listed', 'A wallet whose owner chose to print its address and row in public.'],
-    ]],
-    ['The app itself', [
-      ['Updated', 'When this page last changed. The numbers update as new ones arrive.'],
-      ['Paused', 'Updates are paused for now. Figures are as of the pause, and every page says so.'],
-      ['Erratum', 'A note, marked with a dagger, that a source failed, how old the numbers are, and what still works.'],
-      ['Share card', 'The image a link to {APP} shows on social sites.'],
     ]],
   ];
   // Old words keep their links: /guide#term-<old slug> opens Words at the new word. Every slug help-copy.js or a page used still lands.
@@ -251,8 +234,8 @@ export const guide: any = named(make());
 // the help marks on the parts list and the headings ("guide-use", "guide-whole", "part", "for-you", "where")
 export const guideHelp = {
   'guide-use': { text: 'Each card opens the screen where you do that thing.' },
-  'guide-whole': { text: 'The finished model in three views; pick one to load it above.' },
-  'guide-part': { text: `One piece of ${APP}, numbered as on the model.` },
+  'guide-whole': { text: 'Three views of the same picture. Pick one.' },
+  'guide-part': { text: `One part of ${APP}, with its number in the picture.` },
   'guide-for-you': { text: 'What the part does for you, in a few words.' },
   'guide-where': { text: 'The screen where you meet this part.' },
 };

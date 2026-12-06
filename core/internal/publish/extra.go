@@ -26,7 +26,7 @@ var causeOrder = []struct{ id, label, term string }{
 	{"liquidity_removed", "Liquidity removed", "liquidity-removed"},
 	{"faded", "Faded away", "faded-away"},
 	{"not_covered", "Not covered", "not-covered"},
-	{"not_read", "Not read", "not-read"},
+	{"not_read", "Not known", "not-read"},
 }
 
 // CauseOf decides why a launch died at reading i under the floor: the
@@ -144,7 +144,7 @@ var CheckLabels = []struct{ ID, Label, Term string }{
 	{"dev_held_share", "Creator holds over 10%", "safety-check"},
 }
 
-var outcomeLabels = []struct{ id, label string }{{"pass", "Passed"}, {"fail", "Failed"}, {"could_not_run", "Could not run"}}
+var outcomeLabels = []struct{ id, label string }{{"pass", "Passed"}, {"fail", "Failed"}, {"could_not_run", "Could not be checked"}}
 
 // alive7d is a launch's 7-day state at the $5,000 floor: 1 alive, 0 dead,
 // -1 not known (too young or unread).

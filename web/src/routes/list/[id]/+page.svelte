@@ -131,7 +131,7 @@
               {@const m0 = money(t.money_then)}
               {@const m1 = moneyDay(t)}
               <tr>
-                <td>{t.name ?? t.symbol ?? t.member}<small>{t.kind === 'pool' ? short(t.member) : t.member} · {data.day === t.first_seen_at.slice(0, 10) ? t.first_seen_at.slice(11, 16) + ' UTC' : ''}</small></td>
+                <td>{t.name ?? t.symbol ?? t.member}<small>{t.kind === 'pool' ? short(t.member) : (t.symbol ? t.symbol.toUpperCase() : '')}{t.kind === 'pool' || t.symbol ? ' · ' : ''}{data.day === t.first_seen_at.slice(0, 10) ? t.first_seen_at.slice(11, 16) + ' UTC' : ''}</small></td>
                 {#each ['1h', '6h', '24h'] as const as h (h)}
                   {@const c = cell(t, h)}
                   <td class="r" class:soft={c.soft} data-label={L.one.cols[h === '1h' ? 'h1' : h === '6h' ? 'h6' : 'd1']}>{c.text}</td>

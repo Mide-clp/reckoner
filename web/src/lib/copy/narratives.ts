@@ -74,7 +74,8 @@ export const narratives = {
   nextCheck: 'The next check is tomorrow.',
   showRuns: (k: number) => `Show every day's check (${n(k)})`,
   runCols: { day: 'Day', looked: 'Coin groups looked at', placed: 'Showing a sign', named: 'Named', note: 'Note' },
-  late: (note: string | null) => { const m = note?.match(/at (\d\d:\d\d) UTC with (\d+) of (\d+)/); return m ? `Checked late, at ${m[1]} UTC, with ${m[2]} of ${m[3]} groups read.` : ''; },
+  // a day's note is already a sentence; notes kept from the first days are put into one
+  late: (note: string | null) => { if (!note) return ''; const m = note.match(/^run at (\d\d:\d\d) UTC with (\d+) of (\d+)/); return m ? `Checked late, at ${m[1]} UTC, with ${m[2]} of ${m[3]} groups in.` : note; },
   loading: 'Reading the narratives…',
   error: 'The narratives could not be read just now.',
   tryAgain: 'Try again',
@@ -149,7 +150,7 @@ export const narratives = {
     signCols: { sign: 'Warning sign', atNaming: 'On the day it was named', latest: 'Latest reading', hit: 'Hit?', hitOn: 'Hit on' },
     hit: 'Hit',
     notHit: 'Not hit',
-    notRead: 'Not read yet',
+    notRead: 'Due at the next daily check',
     signsNote: 'Each sign is checked every day, and can be hit one day and not the next. On a day two are hit, a building narrative is fading, and an emerging or fading one has ended. An ended narrative stays ended.',
     coinsH: (k: number) => `Its ${n(k)} coins on the day it was named`,
     coinsMeta: 'only these coins count, so coins added later cannot flatter it',

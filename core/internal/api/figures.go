@@ -51,9 +51,9 @@ func (s *Server) pausedState(ctx context.Context) paused {
 func (s *Server) strip(p paused) string {
 	switch {
 	case p.Paused && p.At != nil:
-		return "Paused. Collecting was paused at " + note.Clock(*p.At) + " on " + note.Date(*p.At) + "."
+		return "Updates are paused since " + note.Clock(*p.At) + " on " + note.Date(*p.At) + ". The numbers are as they stood then."
 	case p.Paused:
-		return "Paused. Collecting is paused."
+		return "Updates are paused. The numbers are as they stood then."
 	}
 	return ""
 }

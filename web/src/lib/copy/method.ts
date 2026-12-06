@@ -38,7 +38,7 @@ export const method = {
     h: 'Narratives',
     q: 'A narrative is named. Do its coins beat Bitcoin?',
     rows: [
-      ['When one is named', `Once a day, by fixed rules and no AI. A group of coins on CoinGecko is named when it shows at least one sign of beating Bitcoin: its top coin is far ahead on heavy trading, most of its coins are ahead, or its share of the market grows. One sign is emerging; two or three, building. It keeps CoinGecko's name for the group.`],
+      ['When one is named', `Once a day, by the same rules every time. A group of coins on CoinGecko is named when it shows at least one sign of beating Bitcoin: its top coin is far ahead on heavy trading, most of its coins are ahead, or its share of the market grows. One sign is emerging; two or three, building. It keeps CoinGecko's name for the group.`],
       ['Left out', `Some groups are never named, because their coins follow something else or they are not a theme: stablecoins and interest-paying dollar tokens (they follow the dollar); tokenized stocks, gold, credit and other real-world assets (they follow a price outside crypto); wrapped or bridged coins (they follow the coin they stand for); groups that are one investor's holdings or a listing label; and any group where half or more of its coins moved less than 5% in 30 days, whatever its name.`],
       ['Its coins', `The coins in the group on the day it was named, each counted equally. Coins added later never count, so they cannot make the record look better.`],
       ['Coins that never count', `Stablecoins and wrapped, bridged and staked coins are left out of every narrative's coins, so its coins measure the story, not cash parked in it. A coin is left out when it is among the largest in CoinGecko's stablecoin groups. So is a wrapped, bridged or staked copy of another coin, such as WETH or staked ETH. Each day's record names every coin left out and why.`],
@@ -60,19 +60,19 @@ export const method = {
       ['Lists', "CoinGecko's six lists, then each token's price 1 hour, 6 hours and a day after it appeared, and the same for random new tokens."],
       ['Launchpads', 'New Solana tokens on every launchpad found, and whether each still trades as it ages.'],
       ['Narratives', "CoinGecko's coin groups, each coin's price, market value and volume, and Bitcoin's price."],
-      ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask and kept 10 minutes in memory only.'],
+      ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask and kept for 10 minutes, then forgotten.'],
     ] as [string, string][],
   },
-  /** What the app holds about a reader. No limits or counts: those stay in the server. */
+  /** What the app holds about a reader. No limits or counts are shown. */
   privacy: {
     h: `What ${APP} holds about a reader`,
     meta: 'reading and verifying need no account',
     cols: { who: 'Who', what: 'What is held', long: 'For how long' },
     rows: [
       ['A reader with no account', 'Nothing. The theme you chose stays in your own browser.', ''],
-      ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask, kept so a second look is quick', '10 minutes, in memory only'],
-      ['A wallet you paste', 'How many times it was looked up today, under a scrambled code, never the address', 'Until the end of the day (UTC)'],
-      ['A signed-in wallet', 'The sign-in: only a fingerprint of the cookie, never the cookie', '30 days from signing in'],
+      ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask, kept so a second look is quick', '10 minutes'],
+      ['A wallet you paste', 'A count of today\'s look-ups, with no address', 'Until the end of the day (UTC)'],
+      ['A signed-in wallet', 'That you are signed in', '30 days from signing in'],
     ] as [string, string, string][],
     delOut: 'appears here once you sign in.',
     foot: `${APP} never stores a wallet's trades or balances. No page shows a wallet address except to the person who pasted it.`,

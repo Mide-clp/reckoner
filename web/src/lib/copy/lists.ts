@@ -150,7 +150,7 @@ export const lists = {
     writtenToday: 'Tonight at 00:05 UTC, once the day is over',
     // a reading not taken yet is never a blank cell
     due: (hhmm: string, tomorrow: boolean) => (tomorrow ? `Due tomorrow, ${hhmm}` : `Due ${hhmm}`),
-    notRead: 'Not read',
+    notRead: 'Not known',
     notYetKnown: 'Not yet known',
     today: (d: string) => `Today, ${d}`,
     soFar: (k: number) => `${n(k)} so far`,

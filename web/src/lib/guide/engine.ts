@@ -512,7 +512,7 @@ export function mountGuide(root, data) {
     const pb = $('[data-act=play]', gx); pb.innerHTML = GLYPH[s.playing ? 'pause' : 'play']; pb.setAttribute('aria-label', s.playing ? 'Pause' : 'Play'); pb.title = s.playing ? 'Pause' : 'Play';
     layersUI(); trackUI(); sheetUI(o); $('.gx-go', gx).hidden = s.step !== 0 || s.playing;
     const st = STEPS[s.step];
-    $('.now', gx).innerHTML = st.station != null ? (q => `<b>${esc(q.seg)}</b> · stop ${q.k} of ${q.of}: ${esc(st.name)}`)(stopOf(st.station)) : st.build ? `<b>The build</b> · part ${st.build} of ${NP}: ${esc(st.name)}` : '<b>Not started</b> · press the button to build it';
+    $('.now', gx).innerHTML = st.station != null ? (q => `<b>${esc(q.seg)}</b> · stop ${q.k} of ${q.of}: ${esc(st.name)}`)(stopOf(st.station)) : st.build ? `<b>The build</b> · part ${st.build} of ${NP}: ${esc(st.name)}` : 'Press play to see how it works';
     belowSync(); prevStep = s.step;
     const u = new URLSearchParams(location.search); u.set('view', s.view); u.set('step', s.step); u.delete('draw'); u.delete('play'); u.delete('explode'); u.delete('stage');
     if (s.sel) u.set('detail', s.sel); else u.delete('detail'); if (s.zoom) u.set('zoom', s.zoom); else u.delete('zoom');
