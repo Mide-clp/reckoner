@@ -41,7 +41,8 @@
   // end labels kept apart
   const ends = $derived.by(() => {
     let yt = p.last == null ? null : Y(p.last), ya = pa?.last == null ? null : Y(pa.last);
-    if (!big) { if (yt != null) yt = T - 8; if (ya != null) ya = (yt != null ? T + 10 : T - 8); }
+    // on a phone the line's own label sits just above its last dot; the all-launchpads label keeps the top right
+    if (!big) { if (yt != null) yt = Math.max(T - 8, yt - 16); if (ya != null) ya = T - 8; }
     else if (yt != null && ya != null && Math.abs(yt - ya) < 18) { const m = (yt + ya) / 2; if (yt >= ya) { yt = m + 9; ya = m - 9; } else { ya = m + 9; yt = m - 9; } }
     return { yt, ya };
   });
@@ -56,7 +57,8 @@
     {#if pa}<path d={pa.d} class="lg" fill="none" stroke-dasharray="5 4" stroke-width="1.5" />{/if}
     <path d={p.d + ` V${Y(0)} H${X(0)} Z`} class="hero-area" />
     <path d={p.d} class="ln" fill="none" stroke-width="2.5" />
-    <text x={X(0)} y={H - 10}>{chart.born}</text>
+    <!-- on a phone "launch" starts at the left edge, clear of the first tick's name -->
+    <text x={big ? X(0) : 2} y={H - 10}>{chart.born}</text>
     {#each ages as a, i (a)}
       <!-- on a phone the 6 hours and 3 days ticks go unlabelled -->
       {#if big || (a !== '6h' && a !== '3d')}<text x={X(i + 1)} y={H - 10} text-anchor={!big && i === ages.length - 1 ? 'end' : 'middle'}>{AGE_TICK[a]}</text>{/if}
@@ -70,7 +72,7 @@
       {/if}
     {/each}
     {#if ends.yt != null}
-      <text x={big ? X(p.li) + 26 : L + pw} y={ends.yt + 4} text-anchor={big ? 'start' : 'end'} class="hero-endlab">{compare ? `${name} ${pct(p.last)}` : pct(p.last)}</text>
+      <text x={big ? X(p.li) + 26 : Math.min(X(p.li) + 14, L + pw)} y={ends.yt + 4} text-anchor={big ? 'start' : 'end'} class="hero-endlab">{compare ? `${name} ${pct(p.last)}` : pct(p.last)}</text>
     {/if}
     {#if pa && ends.ya != null}
       <text x={big ? X(pa.li) + 26 : L + pw} y={ends.ya + 4} text-anchor={big ? 'start' : 'end'} class="s">{chart.all(pct(pa.last))}</text>

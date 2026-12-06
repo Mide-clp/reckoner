@@ -86,7 +86,9 @@ export const method = {
     how: (origin: string, venue: string) =>
       origin === 'venue list' ? "CoinGecko's venue list" : origin === 'on chain' ? `On Solana, built on ${venue}` : 'Followed from the start',
     tokens: (k: number, active: boolean) =>
-      !active && k === 0 ? 'None yet. It had no new tokens in the last day.' : k < FLOOR_N ? `${n(k)}, too few to judge yet` : n(k),
+      !active && k === 0 ? 'None yet. It had no new tokens in the last day.' : k < FLOOR_N ? `${n(k)}, too few to say yet` : n(k),
     none: 'The list appears after the first daily read.',
+    foldShow: (k: number) => `${n(k)} more ${k === 1 ? 'launchpad' : 'launchpads'} had no new tokens in the last day. Show ${k === 1 ? 'it' : 'them'}`,
+    foldHide: (k: number) => `Hide the ${n(k)} ${k === 1 ? 'launchpad' : 'launchpads'} with no new tokens in the last day`,
   },
 };

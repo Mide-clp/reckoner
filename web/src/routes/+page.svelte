@@ -27,6 +27,8 @@
 
   // the Launchpads strip: the Launchpads page's own sentence, then its best and worst launchpad at the same age
   let strip = $state<{ line: string; best: string } | null>(null);
+  // until each strip's numbers arrive its place is held, so the page below does not jump
+  let lpWait = $state(true), naWait = $state(true);
   Promise.all([readMeta(), weekPair()]).then(([m, p]) => {
     const last = latest(p.week.all, firstReadAges(m));
     if (!last) return;
@@ -35,7 +37,7 @@
     strip = { line: verdict.later(last.row, last.age), best: at.length > 1 ? W.launchpadsBest(at[0].name, pct(at[0].r!.survival), at[at.length - 1].name, pct(at[at.length - 1].r!.survival)) : '' };
     // before any token is a week old the strip says when the one-week number comes
     if (last.age !== '7d') strip.best = `${strip.best} ${front.weekDue(longDate(sevenDayDue(p.week.cohort.from, m)))}`.trim();
-  }).catch(() => {});
+  }).catch(() => {}).finally(() => (lpWait = false));
 
   // the Narratives strip: how many named, how many beat Bitcoin since, how many hit a warning sign (shown once one is named)
   let narr = $state<{ k: number; beat: number; hit: number; first: boolean } | null>(null);
@@ -43,7 +45,7 @@
     if (!d.named.length) return;
     const today = new Date().toISOString().slice(0, 10);
     narr = { k: d.named.length, beat: d.named.filter((x) => x.since_series.length > 1 && (x.since ?? 0) > 0).length, hit: d.named.filter((x) => x.warning_signs.some((s) => s.hit)).length, first: d.named.every((x) => x.named_on === today) };
-  }).catch(() => {});
+  }).catch(() => {}).finally(() => (naWait = false));
 
   const NAME: Record<string, string> = W.rows;
   // tokens counted for a day-later price: those first seen at least a day ago
@@ -184,14 +186,14 @@
       <p>{strip.line} {strip.best}</p>
       <a class="btn quiet" href="/launchpads">{W.launchpadsLink}</a>
     </section>
-  {/if}
+  {:else if lpWait}<div class="strip hold" aria-hidden="true"></div>{/if}
   {#if narr}
     <section class="strip" aria-labelledby="na-h">
       <h2 id="na-h">{NT.strip.h}<Help key="home-na" label={NT.strip.h} /></h2>
       <p>{NT.strip.line(narr.k)} <span class="soft">{narr.first ? NT.firstSub : NT.strip.sub(narr.beat, narr.hit)}</span></p>
       <a class="btn quiet" href="/narratives">{NT.strip.link}</a>
     </section>
-  {/if}
+  {:else if naWait}<div class="strip hold" aria-hidden="true"></div>{/if}
   <!-- the wallet box stays hidden until the lists have a day -->
   {#if v.any24}<WalletPaste h={W.wallet.h} lead={W.wallet.lead} />{/if}
 {/if}
@@ -202,6 +204,7 @@
   table.rc :global(.fp svg) { flex: 1 1 0; min-width: 0; width: 0; height: 28px; display: block; }
   table.rc :global(.fp .v) { flex: none; width: 9.5em; text-align: right; }
   table.rc :global(.fp .v small) { display: block; }
+  table.rc :global(.fp .v b), table.rc :global(.fp .v small) { white-space: nowrap; }
   table.rc .fp.ax { margin-top: 4px; }
   .ax-ticks { flex: 1 1 0; position: relative; height: 16px; display: block; }
   .ax-ticks span { position: absolute; top: 0; transform: translateX(-50%); font: 400 12px/16px var(--sans); color: var(--soft); white-space: nowrap; }
@@ -218,10 +221,11 @@
     table.rc :global(.fp) { flex-wrap: wrap; gap: 4px; }
     table.rc :global(.fp svg) { flex: 1 1 100%; width: 100%; }
     table.rc :global(.fp .v) { width: auto; text-align: left; }
-    table.rc :global(.fp .v small) { display: inline; margin-left: 8px; }
+    table.rc :global(.fp .v small) { display: inline-block; margin-left: 8px; }
   }
   .strip { margin: 32px 0 0; padding: 16px 18px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); max-width: 46em; }
   .strip .soft { color: var(--soft); }
+  .strip.hold { min-height: 136px; box-sizing: border-box; }
   .strip h2 { font: 600 18px/24px var(--serif); margin: 0 0 4px; }
   .strip p { margin: 0 0 12px; font: 400 15px/22px var(--sans); }
   .few { color: var(--soft); font: 400 13px/18px var(--sans); }

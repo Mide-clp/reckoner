@@ -16,6 +16,11 @@
   let found = $state<FoundPad[] | null>(null);
   let readAt = $state<string | null>(null);
   venues().then((v) => { found = v.launchpads; readAt = v.venues_read; }).catch(() => { found = []; });
+  // launchpads with tokens come first; more than three with none in the last day fold under one line
+  const quiet = (p: FoundPad) => !p.active && p.tokens === 0;
+  const foundQuiet = $derived((found ?? []).filter(quiet));
+  const foundShown = $derived(foundQuiet.length > 3 ? (found ?? []).filter((p) => !quiet(p)) : (found ?? []));
+  let quietOpen = $state(false);
   const venueName = (p: FoundPad) => found?.find((x) => x.id !== p.id && x.venue === p.venue && x.origin === 'configured')?.name ?? p.venue_name ?? p.venue;
   const parts = $derived([
     { id: 'lists', ...M.lists, rows: M.lists.rows(gone), href: '/' },
@@ -61,6 +66,10 @@
   </div>
 </section>
 
+{#snippet foundRow(p: FoundPad)}
+  <tr><td><b>{p.name}</b></td><td>{M.found.how(p.origin, venueName(p))}</td><td>{p.origin === 'configured' || !p.added_at ? '' : longDate(p.added_at)}</td><td class="num">{M.found.tokens(p.tokens, p.active)}</td></tr>
+{/snippet}
+
 <section class="blk" id="found" aria-labelledby="m-found">
   <div class="bh"><h2 id="m-found">{M.found.h}<Help key="m-found" label={M.found.h} /></h2>{#if readAt}<span class="meta">{M.found.meta(longDate(readAt))}</span>{/if}</div>
   <p class="lead">{M.found.lead}</p>
@@ -73,7 +82,13 @@
           <th scope="col">{M.found.cols.since}<Help key="col-found-since" label={M.found.cols.since} tabbable={false} /></th>
           <th scope="col" class="num">{M.found.cols.tokens}<Help key="col-found-tokens" label={M.found.cols.tokens} tabbable={false} /></th>
         </tr></thead>
-        <tbody>{#each found as p (p.id)}<tr><td><b>{p.name}</b></td><td>{M.found.how(p.origin, venueName(p))}</td><td>{p.origin === 'configured' || !p.added_at ? '' : longDate(p.added_at)}</td><td class="num">{M.found.tokens(p.tokens, p.active)}</td></tr>{/each}</tbody>
+        <tbody>
+          {#each foundShown as p (p.id)}{@render foundRow(p)}{/each}
+          {#if foundQuiet.length > 3}
+            <tr class="fold"><td colspan="4"><button type="button" aria-expanded={quietOpen} onclick={() => (quietOpen = !quietOpen)}>{quietOpen ? M.found.foldHide(foundQuiet.length) : M.found.foldShow(foundQuiet.length)}</button></td></tr>
+            {#if quietOpen}{#each foundQuiet as p (p.id)}{@render foundRow(p)}{/each}{/if}
+          {/if}
+        </tbody>
       </table>
     </div>
   {:else if found}<p class="lead">{M.found.none}</p>{/if}
@@ -112,6 +127,9 @@
   .bh { display: flex; gap: 6px 20px; align-items: baseline; flex-wrap: wrap; margin: 0 0 8px; }
   .bh h2 { margin: 0; }
   .meta { font: 400 13px/18px var(--sans); color: var(--soft); }
+  tr.fold td { padding: 0; background: var(--surface-2); }
+  tr.fold button { width: 100%; text-align: left; padding: 12px 16px; font: 500 14px/20px var(--sans); color: var(--ink); background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+  tr.fold button:hover { text-decoration-color: var(--ink); }
   #found, #privacy { scroll-margin-top: calc(var(--np, 56px) + 16px); }
   ul { margin: 8px 0 0; padding-left: 20px; } li { margin: 0 0 6px; }
   .src { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
