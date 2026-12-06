@@ -125,7 +125,7 @@
       <th scope="col">{W.cols.name}<Help key="cmp-name" label={W.cols.name} tabbable={false} /></th>
       {#each COLS as c (c)}
         <th scope="col" class="r" aria-sort={sort === c ? (up ? 'ascending' : 'descending') : 'none'}>
-          <button type="button" class="sortb" onclick={() => sortBy(c)} title={sort === c ? W.sorted(W.cols[c], up) : undefined}>{W.cols[c]}{#if sort === c}<span aria-hidden="true">{up ? ' ↑' : ' ↓'}</span>{/if}</button><Help key={HELP[c]} label={W.cols[c]} tabbable={false} />
+          <button type="button" class="sortb" onclick={() => sortBy(c)} title={sort === c ? W.sorted(W.cols[c], up) : undefined}>{W.cols[c]}{#if sort === c}<span aria-hidden="true">{up ? ' ↑' : ' ↓'}</span>{/if}</button><span class="hm"><Help key={HELP[c]} label={W.cols[c]} tabbable={false} /></span>
         </th>
       {/each}
     </tr></thead>
@@ -159,7 +159,8 @@
   table.cmp th { white-space: normal; vertical-align: bottom; }
   table.cmp td { height: auto; padding-top: 8px; padding-bottom: 8px; }
   /* inline, so the help mark sits on the label's last line, right after the sort arrow */
-  .sortb { display: inline; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: right; }
+  .sortb { display: inline; font: inherit; color: inherit; background: none; border: 0; padding: 0 26px 0 0; cursor: pointer; text-align: right; }
+  .hm { display: inline-block; margin-left: -26px; vertical-align: middle; }
   .sortb:hover { color: var(--ink); text-decoration: underline; }
   th[aria-sort='ascending'] .sortb, th[aria-sort='descending'] .sortb { color: var(--ink); font-weight: 600; }
   .tickc { width: 44px; }
