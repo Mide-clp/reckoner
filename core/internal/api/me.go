@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -151,7 +152,12 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, 200, map[string]any{"signed_in": false})
 		return
 	}
-	s.writeJSON(w, 200, map[string]any{"signed_in": true, "wallet": wa})
+	out := map[string]any{"signed_in": true, "wallet": wa}
+	// only an admin's own answer says so
+	if slices.Contains(s.S.AdminWallets, wa) {
+		out["admin"] = true
+	}
+	s.writeJSON(w, 200, out)
 }
 
 // deleteMe removes everything held about the wallet and signs it out.

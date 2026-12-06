@@ -1,12 +1,13 @@
 // The reader's own sign-in, shared by the top bar and the wallet page. Read once per page load; nothing else is kept.
-export const me = $state<{ ready: boolean; wallet: string | null }>({ ready: false, wallet: null });
+export const me = $state<{ ready: boolean; wallet: string | null; admin: boolean }>({ ready: false, wallet: null, admin: false });
 
 export async function loadMe() {
   try {
     const r = await fetch('/api/me', { headers: { accept: 'application/json' } });
     const b = r.ok ? await r.json() : null;
     me.wallet = b?.signed_in ? b.wallet : null;
-  } catch { me.wallet = null; }
+    me.admin = !!b?.signed_in && b.admin === true;
+  } catch { me.wallet = null; me.admin = false; }
   me.ready = true;
 }
 
@@ -18,5 +19,5 @@ export async function send(method: string, path: string, body?: unknown) {
   return b;
 }
 
-export async function signOut() { await send('POST', '/api/auth/signout'); me.wallet = null; }
-export async function deleteMyData() { await send('DELETE', '/api/me'); me.wallet = null; }
+export async function signOut() { await send('POST', '/api/auth/signout'); me.wallet = null; me.admin = false; }
+export async function deleteMyData() { await send('DELETE', '/api/me'); me.wallet = null; me.admin = false; }

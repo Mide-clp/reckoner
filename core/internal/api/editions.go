@@ -262,7 +262,7 @@ func (s *Server) pause(on bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var err error
 		if on {
-			_, err = s.DB.Exec(r.Context(), `update collect_state set paused = true, paused_at = now(), paused_by = 'admin token'`)
+			_, err = s.DB.Exec(r.Context(), `update collect_state set paused = true, paused_at = now(), paused_by = 'admin'`)
 		} else {
 			_, err = s.DB.Exec(r.Context(), `update collect_state set paused = false, paused_at = null, paused_by = null`)
 		}

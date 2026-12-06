@@ -28,7 +28,8 @@ type Config struct {
 	PublisherKeyFile string // made on first start in live mode when missing
 	Cluster          string // the cluster the publisher key signs on (default mainnet-beta)
 	AdminToken       string
-	DailyCalls       int // CoinGecko calls a day for the whole app, across loops (HALFLIFE_DAILY_CALLS)
+	AdminWallets     []string // Solana addresses whose sign-in opens the admin page (HALFLIFE_ADMIN_WALLETS, comma-separated)
+	DailyCalls       int      // CoinGecko calls a day for the whole app, across loops (HALFLIFE_DAILY_CALLS)
 }
 
 func env(k, def string) string {
@@ -71,6 +72,7 @@ func loadConfig() Config {
 		PublisherKeyFile: env("PUBLISHER_KEY_FILE", filepath.Join(datadir.KeysDir(), "half_life_publisher.json")),
 		Cluster:          env("HALFLIFE_CLUSTER", "mainnet-beta"),
 		AdminToken:       keys.Value("HALFLIFE_ADMIN_TOKEN"),
+		AdminWallets:     list(env("HALFLIFE_ADMIN_WALLETS", "")),
 		DailyCalls:       atoi(env("HALFLIFE_DAILY_CALLS", "12500"), 12500),
 	}
 }
@@ -123,4 +125,15 @@ func rpcKey(u string) string {
 		return k
 	}
 	return ""
+}
+
+// list splits a comma-separated setting, dropping blanks.
+func list(v string) []string {
+	var out []string
+	for _, x := range strings.Split(v, ",") {
+		if x = strings.TrimSpace(x); x != "" {
+			out = append(out, x)
+		}
+	}
+	return out
 }

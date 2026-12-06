@@ -116,7 +116,6 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	}
 	routes := []string{"/healthz", "/api/meta", "/api/life-tables", "/api/lists/card", "/api/lists/trending_pools", "/api/narratives/named", "/api/narratives/solana",
 		"/api/editions", "/api/editions/1", "/api/editions/1/dataset.json", "/api/editions/1/memo"}
-	// the operator's status needs the admin token
 	// the routes no page read are gone
 	for _, p := range []string{"/api/launchpads", "/api/launchpads/" + pad, "/api/figures/" + fig, "/api/buyers", "/api/mood", "/api/deaths"} {
 		if code, _ := get(p); code == 200 {
@@ -124,8 +123,8 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		}
 	}
 	for _, p := range []string{"/api/pipeline", "/api/ops"} {
-		if code, _ := get(p); code != 401 {
-			t.Errorf("%s without the admin token: %d", p, code)
+		if code, _ := get(p); code != 404 {
+			t.Errorf("%s for someone who is not an admin: %d, want 404", p, code)
 		}
 	}
 	for _, p := range routes {
@@ -184,15 +183,15 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 
 	agree(t, get)
 
-	// every write needs the token
+	// every admin route is a 404 to anyone else
 	for _, p := range []string{"/api/editions", "/api/editions/1/anchor", "/api/collect/pause", "/api/collect/resume"} {
 		resp, err := client.Post(hs.URL+p, "application/json", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		resp.Body.Close()
-		if resp.StatusCode != http.StatusUnauthorized {
-			t.Errorf("POST %s without the token: %d, want 401", p, resp.StatusCode)
+		if resp.StatusCode != http.StatusNotFound {
+			t.Errorf("POST %s for someone who is not an admin: %d, want 404", p, resp.StatusCode)
 		}
 	}
 	if n := block.n.Load(); n != 0 {

@@ -46,7 +46,10 @@ Keys live in the keys folder, `KEYS_DIR` (default `./data/keys`). Each file hold
 | `coingecko_api_key` | CoinGecko Pro key; turns on live collection | You |
 | `solana_rpc_url` | Solana RPC for account reads and memos (default: public mainnet). It may carry its own key; it is never served or logged | You (optional) |
 | `half_life_publisher.json` | The key that signs each edition's memo | Half-Life, on first live start. Its address is in the log; send it a little SOL to pay for memos |
-| `halflife_admin_token` | The operator's token (pause collecting for everyone, freeze or anchor an edition, see key usage) | Half-Life, on first start |
+| `halflife_admin_token` | The admin token, for scripts and `curl` (pause updates, freeze or anchor an edition, see key usage) | Half-Life, on first start |
+
+To become admin, put your Solana wallet address in `HALFLIFE_ADMIN_WALLETS` in `.env` (comma-separated for more than one) and restart.
+Then sign in with that wallet: an Admin entry appears in the top bar. Nobody else sees it, and its routes answer 404 to them. The admin token file is for scripts and `curl` only.
 
 Readers never see or give a key. The wallet paste takes a public address only: nothing is signed, and the address is not stored.
 

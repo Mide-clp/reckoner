@@ -124,6 +124,27 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	if out["signed_in"] != true || out["wallet"] != me {
 		t.Fatalf("me = %v", out)
 	}
+	// a signed-in wallet that is not an admin: no admin mark, and the admin
+	// routes are not there
+	if _, ok := out["admin"]; ok {
+		t.Errorf("a reader's own answer carries an admin mark: %v", out)
+	}
+	if code, _, _ := do("POST", "/api/collect/resume", map[string]string{}); code != 404 {
+		t.Errorf("an admin route for a reader: %d, want 404", code)
+	}
+	// the same sign-in on a copy that names this wallet an admin
+	adm := api.New(db, api.Settings{AdminWallets: []string{me}}, api.Hooks{})
+	adm.SetResult(res, mc)
+	as := httptest.NewServer(adm.Handler())
+	defer as.Close()
+	hs.URL, as.URL = as.URL, hs.URL
+	if _, o, _ := do("GET", "/api/me", nil); o["admin"] != true {
+		t.Errorf("an admin's own answer: %v", o)
+	}
+	if code, o, _ := do("POST", "/api/collect/resume", map[string]string{}); code != 200 || o["paused"] != false {
+		t.Errorf("an admin route for an admin: %d %v", code, o)
+	}
+	hs.URL, as.URL = as.URL, hs.URL
 	// the account routes nothing uses are gone
 	if code, _, _ := do("GET", "/api/me/bags", nil); code != 404 && code != 405 {
 		t.Errorf("bags: %d", code)

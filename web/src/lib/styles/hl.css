@@ -241,6 +241,7 @@ svg text.lb { font-size: 12px; font-weight: 600; fill: var(--ink); }
 /* ---------- many readers: who is looking, dialogs, first use, limits, the operator's page ---------- */
 .np .who { font: 500 14px/20px var(--sans); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 6px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--border); white-space: nowrap; background: var(--surface); }
 .np .who:hover { background: var(--surface-2); }
+.np .who.adm { padding: 0 12px; }
 .np .who .av { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center; font: 600 11px/1 var(--sans); box-shadow: inset 0 0 0 1px var(--accent-line); }
 .np .who .lab { display: none; }
 .np .who .addr { font: 500 13px/20px var(--sans); }
