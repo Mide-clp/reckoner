@@ -110,6 +110,8 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/meta", s.ready(s.meta))
 	m.HandleFunc("GET /api/life-tables", s.ready(s.lifeTables))
 	m.HandleFunc("GET /api/venues", s.venues)
+	m.HandleFunc("GET /api/launchpads", s.ready(s.launchpads))
+	m.HandleFunc("GET /api/launchpads/{id}", s.ready(s.launchpad))
 	m.HandleFunc("GET /api/lists/card", s.listsCardHandler)
 	m.HandleFunc("GET /api/lists/{id}", s.list)
 	m.HandleFunc("GET /api/narratives/named", s.calls)
