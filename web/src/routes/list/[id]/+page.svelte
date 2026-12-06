@@ -97,7 +97,7 @@
         <tbody>
           {#each data.days as d (d.day)}
             <tr aria-selected={d.day === data.day}>
-              <td><a href={`/list/${id}?day=${d.day}`} data-sveltekit-noscroll>{d.day === today ? L.one.today(date(d.day)) : date(d.day)}</a></td>
+              <td><a href={`/list/${id}?day=${d.day}`} data-sveltekit-noscroll>{d.day === today ? L.one.today(date(d.day)) : date(d.day)}</a>{#each d.gaps ?? [] as g (g.from)}<small class="gapnote">{L.one.gap(g.from, g.to)}</small>{/each}</td>
               <td class="r" data-label={L.one.dayCols.n}>{d.day === today ? L.one.soFar(d.tokens) : n(d.tokens)}</td>
               <td class="r" data-label={L.one.dayCols.d1}>{#if d.mean_24h != null}<b>{chg(d.mean_24h)}</b>{#if d.lo_24h != null && d.hi_24h != null} <small>({chg(d.lo_24h)} to {chg(d.hi_24h)})</small>{/if}{:else}<span class="soft">{d.day < yesterday && d.n_24h ? L.cellFewDone(d.n_24h) : L.cellFew(d.n_24h ?? 0)}</span>{/if}</td>
               <td class="r" data-label={L.one.dayCols.gone}>{#if (d.gone_of ?? 0) >= MIN}{pct(d.gone / d.gone_of)}{:else if !d.gone_of && (d.n_24h ?? 0) > 0}<span class="soft">{L.goneNone}</span>{:else}<span class="soft">{d.day < yesterday && d.gone_of ? L.cellFewDone(d.gone_of) : L.cellFew(d.gone_of ?? 0)}</span>{/if}</td>
@@ -107,6 +107,7 @@
         </tbody>
       </table>
     </div>
+    {#if data.days.some((d) => d.gaps?.length)}<p class="note2">{L.one.gapNote}</p>{/if}
   </section>
 
   <section class="sec" aria-labelledby="tok-h">
@@ -149,5 +150,7 @@
 {/if}
 
 <style>
+  .gapnote { display: block; font: 400 12px/16px var(--sans); color: var(--soft); margin-top: 2px; }
+  .note2 { font: 400 13px/18px var(--sans); color: var(--soft); max-width: 46em; margin: 10px 0 0; }
   td.soft { color: var(--soft); }
 </style>

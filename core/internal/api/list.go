@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"sync"
 	"time"
@@ -73,6 +74,8 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		Hi24   *float64 `json:"hi_24h"`
 		Gone   int      `json:"gone"`
 		GoneOf int      `json:"gone_of"`
+		// stretches of the day when the list was not saved
+		Gaps []listGap `json:"gaps,omitempty"`
 	}
 	days := []dayJSON{}
 	for rows.Next() {
@@ -110,6 +113,32 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 				days[i].Lo24, days[i].Hi24 = &lo, &hi
 			}
 		}
+	}
+	// a stretch with no saved read, more than three times the list's usual
+	// interval (15 minutes; gainers and losers hourly), is said on its day
+	src, usual := id, 15*time.Minute
+	if id == "gainers" || id == "losers" {
+		src, usual = "top_gainers_losers", time.Hour
+	}
+	if grows, err := s.DB.Query(ctx, `select prev, fetched_at from (select fetched_at, lag(fetched_at) over (order by fetched_at) prev
+		from list_snapshots where list = $1 and status = 200) x where fetched_at - prev > $2::interval order by prev`, src, fmt.Sprintf("%d minutes", int((3*usual).Minutes())+5)); err == nil {
+		for grows.Next() {
+			var from, to time.Time
+			if grows.Scan(&from, &to) != nil {
+				continue
+			}
+			from, to = from.UTC(), to.UTC()
+			for i := range days {
+				if days[i].Day == from.Format("2006-01-02") {
+					g := listGap{From: from.Format("15:04"), To: to.Format("15:04")}
+					if to.Format("2006-01-02") != days[i].Day {
+						g.To = "24:00"
+					}
+					days[i].Gaps = append(days[i].Gaps, g)
+				}
+			}
+		}
+		grows.Close()
 	}
 	day := r.URL.Query().Get("day")
 	if day == "" && len(days) > 0 {
@@ -199,4 +228,10 @@ func (s *Server) dayTokens(ctx context.Context, day time.Time) (map[string]*repo
 	listDays.m[k] = listDayVal{time.Now(), in}
 	listDays.Unlock()
 	return in, nil
+}
+
+// listGap is a stretch of a day, in UTC clock times, when a list was not saved.
+type listGap struct {
+	From string `json:"from"`
+	To   string `json:"to"`
 }

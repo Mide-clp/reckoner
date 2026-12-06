@@ -142,6 +142,8 @@ export const lists = {
     // Newly launched has no random tokens row
     noComparison: 'No comparison: Not needed',
     daysH: 'Day by day',
+    gap: (from: string, to: string) => `† No lists saved from ${from} to ${to} UTC`,
+    gapNote: `† On that day ${APP} saved no lists for part of the day. A token on the list only then is not counted. A token already on it may show a later first time.`,
     dayCols: { day: 'Day', n: 'Tokens that appeared', d1: 'Price a day later (likely between)', gone: 'Gone within a day', written: 'Written to Solana' },
     writtenYes: 'Yes',
     writtenWait: 'Waiting to be sent',
