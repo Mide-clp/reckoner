@@ -66,11 +66,11 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 	// how many daily list records exist and how many are on Solana: the
 	// page says "written to Solana" only once one is
 	var made, onChain int
-	if err := s.DB.QueryRow(ctx, `select count(*), count(*) filter (where memo_status = 'confirmed') from day_records where kind = 'lists'`).Scan(&made, &onChain); err == nil {
+	if err := s.DB.QueryRow(ctx, `select count(distinct day), count(distinct day) filter (where memo_status = 'confirmed') from day_records where kind in ('lists', 'edition')`).Scan(&made, &onChain); err == nil {
 		rec := map[string]any{"made": made, "on_solana": onChain}
 		// the newest record on Solana, for the link to it
 		var day, sig string
-		if err := s.DB.QueryRow(ctx, `select day::text, memo_signature from day_records where kind = 'lists' and memo_status = 'confirmed' and memo_signature is not null order by day desc limit 1`).Scan(&day, &sig); err == nil {
+		if err := s.DB.QueryRow(ctx, `select day::text, memo_signature from day_records where kind in ('lists', 'edition') and memo_status = 'confirmed' and memo_signature is not null order by day desc, kind limit 1`).Scan(&day, &sig); err == nil {
 			rec["latest"] = map[string]string{"day": day, "signature": sig}
 		}
 		out["records"] = rec

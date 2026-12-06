@@ -16,8 +16,8 @@ import (
 	"github.com/mide-clp/half-life/core/internal/app"
 	"github.com/mide-clp/half-life/core/internal/cg"
 	"github.com/mide-clp/half-life/core/internal/collect"
+	"github.com/mide-clp/half-life/core/internal/dayedition"
 	"github.com/mide-clp/half-life/core/internal/detector"
-	"github.com/mide-clp/half-life/core/internal/editions"
 )
 
 // liveDeps are what live mode holds beyond the database.
@@ -155,25 +155,9 @@ func (c *core) startLive(ctx context.Context) error {
 		return err
 	})
 
-	// every day: freeze each complete cohort week that has no edition yet
-	// (Monday's, or one missed while the service was down), each as of its
-	// own Monday 00:30, then settle and send memos
-	c.daily(ctx, "edition", 0, editions.FreezeMinute, func(ctx context.Context, now time.Time) error {
-		ids, err := editions.Backlog(ctx, c.db, now, c.kind, c.cfg.EditionsDir)
-		if len(ids) > 0 {
-			log.Printf("editions frozen: %v", ids)
-		}
-		if err != nil {
-			return err
-		}
-		if c.cfg.AutoAnchor {
-			c.anchorPending(ctx)
-		}
-		return nil
-	})
-	// every day at 00:05: the record of the day before, its memo sent
+	// every day at 00:20: the edition of the day before, its memo sent
 	// when auto anchor is on and the publisher's balance pays for it
-	c.daily(ctx, "lists.record", 0, 5, c.anchorDays)
+	c.daily(ctx, "edition", 0, int(dayedition.SealAfter/time.Minute), c.anchorDays)
 	// a memo left in flight by a crash or restart is settled from Solana
 	go c.settleMemos(ctx)
 	log.Printf("live: %d loops started", len(c.running))

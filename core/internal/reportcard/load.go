@@ -24,6 +24,12 @@ type Input struct {
 // Load reads the tokens that first appeared on each list in [from, to),
 // with their readings, and the comparison pools drawn for them.
 func Load(ctx context.Context, db *pgxpool.Pool, from, to time.Time) (map[string]*Input, error) {
+	return LoadAsOf(ctx, db, from, to, time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC))
+}
+
+// LoadAsOf is Load with only the readings taken before cut, as the card
+// stood then.
+func LoadAsOf(ctx context.Context, db *pgxpool.Pool, from, to, cut time.Time) (map[string]*Input, error) {
 	out := map[string]*Input{}
 	for _, r := range Rows {
 		out[r] = &Input{Row: r, Draws: map[string]int{}}
@@ -35,11 +41,12 @@ func Load(ctx context.Context, db *pgxpool.Pool, from, to time.Time) (map[string
 			where a.first_seen_at >= $1 and a.first_seen_at < $2 and a.followed
 			  and (a.kind = 'pool' or exists (select 1 from coin_platforms p where p.coin_id = a.member)))
 		select x.id, x.row, x.member, x.p0, x.r0, f.horizon, f.status, f.price_usd::float8, f.reserve_usd::float8, false
-		from apps x join followups f on f.appearance_id = x.id
+		from apps x join followups f on f.appearance_id = x.id and coalesce(f.observed_at, f.due_at) < $3
 		union all
 		select x.id, x.row, c.pool, c.price_usd::float8, c.reserve_usd::float8, f.horizon, f.status, f.price_usd::float8, f.reserve_usd::float8, true
 		from apps x join controls c on c.appearance_id = x.id and c.status = 'drawn' join control_followups f on f.appearance_id = c.appearance_id
-		order by 10, 1, 6`, from, to)
+			and coalesce(f.observed_at, f.due_at) < $3
+		order by 10, 1, 6`, from, to, cut)
 	if err != nil {
 		return nil, err
 	}

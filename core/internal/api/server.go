@@ -33,6 +33,7 @@ type Settings struct {
 	AdminWallets []string
 	WebDir       string
 	EditionsDir  string
+	RecordsDir   string          // the daily editions and the day's other files
 	Secrets      []string        // values that must never appear in a response
 	SecretsOf    func() []string // the same, read again for each response (key files change)
 	SolanaRPC    string          // what the browser's Verify reads (public)
@@ -122,14 +123,11 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /s/{kind}/{id}", s.sharePage)
 	m.HandleFunc("GET /api/editions", s.editions)
 	m.HandleFunc("GET /api/editions/{id}", s.edition)
-	m.HandleFunc("GET /api/editions/{id}/dataset.json", s.editionDataset)
 	m.HandleFunc("GET /api/editions/{id}/files/{name}", s.editionFile)
 	m.HandleFunc("GET /api/editions/{id}/memo", s.editionMemo)
 	m.HandleFunc("GET /api/pipeline", s.write(s.ready(s.pipeline)))
 	// the operator's status: loops, calls and the publisher, with the admin token only
 	m.HandleFunc("GET /api/ops", s.write(s.ops))
-	m.HandleFunc("POST /api/editions", s.write(s.freeze))
-	m.HandleFunc("POST /api/editions/{id}/anchor", s.write(s.anchor))
 	m.HandleFunc("POST /api/collect/pause", s.write(s.pause(true)))
 	m.HandleFunc("POST /api/collect/resume", s.write(s.pause(false)))
 	m.HandleFunc("GET /api/auth/nonce", s.authNonce)

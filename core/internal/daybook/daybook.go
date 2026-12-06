@@ -74,6 +74,7 @@ func Lines(ctx context.Context, db *pgxpool.Pool, day time.Time) ([]byte, int, e
 // record yet, and the record of one day. Each feature reads its own tables.
 type Kind struct {
 	Name  string
+	Ext   string // the file's ending; "tsv" when empty
 	Days  func(ctx context.Context, db *pgxpool.Pool, today time.Time) ([]time.Time, error)
 	Lines func(ctx context.Context, db *pgxpool.Pool, day time.Time) ([]byte, int, error)
 }
@@ -139,7 +140,11 @@ func makeKind(ctx context.Context, db *pgxpool.Pool, dir string, now time.Time, 
 			return made, err
 		}
 		sum := sha256.Sum256(body)
-		name := fmt.Sprintf("%s-%s.tsv", k.Name, d.Format("2006-01-02"))
+		ext := k.Ext
+		if ext == "" {
+			ext = "tsv"
+		}
+		name := fmt.Sprintf("%s-%s.%s", k.Name, d.Format("2006-01-02"), ext)
 		if err := os.WriteFile(filepath.Join(dir, name), body, 0o644); err != nil {
 			return made, err
 		}

@@ -2,20 +2,23 @@ package api_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/mide-clp/half-life/core/internal/api"
 	"github.com/mide-clp/half-life/core/internal/collect"
-	"github.com/mide-clp/half-life/core/internal/editions"
+	"github.com/mide-clp/half-life/core/internal/daybook"
+	"github.com/mide-clp/half-life/core/internal/dayedition"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/publish"
 	"github.com/mide-clp/half-life/core/internal/testdb"
@@ -62,11 +65,16 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	if err := publish.Save(ctx, db, r); err != nil {
 		t.Fatal(err)
 	}
+	// one day's edition, made as the nightly job makes it
 	dir := t.TempDir()
-	ids, err := editions.Backlog(ctx, db, asOf, set.Manifest.Kind, dir)
-	if err != nil || len(ids) == 0 {
-		t.Fatalf("editions: %v %v", ids, err)
+	edDay := asOf.UTC().Truncate(24*time.Hour).AddDate(0, 0, -2)
+	oneDay := daybook.Kind{Name: dayedition.Name, Ext: "json", Lines: dayedition.Lines,
+		Days: func(context.Context, *pgxpool.Pool, time.Time) ([]time.Time, error) { return []time.Time{edDay}, nil }}
+	made, err := daybook.Make(ctx, db, dir, asOf, oneDay)
+	if err != nil || len(made) != 1 {
+		t.Fatalf("edition: %v %v", made, err)
 	}
+	ed := "/api/editions/" + edDay.Format("2006-01-02")
 
 	// a stored leak, so the test can fail: the fake key
 	// in a stored answer's URL and in a loop's last error
@@ -78,7 +86,7 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		on conflict (name) do update set last_error = excluded.last_error`, "401 for key "+fakeKey); err != nil {
 		t.Fatal(err)
 	}
-	srv := api.New(db, api.Settings{EditionsDir: dir,
+	srv := api.New(db, api.Settings{RecordsDir: dir,
 		AdminToken: fakeToken, Cluster: "mainnet-beta", Secrets: []string{fakeKey, fakeToken}}, api.Hooks{
 		Ops: func(ctx context.Context, admin bool) (any, error) {
 			states, _, err := collect.States(ctx, db, nil)
@@ -115,9 +123,9 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		break
 	}
 	routes := []string{"/healthz", "/api/meta", "/api/life-tables", "/api/lists/card", "/api/lists/trending_pools", "/api/narratives/named", "/api/narratives/solana",
-		"/api/editions", "/api/editions/1", "/api/editions/1/dataset.json", "/api/editions/1/memo"}
+		"/api/editions", ed, ed + "/memo", "/api/launchpads", "/api/launchpads/" + pad}
 	// the routes no page read are gone
-	for _, p := range []string{"/api/launchpads", "/api/launchpads/" + pad, "/api/figures/" + fig, "/api/buyers", "/api/mood", "/api/deaths"} {
+	for _, p := range []string{"/api/editions/1", "/api/launchpads/no-such-launchpad", "/api/figures/" + fig, "/api/buyers", "/api/mood", "/api/deaths"} {
 		if code, _ := get(p); code == 200 {
 			t.Errorf("%s still answers", p)
 		}
@@ -184,7 +192,7 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	agree(t, get)
 
 	// every admin route is a 404 to anyone else
-	for _, p := range []string{"/api/editions", "/api/editions/1/anchor", "/api/collect/pause", "/api/collect/resume"} {
+	for _, p := range []string{"/api/editions", "/api/collect/pause", "/api/collect/resume"} {
 		resp, err := client.Post(hs.URL+p, "application/json", nil)
 		if err != nil {
 			t.Fatal(err)
@@ -198,45 +206,16 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 		t.Errorf("the read API made %d outbound requests", n)
 	}
 
-	// the edition's files verify against its manifest, and the dataset
-	// bytes served are the ones fingerprinted
-	_, ds := get("/api/editions/1/dataset.json")
-	var sha string
-	if err := db.QueryRow(ctx, `select dataset_sha256 from editions where id = 1`).Scan(&sha); err != nil {
-		t.Fatal(err)
+	// the edition's file is served exactly as fingerprinted, and building
+	// the day again gives the same fingerprint
+	_, file := get(ed + "/files/" + "edition-" + edDay.Format("2006-01-02") + ".json")
+	sum := sha256.Sum256([]byte(file))
+	if hex.EncodeToString(sum[:]) != made[0].SHA256 {
+		t.Error("the served edition does not match its fingerprint")
 	}
-	if editions.Sum([]byte(ds)) != sha {
-		t.Error("the served dataset does not match its fingerprint")
-	}
-	files := map[string][]byte{}
-	entries, _ := os.ReadDir(filepath.Join(dir, "1"))
-	for _, e := range entries {
-		b, _ := os.ReadFile(filepath.Join(dir, "1", e.Name()))
-		files[e.Name()] = b
-	}
-	var m editions.Manifest
-	if err := json.Unmarshal(files["manifest.json"], &m); err != nil {
-		t.Fatal(err)
-	}
-	if err := editions.Verify(files, m); err != nil {
-		t.Errorf("verify: %v", err)
-	}
-	files["life-tables.csv"] = append(files["life-tables.csv"], '\n')
-	if err := editions.Verify(files, m); err == nil {
-		t.Error("a changed file must fail verification")
-	}
-
-	// freezing the same week again from the same data gives the same fingerprint
-	dir2 := t.TempDir()
-	db2 := testdb.Open(t)
-	if _, err := synthset.Ensure(ctx, db2, set); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := editions.Backlog(ctx, db2, asOf, set.Manifest.Kind, dir2); err != nil {
-		t.Fatal(err)
-	}
-	var sha2 string
-	if err := db2.QueryRow(ctx, `select dataset_sha256 from editions where id = 1`).Scan(&sha2); err != nil || sha2 != sha {
-		t.Errorf("edition 1 fingerprint changed between two freezes: %s vs %s (%v)", sha, sha2, err)
+	again, _, err := dayedition.Lines(ctx, db, edDay)
+	sum = sha256.Sum256(again)
+	if err != nil || hex.EncodeToString(sum[:]) != made[0].SHA256 {
+		t.Errorf("the day's edition changed between two builds (%v)", err)
 	}
 }

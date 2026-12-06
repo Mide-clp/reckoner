@@ -130,7 +130,7 @@ func runServe(ctx context.Context, cfg Config) error {
 	}
 	c := &core{cfg: cfg, db: db, running: map[string]bool{}, mode: "live", kind: "live"}
 	c.asOf = func() time.Time { return time.Now().UTC() }
-	settings := api.Settings{WebDir: cfg.WebDir, EditionsDir: cfg.EditionsDir, AdminToken: cfg.AdminToken, AdminWallets: cfg.AdminWallets,
+	settings := api.Settings{WebDir: cfg.WebDir, EditionsDir: cfg.EditionsDir, RecordsDir: cfg.RecordsDir, AdminToken: cfg.AdminToken, AdminWallets: cfg.AdminWallets,
 		SolanaRPC: cfg.browserRPC(proof.Mainnet), Cluster: proof.Mainnet, SecretsOf: cfg.secrets,
 		TrustProxy: cfg.TrustProxy, Domain: cfg.Domain, DailyCalls: cfg.DailyCalls}
 	if cfg.PublisherKeyFile != "" {

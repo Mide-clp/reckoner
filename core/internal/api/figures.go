@@ -70,10 +70,9 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 	res, _ := s.result()
 	p := s.pausedState(r.Context())
 	var last any
-	var id int
-	var week time.Time
-	if err := s.DB.QueryRow(r.Context(), `select id, week_of from editions order by week_of desc limit 1`).Scan(&id, &week); err == nil {
-		last = map[string]any{"id": id, "week_of": week.Format("2006-01-02")}
+	var day string
+	if err := s.DB.QueryRow(r.Context(), `select max(day)::text from day_records where kind = 'edition' having max(day) is not null`).Scan(&day); err == nil {
+		last = map[string]any{"day": day}
 	}
 	s.mu.RLock()
 	e := s.erratum

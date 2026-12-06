@@ -38,8 +38,8 @@ func main() {
 		}
 	case "anchor":
 		err = runAnchor(ctx, cfg, args)
-	case "freeze":
-		err = runFreezeRange(ctx, cfg, args)
+	case "edition":
+		err = runEdition(ctx, cfg, args)
 	case "launchpads":
 		err = runLaunchpads(ctx, cfg)
 	case "memodrill":

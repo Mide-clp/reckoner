@@ -54,7 +54,8 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	cond := where + ` and a.followed and (a.kind = 'pool' or exists (select 1 from coin_platforms p where p.coin_id = a.member))`
 	rows, err := s.DB.Query(ctx, `select a.day::text, count(*), d.sha256, d.memo_status, d.memo_signature, d.memo_block_time from list_appearances a
-		left join day_records d on d.kind = 'lists' and d.day = a.day where `+cond+` group by a.day, d.sha256, d.memo_status, d.memo_signature, d.memo_block_time order by a.day desc`)
+		left join day_records d on d.day = a.day and d.kind = case when exists (select 1 from day_records x
+			where x.day = a.day and x.kind = 'lists' and x.memo_status = 'confirmed') then 'lists' else 'edition' end where `+cond+` group by a.day, d.sha256, d.memo_status, d.memo_signature, d.memo_block_time order by a.day desc`)
 	if err != nil {
 		writeErr(w, 500, "The list could not be read.")
 		return

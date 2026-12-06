@@ -17,6 +17,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
 	"github.com/mide-clp/half-life/core/internal/daybook"
+	"github.com/mide-clp/half-life/core/internal/dayedition"
 	"github.com/mide-clp/half-life/core/internal/detector"
 	"github.com/mide-clp/half-life/core/internal/editions"
 	"github.com/mide-clp/half-life/core/internal/keys"
@@ -232,7 +233,8 @@ func (p *publisher) affordable(ctx context.Context) (int, uint64, error) {
 // oldest first, once. The first failure ends the pass: the rest wait for
 // the next day's pass, so nothing is retried in a loop.
 func (c *core) anchorDays(ctx context.Context, now time.Time) error {
-	made, err := daybook.Make(ctx, c.db, c.cfg.RecordsDir, now, daybook.ListsKind, detector.RecordKind)
+	// the edition is made last: it holds the other records' fingerprints
+	made, err := daybook.Make(ctx, c.db, c.cfg.RecordsDir, now, daybook.ListsKind, detector.RecordKind, dayedition.Kind)
 	for _, d := range made {
 		log.Printf("daily record: %s of %s written, SHA-256 %s", d.Kind, d.Day.Format("2006-01-02"), d.SHA256)
 	}
@@ -247,9 +249,20 @@ func (c *core) anchorDays(ctx context.Context, now time.Time) error {
 		log.Printf("daily record: no publisher key yet; days wait unanchored")
 		return nil
 	}
-	days, err := daybook.Unanchored(ctx, c.db)
-	if err != nil || len(days) == 0 {
+	all, err := daybook.Unanchored(ctx, c.db)
+	if err != nil {
 		return err
+	}
+	// one memo a day: the edition's, whose file holds the fingerprints of
+	// the day's other records
+	var days []daybook.Day
+	for _, d := range all {
+		if d.Kind == dayedition.Name {
+			days = append(days, d)
+		}
+	}
+	if len(days) == 0 {
+		return nil
 	}
 	n, bal, err := pub.affordable(ctx)
 	if err != nil {

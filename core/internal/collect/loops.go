@@ -42,7 +42,7 @@ var Loops = []Loop{
 	{"narratives.history", "Coin histories for the baselines", "Every 5 minutes, 150 coins a run, each coin once", 1200, "Narratives: /coins/{id}/market_chart?days=max once per member, Bitcoin and the whole market"},
 	{"sol.price", "SOL price", "Daily, 00:15 UTC", 2, "Life tables"},
 	{"tables", "Life tables", "Every 30 minutes", 0, "Life tables"},
-	{"edition", "Edition press", "Mondays, 00:30 UTC", 0, "Editions"},
+	{"edition", "Daily edition", "Daily, 00:20 UTC", 0, "Editions: the day's file and its memo"},
 	{"usage", "Usage reading", "Every 15 minutes", 100, "CoinGecko connection and call meter"},
 	{"bags", "My bags", "When a signed-in reader asks", 2000, "My bags (10 reads a wallet a day)"},
 	{"wallet", "Wallet look-ups", "When a reader pastes a wallet", 500, "a pasted wallet's last 100 trades for the lists, and its balances for the narratives. Each is read 10 times a wallet a day at most"},
