@@ -71,24 +71,46 @@
     const all = from ? period(from, card.to.slice(0, 10), true) : '';
     return { T, trending, any24, from, span, all, sorted, firstLater, started };
   });
+
+  // the day-later column's shared scale: every row, the random tokens' band and the axis use one domain,
+  // widened in steps of 5 points when a range runs past it
+  const PW = 300;
+  const dom = $derived.by(() => {
+    const rs = (card?.rows ?? []).flatMap((r) => [r.range_24h, r.comparison?.range_24h]).filter((x): x is { lo: number; hi: number } => !!x);
+    return [Math.min(-0.45, ...rs.map((x) => Math.floor(x.lo * 20) / 20)), Math.max(0.3, ...rs.map((x) => Math.ceil(x.hi * 20) / 20))];
+  });
+  const fx = (x: number) => 6 + (Math.max(dom[0], Math.min(dom[1], x)) - dom[0]) / (dom[1] - dom[0]) * (PW - 12);
+  const ticks = $derived([-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8].filter((t) => t > dom[0] && t < dom[1]));
 </script>
 
 <svelte:head><title>{APP}: what happened to trending tokens on Solana</title></svelte:head>
 
 <!-- each age stands alone: a list with enough tokens at 1 hour shows its 1-hour number even when
      the day-later one is not ready; a cell with too few says how many so far, or "Not yet" when none, never "0 of 0" -->
-{#snippet cell(p: CardPart, h: '1h' | '6h' | '24h', label: string)}
+{#snippet cell(p: CardPart, h: '1h' | '6h' | '24h', label: string, band: { lo: number; hi: number } | null = null)}
   {@const x = p.at[h]}
   {#if x.n >= (card?.min_tokens ?? 30)}
-    <td class="r" data-label={label}>{#if h === '24h'}<b>{chg(x.mean)}</b>{#if p.range_24h}<small>({chg(p.range_24h.lo)} to {chg(p.range_24h.hi)})</small>{/if}{:else}{chg(x.mean)}{/if}</td>
+    {#if h === '24h'}
+      <td class="fig" data-label={label}><div class="fp">
+        <svg viewBox="0 0 {PW} 28" preserveAspectRatio="none" aria-hidden="true">
+          {#if band}<rect x={fx(band.lo)} y="1" width={Math.max(1, fx(band.hi) - fx(band.lo))} height="26" class="fp-band" />{/if}
+          <line x1={fx(0)} x2={fx(0)} y1="1" y2="27" class="fp-zero" />
+          {#if p.range_24h}<line x1={fx(p.range_24h.lo)} x2={fx(p.range_24h.hi)} y1="14" y2="14" class="fp-range" />{/if}
+          <circle cx={fx(x.mean)} cy="14" r="4.5" class="fp-dot" />
+        </svg>
+        <span class="v"><b>{chg(x.mean)}</b>{#if p.range_24h}<small>({chg(p.range_24h.lo)} to {chg(p.range_24h.hi)})</small>{/if}</span>
+      </div></td>
+    {:else}
+      <td class="r" data-label={label}>{chg(x.mean)}</td>
+    {/if}
   {:else}
     <td class="r few" data-label={label}>{W.cellFew(x.n)}</td>
   {/if}
 {/snippet}
-{#snippet cells(p: CardPart)}
+{#snippet cells(p: CardPart, band: { lo: number; hi: number } | null = null)}
   {@render cell(p, '1h', W.cols.h1)}
   {@render cell(p, '6h', W.cols.h6)}
-  {@render cell(p, '24h', W.cols.d1)}
+  {@render cell(p, '24h', W.cols.d1, band)}
   <td class="r" data-label={W.cols.gone}>{p.gone.of >= (card?.min_tokens ?? 30) ? pct(p.gone.share) : !p.gone.of && p.at['1h'].n > 0 ? W.goneNone : W.cellFew(p.gone.of)}</td>
 {/snippet}
 
@@ -128,7 +150,7 @@
             <th scope="col" class="r">{W.cols.n}<Help key="list-n" label={W.cols.n} tabbable={false} /></th>
             <th scope="col" class="r">{W.cols.h1}<Help key="list-change" label={W.cols.h1} tabbable={false} /></th>
             <th scope="col" class="r">{W.cols.h6}<Help key="list-change" label={W.cols.h6} tabbable={false} /></th>
-            <th scope="col" class="r">{W.cols.d1}<Help key="list-range" label={W.cols.d1} tabbable={false} /></th>
+            <th scope="col" class="axis">{W.cols.d1}<Help key="list-range" label={W.cols.d1} tabbable={false} /><div class="fp ax"><span class="ax-ticks" aria-hidden="true">{#each ticks as t (t)}<span style:left="{(fx(t) / PW * 100).toFixed(2)}%">{t === 0 ? W.noChange : chg(t).replace('.0%', '%')}</span>{/each}</span><span class="v"></span></div></th>
             <th scope="col" class="r">{W.cols.gone}<Help key="list-gone" label={W.cols.gone} tabbable={false} /></th>
           </tr></thead>
           <tbody>
@@ -136,7 +158,7 @@
               <tr>
                 <td><a href={`/list/${r.id}`}>{NAME[r.id] ?? r.id}</a>{#if r.id === 'new_pools'}<small>{W.ownRandom}</small>{/if}</td>
                 <td class="r" data-label={W.cols.n}>{n(r.tokens)}</td>
-                {@render cells(r)}
+                {@render cells(r, r.id === 'new_pools' ? null : (v.trending?.comparison.range_24h ?? null))}
               </tr>
             {/each}
             {#if v.trending}
@@ -175,6 +197,29 @@
 {/if}
 
 <style>
+  table.rc :global(td.fig), table.rc th.axis { width: 38%; min-width: 300px; }
+  table.rc :global(.fp) { display: flex; align-items: center; gap: 14px; }
+  table.rc :global(.fp svg) { flex: 1 1 0; min-width: 0; width: 0; height: 28px; display: block; }
+  table.rc :global(.fp .v) { flex: none; width: 9.5em; text-align: right; }
+  table.rc :global(.fp .v small) { display: block; }
+  table.rc .fp.ax { margin-top: 4px; }
+  .ax-ticks { flex: 1 1 0; position: relative; height: 16px; display: block; }
+  .ax-ticks span { position: absolute; top: 0; transform: translateX(-50%); font: 400 12px/16px var(--sans); color: var(--soft); white-space: nowrap; }
+  table.rc :global(.fp-band) { fill: var(--ink); opacity: 0.07; }
+  table.rc :global(.fp-zero) { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+  table.rc :global(.fp-range) { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+  table.rc :global(.fp-dot) { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
+  table.rc :global(tr.cmp .fp-range) { stroke: var(--soft); }
+  table.rc :global(tr.cmp .fp-dot) { fill: var(--surface); stroke: var(--soft); stroke-width: 1.8; }
+  @media (max-width: 760px) {
+    table.rc :global(td.fig) { width: auto; min-width: 0; display: block; text-align: left; }
+    table.rc :global(td.fig::before) { display: block; max-width: none; margin-bottom: 4px; }
+    table.rc .fp.ax { display: none; }
+    table.rc :global(.fp) { flex-wrap: wrap; gap: 4px; }
+    table.rc :global(.fp svg) { flex: 1 1 100%; width: 100%; }
+    table.rc :global(.fp .v) { width: auto; text-align: left; }
+    table.rc :global(.fp .v small) { display: inline; margin-left: 8px; }
+  }
   .strip { margin: 32px 0 0; padding: 16px 18px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); max-width: 46em; }
   .strip .soft { color: var(--soft); }
   .strip h2 { font: 600 18px/24px var(--serif); margin: 0 0 4px; }

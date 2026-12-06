@@ -18,6 +18,7 @@ export const lists = {
   cellFew: (k: number) => (k === 0 ? 'Not yet' : `Too few to say (${n(k)} so far)`),
   /** a list of coins that have no one pool to check */
   goneNone: 'Not counted for this list',
+  noChange: 'no change',
   record: (since: string) => `${APP} has saved these lists every 15 minutes since ${since}.`,
   proof: "Each day's lists are written to Solana that night, so nobody can change them later.",
   /** Until the first daily record is on Solana: say what happens, not what has not happened yet. */
@@ -172,7 +173,7 @@ export const lists = {
   },
   fills: `That is when the first tokens ${APP} saw are a day old. Until then it cannot say what happened to them a day later.`,
   ownRandom: `Picked at random by ${APP}, so it has no comparison`,
-  defs: (gone: string) => `Each price is the average change from the moment a token first appeared on the list that day. Gone means ${gone}. Random tokens are compared with every list except Newly launched, which is already a random pick.`,
+  defs: (gone: string) => `Each price is the average change from the moment a token first appeared on the list that day. Gone means ${gone}. The grey band behind each row is where the random tokens' average probably lies. Random tokens are compared with every list except Newly launched, which is already a random pick.`,
   worstFirst: 'worst first',
   /** the first day-later numbers' day, or 'today at 10:08 UTC' on that day */
   /** when: 'on 5 December 2026', or 'today at 10:08 UTC' */
