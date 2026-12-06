@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"sort"
 	"strings"
@@ -281,13 +282,13 @@ type safety struct {
 func (s *Server) padSafety(ctx context.Context, ids []string) (safety, error) {
 	var v [10]int
 	err := s.DB.QueryRow(ctx, `with c as (select b.launch_id,
-				max(case when b.check_id = 'mint_authority' and b.outcome <> 'could_not_run' then (b.outcome = 'fail')::int end) mint,
-				max(case when b.check_id = 'freeze_authority' and b.outcome <> 'could_not_run' then (b.outcome = 'fail')::int end) freeze,
-				max(case when b.check_id = 'token_extensions' and b.outcome <> 'could_not_run' then (b.outcome = 'fail')::int end) ext,
-				max(case when b.check_id = 'dev_held_share' and b.outcome <> 'could_not_run' and b.source = 'rpc' then (b.outcome = 'fail')::int end) dev
+				max(case when b.check_id = 'mint_authority' and b.outcome <> 'could_not_run' then (b.outcome = 'fail')::int end) c_mint,
+				max(case when b.check_id = 'freeze_authority' and b.outcome <> 'could_not_run' then (b.outcome = 'fail')::int end) c_freeze,
+				max(case when b.check_id = 'token_extensions' and b.outcome <> 'could_not_run' then (b.outcome = 'fail')::int end) c_ext,
+				max(case when b.check_id = 'dev_held_share' and b.outcome <> 'could_not_run' and b.source = 'rpc' then (b.outcome = 'fail')::int end) c_dev
 			from birth_checks b join launches l on l.id = b.launch_id where l.launchpad_id = any($1) group by 1)
-		select coalesce(sum(mint), 0), count(mint), coalesce(sum(freeze), 0), count(freeze), coalesce(sum(ext), 0), count(ext), coalesce(sum(dev), 0), count(dev),
-			count(*) filter (where mint = 1 or freeze = 1), count(*) filter (where mint is not null and freeze is not null) from c`, ids).
+		select coalesce(sum(c_mint), 0), count(c_mint), coalesce(sum(c_freeze), 0), count(c_freeze), coalesce(sum(c_ext), 0), count(c_ext), coalesce(sum(c_dev), 0), count(c_dev),
+			count(*) filter (where c_mint = 1 or c_freeze = 1), count(*) filter (where c_mint is not null and c_freeze is not null) from c`, ids).
 		Scan(&v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7], &v[8], &v[9])
 	return safety{lifetable.NewShare(v[0], v[1]), lifetable.NewShare(v[2], v[3]), lifetable.NewShare(v[4], v[5]),
 		lifetable.NewShare(v[6], v[7]), lifetable.NewShare(v[8], v[9])}, err
@@ -364,6 +365,7 @@ func (s *Server) cached(key string, w http.ResponseWriter, make func() (any, err
 	padsCache.Unlock()
 	b, err := make()
 	if err != nil {
+		log.Printf("launchpads: %v", err)
 		writeErr(w, 500, "The launchpads could not be read. Try again later.")
 		return
 	}
