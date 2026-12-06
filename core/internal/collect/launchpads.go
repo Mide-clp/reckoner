@@ -521,17 +521,28 @@ func (d *Deps) resplit(ctx context.Context, venue string) error {
 				min(oldest_taken_at) oldest_taken_at, max(resp_hashes) resp_hashes, max(read_at) read_at,
 				sum(pools_estimated) est, sum(pools_taken) taken
 			from read_slots where launchpad_id in (select id from pads) group by 1, 2),
-		n as (select l.launchpad_id, l.slot_start, l.source, count(*) k from launches l where l.launchpad_id in (select id from pads) group by 1, 2, 3),
-		t as (select slot_start, source, sum(k) total from n group by 1, 2)
+		n as (select l.launchpad_id, l.slot_start, count(*) k from launches l where l.launchpad_id in (select id from pads) group by 1, 2),
+		t as (select slot_start, sum(k) total from n group by 1)
 		insert into read_slots (launchpad_id, slot_start, source, pages_read, pools_taken, read_to_end, oldest_taken_at, resp_hashes, read_at, pools_estimated, slot_minutes)
 		select p.id, s.slot_start, s.source, s.pages_read, coalesce(n.k, 0), s.read_to_end, s.oldest_taken_at, s.resp_hashes, s.read_at,
 			case when s.est is null or t.total is null then null else round(s.est * coalesce(n.k, 0)::numeric / t.total)::int end, s.slot_minutes
 		from s cross join pads p
-		left join t on t.slot_start = s.slot_start and t.source = s.source
-		left join n on n.launchpad_id = p.id and n.slot_start = s.slot_start and n.source = s.source
+		left join t on t.slot_start = s.slot_start
+		left join n on n.launchpad_id = p.id and n.slot_start = s.slot_start
 		on conflict (launchpad_id, slot_start, source) do update set pools_taken = excluded.pools_taken,
 			pools_estimated = coalesce(excluded.pools_estimated, read_slots.pools_estimated)`, venue)
 	return err
+}
+
+// Resplit shares every shared venue's read slots among its launchpads
+// again, so each slot's count is the launches its launchpad holds.
+func (d *Deps) Resplit(ctx context.Context) error {
+	for venue := range Keyed {
+		if err := d.resplit(ctx, venue); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func deref(s *string) string {

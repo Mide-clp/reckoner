@@ -120,6 +120,9 @@ func TestLaunchLabSplit(t *testing.T) {
 	if n := count(t, d, `select coalesce(sum(pools_estimated), 0) from read_slots where slot_start = $1`, slot); n < 55 || n > 57 {
 		t.Errorf("estimates after the split add to %d, want 56", n)
 	}
+	if n := count(t, d, `select pools_taken from read_slots where slot_start = $1 and launchpad_id = 'raydium-launchlab-trix'`, slot); n != 22 {
+		t.Errorf("the slot says TRiX took %d, want its 22 launches", n)
+	}
 	if n := count(t, d, `select count(*) from read_slots where slot_start = $1 and slot_minutes = 30`, slot); n != 3 {
 		t.Errorf("%d pads have the slot, want 3", n)
 	}

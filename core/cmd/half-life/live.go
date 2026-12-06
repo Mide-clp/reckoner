@@ -101,6 +101,9 @@ func (c *core) startLive(ctx context.Context) error {
 	if err := d.RefreshPads(ctx); err != nil {
 		log.Printf("live: launchpad list: %v", err)
 	}
+	if err := d.Resplit(ctx); err != nil {
+		log.Printf("live: launchpad slots: %v", err)
+	}
 	c.live = &liveDeps{deps: d}
 
 	c.daily(ctx, "launchpads.map", 0, 5, func(ctx context.Context, _ time.Time) error { return d.MapLaunchpads(ctx) })
