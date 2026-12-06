@@ -10,7 +10,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/testdb"
 )
 
-// A narrative with two days of prices gets a card; its share link carries the
+// A narrative with two days of prices gets a card without a line; its share link carries the
 // preview tags and the sentence; one named today gets none yet.
 func TestNarrativeShareCard(t *testing.T) {
 	db := testdb.Open(t)
@@ -28,7 +28,7 @@ func TestNarrativeShareCard(t *testing.T) {
 	}
 	s := &Server{DB: db}
 	c, _, err := s.narrativeCard(ctx, 1)
-	if err != nil || c.Headline != "Since it was named, its coins are down 10% against Bitcoin." || c.Kicker != "AI, named on 5 December 2026" || len(c.Chart.Points) != 2 {
+	if err != nil || c.Headline != "Since it was named, its coins are down 10% against Bitcoin." || c.Kicker != "AI, named on 5 December 2026" || c.Chart != nil { // two points: the figure stands alone, with no line
 		t.Fatalf("%+v %v", c, err)
 	}
 	if _, _, err := s.narrativeCard(ctx, 2); err != errNoCard {

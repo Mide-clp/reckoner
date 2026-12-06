@@ -184,11 +184,16 @@ func (s *Server) narrativeCard(ctx context.Context, id int64) (sharecard.Card, s
 	stageSay := map[string]string{"emerging": "It is emerging.", "building": "It is building.", "fading": "It is fading.", "ended": "It has ended."}[stage]
 	headline := fmt.Sprintf("Since it was named, its coins are %s against Bitcoin.", say)
 	sub := strings.TrimSpace(fmt.Sprintf("%d of %d warning signs hit. %s Counted on the %d coins it had that day.", hit, signs, stageSay, coins))
+	// under three points there is no line: the figure stands alone
+	var chart *sharecard.Chart
+	if len(pts) >= 3 {
+		chart = &sharecard.Chart{Kind: sharecard.LineChart, Points: pts, Start: fmt.Sprintf("Named %d %s", day.Day(), day.Month().String()[:3]), Ref: "Bitcoin"}
+	}
 	return sharecard.Card{
 		Layout: sharecard.Statement, Promise: cardPromise, Chip: s.chip(),
 		Kicker:   fmt.Sprintf("%s, named on %s", name, longDay(day)),
 		Headline: headline, Emphasis: say, Trend: trend, Sub: sub,
-		Chart:  &sharecard.Chart{Kind: sharecard.LineChart, Points: pts, Start: fmt.Sprintf("Named %d %s", day.Day(), day.Month().String()[:3]), Ref: "Bitcoin"},
+		Chart:  chart,
 		Source: "Prices: Data by CoinGecko API",
 		Alt:    name + ". " + headline + " " + sub,
 	}, name, nil
