@@ -22,7 +22,7 @@ type Config struct {
 	EditionsDir      string
 	RecordsDir       string // the daily record files whose hashes go to Solana
 	BrowserRPC       string // the public RPC the browser's Verify reads
-	AutoAnchor       bool   // send each new edition's memo after the Monday freeze and each day's record at 00:05, when the balance pays (default on; HALFLIFE_AUTO_ANCHOR=false turns it off)
+	AutoAnchor       bool   // send each new edition's memo with each day's edition at 00:20 UTC, when the balance pays (default on; HALFLIFE_AUTO_ANCHOR=false turns it off)
 	TrustProxy       bool   // behind our own TLS proxy: read X-Forwarded-For
 	Domain           string // the public host, named in the sign-in message
 	PublisherKeyFile string // made on first start in live mode when missing

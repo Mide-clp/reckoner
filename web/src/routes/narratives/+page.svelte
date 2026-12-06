@@ -2,6 +2,7 @@
      for (the promise), what it says now (how many beat Bitcoin, which are fading), what to do (open one). Reads
      GET /api/narratives/named. Not drawn yet: nothing; the wallet box shows once a narrative is named. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import { named, type NamedList, type Named } from '#lib/api';
   import { chg, date, longDate, n, nextDay } from '#lib/format';
   import { APP } from '#lib/copy/app';
@@ -137,6 +138,7 @@
         <span><span class="pips"><i class="holding"></i></span>{T.legend.notHit}</span><span><span class="pips"><i class="broken"></i></span>{T.legend.hit}</span>
       </p>
       <p class="legend"><span>{T.legendCoins}</span></p>
+      <Credit of={['coingecko']} />
     </section>
   {/if}
 
@@ -148,6 +150,7 @@
       {#if lastRun}<p class="lead">{T.today(longDate(lastRun.day))} {T.runSay(lastRun.categories, lastRun.placed, lastRun.named)}</p>{/if}
       {#if showRuns}{@render runsTable()}{:else}<p><button class="btn quiet" onclick={() => (showRuns = true)}>{T.showRuns(data.runs.length)}</button></p>{/if}
     {/if}
+    <Credit of={['coingecko']} />
   </section>
   <!-- the wallet box shows once a narrative has been named -->
   {#if data.named.length > 0}<WalletPaste h={LW.wallet.narrH} lead={LW.wallet.narrLead} view="narratives" note={LW.wallet.narrNote} />{/if}

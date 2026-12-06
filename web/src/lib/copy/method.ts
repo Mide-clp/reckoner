@@ -19,7 +19,7 @@ export const method = {
       ['Wrong readings', `A pool's price can only rise so far for the money that came into it. A check whose price rose more than ten times that limit is left out, as if it were missing.`],
       ['Compared with', `For each listed token, ${APP} picks a similar token that was not on any list that day, within the hour. It has half to twice the listed token's money and age, and is checked the same way.`],
       ['How sure', 'The true average is inside the likely range 19 times in 20. A list with fewer than 30 tokens shows "Too few to say".'],
-      ['Written to Solana', `Each night at 00:05 UTC, the day's lists are written to Solana, before anyone knows how their tokens did. Nobody can change them later.`],
+      ['Written to Solana', `Each night at 00:20 UTC, the day's lists are written to Solana, before anyone knows how their tokens did. Nobody can change them later.`],
     ],
     go: 'See what happened on each list',
   },
@@ -55,9 +55,9 @@ export const method = {
   },
   src: {
     h: 'Where the data comes from',
-    lead: "Data by CoinGecko API. Solana holds each day's seal. What each part reads:",
+    lead: "Prices, coins and coin groups come from CoinGecko. Pools, trades and holders come from GeckoTerminal. Solana holds each day's seal.",
     parts: [
-      ['Lists', "CoinGecko's six lists, then each token's price 1 hour, 6 hours and a day after it appeared, and the same for random new tokens."],
+      ['Lists', "The six lists from CoinGecko and GeckoTerminal. Then each token's price 1 hour, 6 hours and a day after it appeared, and the same for random new tokens."],
       ['Launchpads', 'New Solana tokens on every launchpad found, and whether each still trades as it ages.'],
       ['Narratives', "CoinGecko's coin groups, each coin's price, market value and volume, and Bitcoin's price."],
       ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask and kept for 10 minutes, then forgotten.'],

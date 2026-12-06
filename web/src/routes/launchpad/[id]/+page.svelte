@@ -1,6 +1,7 @@
 <!-- One launchpad: how its tokens end. First read (clarity round A): a verdict, one card with the big number and its
      curve against all launchpads, then every launchpad in the shared table with this one marked. Prototype launchpad.js. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import NotFound from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -76,10 +77,12 @@
       <HeroChart rows={v.t.rows} ages={v.ages} name={v.t.name} compare={v.w.all.rows} half={v.t.half_life} />
       <p class="hc-foot">{v.last ? front.foot(base(shareOf(v.last.row), v.last.age, v.t.weighted)) : W.checkedSoFar(v.t.n)} {W.vsAll}</p>
     </figure>
+    <Credit of={['geckoterminal']} />
   </section>
 
   <section class="sib" aria-labelledby="sib-h">
     <div class="sec-head"><h2 id="sib-h" class="small">{LW.listH(v.label)}<Help key="padtable-h" label={LW.listH(v.label)} /></h2></div>
     <LaunchpadTable week={v.w} prev={v.p.prev} label={v.label} current={v.t.launchpad} age={v.tableAge} />
+    <Credit of={['geckoterminal']} />
   </section>
 {/if}

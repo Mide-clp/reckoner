@@ -105,7 +105,6 @@ export const lists = {
     none: (since: string) => `${APP} looked at this wallet's last 100 trades. Its lists start on ${since}.`,
     noneLink: 'See what happened to the tokens on each list',
     checked: (at: string) => `checked ${at}`,
-    source: 'Data by CoinGecko API, from Solana',
     fig: {
       avg: (k: number) => `a day later, on the ${n(k)} ${k === 1 ? 'token' : 'tokens'} bought while trending`,
       gone: (k: number) => `${k === 1 ? 'token' : 'tokens'} bought while trending ${k === 1 ? 'was' : 'were'} gone within a day`,
@@ -147,7 +146,7 @@ export const lists = {
     dayCols: { day: 'Day', n: 'Tokens that appeared', d1: 'Price a day later (likely between)', gone: 'Gone within a day', written: 'Written to Solana' },
     writtenYes: 'Yes',
     writtenWait: 'Waiting to be sent',
-    writtenToday: 'Tonight at 00:05 UTC, once the day is over',
+    writtenToday: 'Tonight at 00:20 UTC, once the day is over',
     // a reading not taken yet is never a blank cell
     due: (hhmm: string, tomorrow: boolean) => (tomorrow ? `Due tomorrow, ${hhmm}` : `Due ${hhmm}`),
     notRead: 'Not known',

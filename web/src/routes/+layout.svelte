@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import { APP } from '#lib/copy/app';
   import '#lib/styles/hl.css';
   import '#lib/styles/app.css';
@@ -95,7 +96,7 @@
   {@render children()}
   <footer class="colophon">
     <span>
-      {#if meta}<a href={meta.attribution_url} rel="noopener"><b>{meta.attribution}</b></a>. {shell.asRead(time(meta.read_at))}{:else}<b>Data by CoinGecko API</b>{/if}
+      <Credit inline of={['coingecko', 'geckoterminal']} />{#if meta} <span>{shell.asRead(time(meta.read_at))}</span>{/if}
     </span>
     {#if meta?.last_edition}
       <span><a href={`/editions/${meta.last_edition.day}`}>{shell.latestEdition(date(meta.last_edition.day))}</a></span>

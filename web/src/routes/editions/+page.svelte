@@ -1,6 +1,7 @@
 <!-- Daily editions: the shelf. The latest day's verdict with its card drawn as its seal, one action, then every edition
      in one table, newest first. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import { editions as readEditions, type EditionItem } from '#lib/api';
   import { chgSay, date, longDate, n, pct, time } from '#lib/format';
   import { APP } from '#lib/copy/app';
@@ -89,5 +90,6 @@
       </table>
     </div>
     <p class="foot">{W.foot}</p>
+    <Credit of={['coingecko', 'geckoterminal']} />
   </section>
 {/if}

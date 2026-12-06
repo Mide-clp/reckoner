@@ -127,7 +127,7 @@ export const narratives = {
     chartWait: 'The line starts tomorrow, after the first daily price.',
     namedToday: 'Named today',
     firstPrice: 'The first daily price is tomorrow',
-    src: 'Prices: Data by CoinGecko API. The line at 0% is Bitcoin: above it, these coins did better.',
+    src: 'The line at 0% is Bitcoin: above it, these coins did better.',
     zero: 'Bitcoin',
     signHit: 'a warning sign was hit',
     chartAria: (now: string | null, back: boolean) => `Its coins against Bitcoin.${now ? ` Since it was named: ${now} now.` : ''}${back ? ' Before that, a dotted looking-back line with the same coins, which flatters the past.' : ''}`,

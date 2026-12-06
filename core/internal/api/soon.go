@@ -20,7 +20,7 @@ const plainPage = `<!doctype html>
 <p><small>%s</small></p>
 <h1>%s</h1>
 <p>%s</p>
-<p><small>Data by CoinGecko API.</small></p>
+<p><small>Data provided by CoinGecko. On-chain data provided by GeckoTerminal.</small></p>
 </main></body></html>
 `
 

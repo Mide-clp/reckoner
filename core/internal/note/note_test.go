@@ -88,7 +88,7 @@ func TestSurvivalTenCases(t *testing.T) {
 				t.Errorf("case %d: sentence over %d: %q", i, MaxSentence, s)
 			}
 		}
-		if !strings.HasSuffix(got.SourceLine, "Data by CoinGecko API.") {
+		if !strings.HasSuffix(got.SourceLine, "Data provided by CoinGecko. On-chain data provided by GeckoTerminal.") {
 			t.Errorf("source line %q", got.SourceLine)
 		}
 	}
@@ -111,7 +111,7 @@ func TestNoteCappedAtSix(t *testing.T) {
 }
 
 func TestSourceLine(t *testing.T) {
-	if s := SourceLine(asOf, "live"); s != "Half-Life, as read 9 December 2026. Data by CoinGecko API." {
+	if s := SourceLine(asOf, "live"); s != "Half-Life, as read 9 December 2026. Data provided by CoinGecko. On-chain data provided by GeckoTerminal." {
 		t.Fatal(s)
 	}
 }

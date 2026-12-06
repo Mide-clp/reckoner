@@ -3,6 +3,7 @@
      not stored. ?view=narratives is the Narratives held tab: GET /api/wallet/{w}/narratives joined with
      /api/narratives/named for each narrative's stage and numbers. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import NotFound from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { listedBuys, walletNarratives, named, Refused, type ListedBuys, type WalletNarratives, type Named } from '#lib/api';
@@ -53,7 +54,7 @@
 <svelte:head><title>{view === 'narratives' ? T.titleNarr : T.title}</title></svelte:head>
 
 {#snippet addrLine()}
-  <p class="addr"><span>{T.crumb} <code>{short}</code></span><span>{T.checked(time(readAt))}</span><span>{T.source}</span></p>
+  <p class="addr"><span>{T.crumb} <code>{short}</code></span><span>{T.checked(time(readAt))}</span><Credit inline of={['geckoterminal', 'coingecko']} /></p>
 {/snippet}
 {#snippet tabs()}
   <nav class="tabs2" aria-label={T.tabs.aria}>

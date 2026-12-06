@@ -91,7 +91,7 @@ export const edition = {
   shareH: 'Share this edition',
   citeH: 'Quote this edition, or verify it yourself',
   cite: (day: string, written: string, sha: string, sig: string | null) =>
-    `${APP}, daily edition for ${longDate(day)}. Written at ${written}. Fingerprint (SHA-256) ${sha}.` + (sig ? ` Memo on Solana: ${sig}.` : ' Not sealed on Solana.') + ' On-chain data by CoinGecko API.',
+    `${APP}, daily edition for ${longDate(day)}. Written at ${written}. Fingerprint (SHA-256) ${sha}.` + (sig ? ` Memo on Solana: ${sig}.` : ' Not sealed on Solana.') + ' Data provided by CoinGecko. On-chain data provided by GeckoTerminal.',
   copy: 'Copy this text',
   hold: 'Verify a file from your computer',
   holdOk: 'Verified.',

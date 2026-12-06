@@ -194,7 +194,7 @@ func (s *Server) narrativeCard(ctx context.Context, id int64) (sharecard.Card, s
 		Kicker:   fmt.Sprintf("%s, named on %s", name, longDay(day)),
 		Headline: headline, Emphasis: say, Trend: trend, Sub: sub,
 		Chart:  chart,
-		Source: "Prices: Data by CoinGecko API",
+		Source: sharecard.CreditCoinGeckoPrice,
 		Alt:    name + ". " + headline + " " + sub,
 	}, name, nil
 }
@@ -235,7 +235,7 @@ func (s *Server) editionCard(ctx context.Context, id string) (sharecard.Card, er
 	if n := len(ed.Narratives.Named); n > 0 {
 		subs = append(subs, fmt.Sprintf("Narratives named: %d.", n))
 	}
-	source := "On-chain data by CoinGecko API"
+	source := sharecard.CreditCoinGecko + " · " + sharecard.CreditGeckoTerminal
 	if e.MemoStatus == "confirmed" {
 		source = "Fingerprint written to Solana · " + source
 	}
@@ -329,8 +329,9 @@ func (s *Server) cardEnd(ctx context.Context) (time.Time, bool) {
 // listSource says the lists are on Solana only once a daily record is
 // (the page says the same).
 func listSource(card map[string]any) string {
+	credit := sharecard.CreditCoinGecko + " · " + sharecard.CreditGeckoTerminal
 	if r, ok := card["records"].(map[string]int); ok && r["on_solana"] > 0 {
-		return "Each day's list written to Solana · Data by CoinGecko API"
+		return "Each day's list written to Solana · " + credit
 	}
-	return "Data by CoinGecko API"
+	return credit
 }

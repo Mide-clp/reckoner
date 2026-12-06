@@ -57,5 +57,5 @@ export async function loadGuideData(): Promise<GuideData> {
     const beat = nm.named.filter((x) => x.since_series.length > 1 && (x.since ?? 0) > 0).length;
     live.narr_say = `${beat} of ${nm.named.length} narratives are beating Bitcoin since they were named.`;
   }
-  return { live, rows, lists, random, pads, attribution: m?.attribution ?? 'Data by CoinGecko API' };
+  return { live, rows, lists, random, pads, attribution: m?.attribution ?? 'Data provided by CoinGecko. On-chain data provided by GeckoTerminal' };
 }

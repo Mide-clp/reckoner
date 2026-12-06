@@ -2,6 +2,9 @@
      whether each day's record is written to Solana, and every token that first appeared on it on one day, with its
      price then, its price 1 hour, 6 hours and a day later, and its pool money then and a day later. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
+  // the three coin lists are CoinGecko's; the pool lists are GeckoTerminal's
+  const credit = $derived<('coingecko' | 'geckoterminal')[]>([['search_trending', 'gainers', 'losers'].includes(page.params.id ?? '') ? 'coingecko' : 'geckoterminal']);
   import NotFoundPage from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { listsCard, oneList, NotFound, type ListsCard, type OneList, type ListToken } from '#lib/api';
@@ -108,6 +111,7 @@
       </table>
     </div>
     {#if data.days.some((d) => d.gaps?.length)}<p class="note2">{L.one.gapNote}</p>{/if}
+    <Credit of={credit} />
   </section>
 
   <section class="sec" aria-labelledby="tok-h">
@@ -146,6 +150,7 @@
       </div>
       {#if !all && data.tokens.length > CAP}<p><button class="btn quiet" onclick={() => (all = true)}>{L.one.showAll(data.tokens.length)}</button></p>{/if}
     {/if}
+    <Credit of={credit} />
   </section>
 {/if}
 

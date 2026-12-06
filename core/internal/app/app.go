@@ -2,6 +2,8 @@
 // Makefile's BINARY and PROJECT variables), nowhere else.
 package app
 
+import "github.com/mide-clp/longtail-platform/go/sharecard"
+
 // Name is the display name every page, file, embed and sentence uses.
 const Name = "Half-Life"
 
@@ -19,7 +21,7 @@ const UserAgent = Slug + "/" + Version
 const MethodVersion = 1
 
 // Attribution is the line that goes wherever CoinGecko data shows.
-const Attribution = "Data by CoinGecko API"
+const Attribution = sharecard.CreditCoinGecko + ". " + sharecard.CreditGeckoTerminal
 
 // AttributionURL is where the attribution links.
-const AttributionURL = "https://www.coingecko.com/en/api"
+const AttributionURL = "https://www.coingecko.com"

@@ -1,6 +1,7 @@
 <!-- How it works: one pattern for all three features, each in that grammar,
      then what is rebuilt from history and where the data comes from. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import { listsCard, venues, type FoundPad } from '#lib/api';
   import { longDate } from '#lib/format';
   import { APP } from '#lib/copy/app';
@@ -61,6 +62,7 @@
 <section class="blk" id="sources" aria-labelledby="m-src">
   <h2 id="m-src">{M.src.h}<Help key="m-sources" label={M.src.h} /></h2>
   <p class="lead">{M.src.lead}</p>
+  <Credit of={['coingecko', 'geckoterminal', 'solana']} logo variant="full" />
   <div class="src">
     {#each M.src.parts as [name, what] (name)}<div><b>{name}</b><span>{what}</span></div>{/each}
   </div>

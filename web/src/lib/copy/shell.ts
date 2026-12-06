@@ -102,8 +102,8 @@ export const admin = {
   publisher: (sol: string) => `The publisher holds ${sol} SOL for memos.`,
   noPublisher: 'The publisher key is not loaded.',
   keys: { h: 'Keys', coingecko: 'CoinGecko key', rpc: 'Own Solana RPC', publisher: 'Publisher key', yes: 'In place', no: 'Missing' },
-  loopsH: 'Background jobs',
-  cols: { job: 'Job', when: 'When', state: 'State', last: 'Last finished', calls: 'Calls today', error: 'Last error' },
+  loopsH: 'What runs by itself',
+  cols: { job: 'Part', when: 'When', state: 'State', last: 'Last finished', calls: 'Calls today', error: 'Last error' },
   failed: 'The change was not saved. Try again.',
   loading: 'Loading',
 };

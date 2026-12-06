@@ -27,7 +27,7 @@ function make() {
   G.parts = [
     { n: 1, id: 'coingecko', kind: 'source', layer: 'source', name: 'CoinGecko', line: 'Lists, prices and coin groups',
       means: 'Where {APP} reads everything: six token lists, every token\'s price and pool, and CoinGecko\'s groups of coins. Every page carries its name.',
-      where: { page: 'How it works', href: '/method', action: 'See what {APP} reads' }, example: 'Data by CoinGecko API. {mode_line}' },
+      where: { page: 'How it works', href: '/method', action: 'See what {APP} reads' }, example: 'Data provided by CoinGecko. On-chain data provided by GeckoTerminal. {mode_line}' },
     { n: 2, id: 'saver', kind: 'working', layer: 'working', name: 'Saves the lists', line: 'Every 15 minutes',
       means: 'Every 15 minutes {APP} saves six lists, such as Solana\'s trending list. A token counts once per list per day, the first time it shows up.',
       where: { page: 'One list', href: '/list/trending_pools', action: 'See every token on a list' }, example: '{lists_n} lists, saved since 4 December 2026.' },
@@ -35,8 +35,8 @@ function make() {
       means: 'Each day\'s lists, and each narrative named that day with its coins and warning signs, kept as they were. Nothing is overwritten.',
       where: { page: 'One list', href: '/list/trending_pools', action: 'Open a day' }, example: '{days_n} days kept so far.' },
     { n: 4, id: 'solana', kind: 'seal', layer: 'source', name: 'Solana', line: 'Written there each night',
-      means: 'At 00:05 UTC each night the day\'s record is written to Solana, before anyone knows how its tokens did. Nobody can change it later, and anyone can check it.',
-      where: { page: 'One list', href: '/list/trending_pools', action: 'See yesterday\'s record' }, example: 'Written each night at 00:05 UTC.' },
+      means: 'At 00:20 UTC each night the day\'s record is written to Solana, before anyone knows how its tokens did. Nobody can change it later, and anyone can check it.',
+      where: { page: 'One list', href: '/list/trending_pools', action: 'See yesterday\'s record' }, example: 'Written each night at 00:20 UTC.' },
     { n: 5, id: 'checker', kind: 'working', layer: 'working', name: 'Checks prices', line: '1 hour, 6 hours and a day later',
       means: 'For each token on a list, {APP} checks its price 1 hour, 6 hours and a day after it first appeared. It checks a random token from the same hour the same way, for comparison.',
       where: { page: 'Lists', href: '/', action: 'Read a row' }, example: 'Random tokens, a day later: {rand_avg} on average.' },
@@ -88,7 +88,7 @@ function make() {
     { n: 1, seg: 'list', state: 'On a list', part: 1, chip: 'token', short: 'On Solana\'s trending list', means: 'At 14:15 UTC a token appears on Solana\'s trending list on CoinGecko.' },
     { n: 2, seg: 'list', state: 'Saved', part: 2, chip: 'token', short: 'Saved at 14:15', means: '{APP} saves the list, as it does every 15 minutes. The token counts once today, from 14:15.' },
     { n: 3, seg: 'list', state: 'In the day\'s record', part: 3, band: 2, chip: 'token', short: 'In today\'s record', means: 'The day\'s lists are kept as they were, with the token on today\'s layer.' },
-    { n: 4, seg: 'list', state: 'Written to Solana', part: 4, chip: 'sheet', short: 'Written to Solana at 00:05', means: 'At 00:05 UTC the day\'s record is written to Solana, before anyone knows how its tokens did. Nobody can change it later.' },
+    { n: 4, seg: 'list', state: 'Written to Solana', part: 4, chip: 'sheet', short: 'Written to Solana at 00:20', means: 'At 00:20 UTC the day\'s record is written to Solana, before anyone knows how its tokens did. Nobody can change it later.' },
     { n: 5, seg: 'list', state: '1 hour later', part: 5, hour: 1, chip: 'token', mark: 'down', twin: true, short: '1 hour later: down 9%', means: 'At 15:15 its price is down 9%. A random token from the same hour, checked the same way, is down 1%.' },
     { n: 6, seg: 'list', state: '6 hours later', part: 5, hour: 6, chip: 'token', mark: 'down', twin: true, short: '6 hours later: down 14%', means: 'At 20:15 it is down 14%. The random token is down 2%.' },
     { n: 7, seg: 'list', state: 'A day later', part: 5, hour: 12, chip: 'token', mark: 'down', twin: true, short: 'A day later: down 21%', means: 'At 14:15 the next day it is down 21%. The random token is down 3%.' },
@@ -125,7 +125,7 @@ function make() {
       ['First appeared', 'The first time a token shows up on a list on a day. It counts once per list per day, from then.'],
       ['Random tokens, for comparison', 'Tokens from the same hour that were not on the list, checked the same way, so you can tell a list\'s effect from the market\'s.'],
       ['Report card', 'The table of every list: price 1 hour, 6 hours and a day later, likely range, and gone within a day.'],
-      ['Written to Solana', 'Each night at 00:05 UTC the day\'s record is written to Solana, so nobody can change it later.'],
+      ['Written to Solana', 'Each night at 00:20 UTC the day\'s record is written to Solana, so nobody can change it later.'],
     ]],
     ['Narratives', [
       ['Narrative', 'A group of coins on CoinGecko, such as AI agents, that start beating Bitcoin together, named by {APP} on a date.'],
@@ -208,7 +208,7 @@ function make() {
   };
   // Where the data comes from: one attribution line
   G.sourcesLine = 'Each day\'s record is written to Solana.';
-  G.attribution = 'Data by CoinGecko API';
+  G.attribution = 'Data provided by CoinGecko. On-chain data provided by GeckoTerminal';
   G.wordsName = 'All terms';
 
   // Keys: shown in each control's tooltip, never printed as a list

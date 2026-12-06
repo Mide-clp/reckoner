@@ -2,6 +2,7 @@
      the report card (Sun 6): the headline about the trending list, the record line, and one table of every list
      against the random comparison, then the Launchpads and Narratives strips. The wallet box shows once the lists have a day; the chart band comes later. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import { named, listsCard, meta as readMeta, weekPair, type CardPart, type ListsCard } from '#lib/api';
   import { firstReadAges, latest, sevenDayDue } from '#lib/week';
   import { verdict, front } from '#lib/copy/front';
@@ -177,6 +178,7 @@
       </div>
       <p class="defs">{W.defs(card.gone_rule)} <a href="/list/trending_pools">{W.rowLink}</a></p>
     {/if}
+    <Credit of={['coingecko', 'geckoterminal']} />
   </section>
 
   <!-- the strips show on the first day too; they do not depend on the lists -->
@@ -185,6 +187,7 @@
       <h2 id="lp-h">{W.launchpadsH}<Help key="home-lp" label={W.launchpadsH} /></h2>
       <p>{strip.line} {strip.best}</p>
       <a class="btn quiet" href="/launchpads">{W.launchpadsLink}</a>
+      <Credit of={['geckoterminal']} />
     </section>
   {:else if lpWait}<div class="strip hold" aria-hidden="true"></div>{/if}
   {#if narr}
@@ -192,6 +195,7 @@
       <h2 id="na-h">{NT.strip.h}<Help key="home-na" label={NT.strip.h} /></h2>
       <p>{NT.strip.line(narr.k)} <span class="soft">{narr.first ? NT.firstSub : NT.strip.sub(narr.beat, narr.hit)}</span></p>
       <a class="btn quiet" href="/narratives">{NT.strip.link}</a>
+      <Credit of={['coingecko']} />
     </section>
   {:else if naWait}<div class="strip hold" aria-hidden="true"></div>{/if}
   <!-- the wallet box stays hidden until the lists have a day -->

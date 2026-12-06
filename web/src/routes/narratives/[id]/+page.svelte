@@ -2,6 +2,7 @@
      against Bitcoin since it was named, the 7-day result, its warning signs with the reading on the day and the latest,
      and the coins it had that day. Reads GET /api/narratives/named. Not drawn yet: the looking-back line and sharing. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import NotFound from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { named, type NamedList } from '#lib/api';
@@ -106,6 +107,7 @@
     </div>
     <p class="sent">{d7 != null ? T.one.d7(chgSay(d7)) : T.one.d7Due(age, longDate(due7))}</p>
     <p class="src">{T.one.src}</p>
+    <Credit of={['coingecko']} words="price" />
   </section>
 
   <section class="after" aria-label={T.one.fig7}>
@@ -144,6 +146,7 @@
       </table>
     </div>
     <p class="note">{T.one.signsNote}</p>
+    <Credit of={['coingecko']} />
   </section>
 
   <section class="sec" aria-labelledby="mm-h">
@@ -163,6 +166,7 @@
       </table>
     </div>
     <p class="links"><a href="/narratives">{T.one.back}</a></p>
+    <Credit of={['coingecko']} />
   </section>
 {/if}
 

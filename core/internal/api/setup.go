@@ -84,7 +84,7 @@ small{color:#6b6862}
 </style>
 </head><body><header>` + n + `</header><main><span class="lab">Setup</span>
 ` + body + `
-<p><small>Data by CoinGecko API.</small></p>
+<p><small>Data provided by CoinGecko. On-chain data provided by GeckoTerminal.</small></p>
 </main></body></html>
 `
 }

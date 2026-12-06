@@ -4,7 +4,7 @@ What happened next, on Solana.
 
 Half-Life keeps the count of what happened after something was listed, launched or named on Solana:
 
-- **Lists.** It saves CoinGecko's and GeckoTerminal's trending, most-searched, gainers, losers and new-pool lists every 15 minutes. It checks each token's price 1 hour, 6 hours and a day after it first appeared, beside random tokens of the same kind for comparison. Each day's lists get a fingerprint at 00:05 UTC the next day, written to Solana once the publisher is funded.
+- **Lists.** It saves CoinGecko's and GeckoTerminal's trending, most-searched, gainers, losers and new-pool lists every 15 minutes. It checks each token's price 1 hour, 6 hours and a day after it first appeared, beside random tokens of the same kind for comparison. Each day's lists get a fingerprint at 00:20 UTC the next day, written to Solana once the publisher is funded.
 - **Launchpads.** Of the new tokens made on each Solana launchpad, how many are still trading after an hour, a day, 3 days and a week? Every new token is read, so the ones that die are counted too. "Still trading" means the token's pool still holds $5,000 or more at a check. Every launchpad is followed: new ones are added by themselves from CoinGecko's daily list of Solana venues, and launchpads that share one venue are told apart on Solana (see How it works, `/method#found`).
 - **Narratives.** Once a day it names groups of coins (CoinGecko categories) that start beating Bitcoin together. Their coins and 3 to 5 warning signs are frozen on the day, and every narrative stays in the record, the ones that did badly too.
 
@@ -128,7 +128,7 @@ All market and pool data comes from the CoinGecko API.
 | SOL price and market mood | `/coins/solana/market_chart`, `/global/fear_and_greed_chart` |
 | Calls used | `/key` |
 
-Every answer carries the line **Data by CoinGecko API**.
+Each table and chart carries its credit: **Data provided by CoinGecko** for prices, coins and coin groups, **On-chain data provided by GeckoTerminal** for pools, trades and holders, and **From Solana** for what is read from Solana itself.
 
 ## Developing
 
@@ -136,7 +136,7 @@ Every answer carries the line **Data by CoinGecko API**.
 
 ## Credits and licence
 
-- Data by CoinGecko API.
+- Data provided by [CoinGecko](https://www.coingecko.com). On-chain data provided by [GeckoTerminal](https://www.geckoterminal.com).
 - Apache License 2.0; see `LICENSE`.
 - Fonts: Source Serif 4, Inter and JetBrains Mono, each under the SIL Open Font License 1.1 (`web/static/fonts/OFL-*.txt`).
 

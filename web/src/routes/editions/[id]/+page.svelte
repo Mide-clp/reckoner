@@ -1,6 +1,7 @@
 <!-- One day's edition: the day in a sentence, the proof card with a real verify in this browser, what was not
      recorded, the day's three parts, its share card, how to quote and verify it without the app, and its files. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import NotFoundPage from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { edition as readEdition, NotFound, type EditionDetail } from '#lib/api';
@@ -128,6 +129,7 @@
           <ul>{#each c.lists.day_before_rows as r (r.list)}<li>{W.three.before(v.name(r.list), r.after_24h?.mean ?? null, r.gone ?? 0, r.gone_of ?? 0)}</li>{/each}</ul>
         {/if}
         <a class="go" href="/">{W.three.listsGo}</a>
+        <Credit of={['coingecko', 'geckoterminal']} />
       </section>
       <section aria-labelledby="t-pads">
         <h2 id="t-pads">{W.three.pads}<Help key="ed-pads" label={W.three.pads} /></h2>
@@ -136,6 +138,7 @@
         <h3>{W.three.pads}: {n(c.launchpads.all.launches)}</h3>
         <ul>{#each v.pads.slice(0, 6) as p (p.id)}<li>{W.three.padRow(p.name, p.launches)}</li>{/each}</ul>
         <a class="go" href="/launchpads">{W.three.padsGo}</a>
+        <Credit of={['geckoterminal']} />
       </section>
       <section aria-labelledby="t-narr">
         <h2 id="t-narr">{W.three.narr}<Help key="ed-narr" label={W.three.narr} /></h2>
@@ -145,6 +148,7 @@
           {#if v.quiet > 0}<li>{W.three.quiet(v.quiet)}</li>{/if}
         </ul>
         <a class="go" href="/narratives">{W.three.narrGo}</a>
+        <Credit of={['coingecko']} />
       </section>
     </div>
     <p class="one-seal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.6v5.8c0 4.5-3.2 8-7.5 9.6-4.3-1.6-7.5-5.1-7.5-9.6V5.6z" /></svg>{W.three.seal}</p>

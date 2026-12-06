@@ -2,6 +2,7 @@
      tokens launched … A week later, 1 in N still trades."), one card with one big number and a small chart, one action.
      Then Pick a launchpad: the launchpad table. Prototype launchpads.html and front.js; STAGES 1. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import { meta as readMeta, weekPair, type Meta, type Pair } from '#lib/api';
   import { joined, longDate, oneIn, pct, period, base, time } from '#lib/format';
   const clock = (at: string) => new Date(at).toISOString().slice(11, 16);
@@ -74,6 +75,7 @@
         <figcaption><span class="hc-big">{clock(v.m.first_figure['1h'])}</span><span class="hc-what">{front.firstCard(longDate(v.m.first_figure['1h']))}</span></figcaption>
       </figure>
     {/if}
+    <Credit of={['geckoterminal']} />
   </section>
 
   <section class="pick" id="pick" aria-labelledby="pick-h">
@@ -83,5 +85,6 @@
     {:else}
       <p class="def">{front.noTable(v.m.first_figure?.['1h'] ? time(v.m.first_figure['1h']) : '')}</p>
     {/if}
+    <Credit of={['geckoterminal']} />
   </section>
 {/if}

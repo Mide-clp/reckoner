@@ -1,6 +1,7 @@
 <!-- Narratives, the Solana view: GeckoTerminal's busiest token groups through up to 20
      of their Solana pools a day, against Bitcoin. Names nothing and keeps no record; before 12 Dec every stage is Too early. -->
 <script lang="ts">
+  import Credit from '#lib/components/Credit.svelte';
   import { solanaView, type SolanaView, type NamedList } from '#lib/api';
   import { chg, date, longDate, n, nextDay } from '#lib/format';
   import { narratives as T } from '#lib/copy/narratives';
@@ -84,6 +85,7 @@
     </div>
     {#if early}<p class="legend">{S.legendEarly(longDate(data.stages_from))}</p>{/if}
     {#if !all && data.groups.length > 10}<p><button class="btn quiet" onclick={() => (all = true)}>{S.showAll(data.groups.length)}</button></p>{/if}
+    <Credit of={['coingecko', 'geckoterminal']} />
   </section>
 {/if}
 
