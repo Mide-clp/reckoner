@@ -176,6 +176,12 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	if code, o, raw := do("GET", "/api/me/since", nil); code != 200 || o["first_visit"] != true {
 		t.Errorf("since, on a first visit: %d %s", code, raw)
 	}
+	if code, o, raw := do("GET", "/api/me/editions", nil); code != 200 || o["follows"] != true {
+		t.Errorf("my editions: %d %s", code, raw)
+	}
+	if code, _, raw := do("GET", "/api/me/editions/2026-12-05", nil); code != 200 || !strings.Contains(raw, "mine") {
+		t.Errorf("my edition: %d %s", code, raw)
+	}
 	var kept int
 	_ = db.QueryRow(ctx, `select count(*) from following where wallet = $1`, me).Scan(&kept)
 	if kept != 1 {

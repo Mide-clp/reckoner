@@ -218,3 +218,107 @@ func (s *Server) since(w http.ResponseWriter, r *http.Request) {
 	out["items"] = items
 	s.writeJSON(w, 200, out)
 }
+
+// mineOn is what an edition's day held for the things a reader follows:
+// a followed launchpad's launches that day, a followed narrative's stage
+// change, warning signs hit or check due that day. It is the reader's own
+// view and is never part of the sealed files.
+func (s *Server) mineOn(r *http.Request, f map[string][]followed, day time.Time) []change {
+	ctx, end := r.Context(), day.AddDate(0, 0, 1)
+	items := []change{}
+	for _, p := range f["launchpad"] {
+		var n, moved int
+		_ = s.DB.QueryRow(ctx, `select count(*), count(*) filter (where l.graduated_at is not null) from launches l
+			where (l.launchpad_id = $1 or l.launchpad_id like $1 || '-%') and l.born_at >= $2 and l.born_at < $3`, p.ID, day, end).Scan(&n, &moved)
+		if n == 0 {
+			continue
+		}
+		say := count(n, "token launched that day.", "tokens launched that day.")
+		if moved > 0 {
+			say += " " + count(moved, "has moved to an open pool since.", "have moved to an open pool since.")
+		}
+		items = append(items, change{Kind: "launchpad", ID: p.ID, Name: p.Name, Sentence: say, At: day, Href: "/launchpad/" + p.ID})
+	}
+	for _, c := range f["narrative"] {
+		id, _ := strconv.ParseInt(c.ID, 10, 64)
+		href := "/narratives/" + c.ID
+		var from, to string
+		if s.DB.QueryRow(ctx, `select from_stage, to_stage from narrative_stages where call_id = $1 and day = $2::date and from_stage <> to_stage limit 1`, id, day).Scan(&from, &to) == nil {
+			items = append(items, change{Kind: "narrative", ID: c.ID, Name: c.Name, Sentence: "It went from " + from + " to " + to + ".", At: day, Href: href})
+		}
+		var hit int
+		_ = s.DB.QueryRow(ctx, `select count(*) from narrative_checks where call_id = $1 and day = $2::date and read and not holds`, id, day).Scan(&hit)
+		if hit > 0 {
+			items = append(items, change{Kind: "narrative", ID: c.ID, Name: c.Name, Sentence: count(hit, "warning sign was hit that day.", "warning signs were hit that day."), At: day, Href: href})
+		}
+		var days int
+		if s.DB.QueryRow(ctx, `select o.days from narrative_outcomes o join narrative_calls c on c.id = o.call_id where o.call_id = $1 and c.day + o.days = $2::date limit 1`, id, day).Scan(&days) == nil {
+			items = append(items, change{Kind: "narrative", ID: c.ID, Name: c.Name, Sentence: "Its " + strconv.Itoa(days) + "-day check came due.", At: day, Href: href})
+		}
+	}
+	return items
+}
+
+// myEditions marks, for the reader alone, the editions that carry news
+// about what they follow and those sealed since their last visit.
+func (s *Server) myEditions(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	wa := walletOf(r)
+	f, err := s.followingOf(r, wa)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, msgLater)
+		return
+	}
+	last := s.lastVisit(r, wa, false)
+	type mark struct {
+		ForYou []string `json:"for_you"`
+		New    bool     `json:"new"`
+	}
+	days := map[string]mark{}
+	rows, err := s.DB.Query(r.Context(), `select day, made_at from day_records where kind = 'edition' order by day desc limit 60`)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, msgLater)
+		return
+	}
+	type ed struct{ day, made time.Time }
+	var eds []ed
+	for rows.Next() {
+		var e ed
+		if rows.Scan(&e.day, &e.made) == nil {
+			eds = append(eds, e)
+		}
+	}
+	rows.Close()
+	newCount := 0
+	for _, e := range eds {
+		m := mark{ForYou: []string{}, New: last != nil && e.made.After(*last)}
+		seen := map[string]bool{}
+		for _, it := range s.mineOn(r, f, e.day) {
+			if !seen[it.Kind+it.ID] {
+				seen[it.Kind+it.ID] = true
+				m.ForYou = append(m.ForYou, it.Name)
+			}
+		}
+		if m.New && len(m.ForYou) > 0 {
+			newCount++
+		}
+		days[e.day.Format("2006-01-02")] = m
+	}
+	s.writeJSON(w, 200, map[string]any{"days": days, "new": newCount, "follows": len(f["launchpad"])+len(f["narrative"])+len(f["wallet"]) > 0})
+}
+
+// myEdition is "What you follow, on this day" for one edition.
+func (s *Server) myEdition(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	day, err := time.Parse("2006-01-02", r.PathValue("day"))
+	if err != nil {
+		writeErr(w, 404, "There is no edition for that day.")
+		return
+	}
+	f, err := s.followingOf(r, walletOf(r))
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, msgLater)
+		return
+	}
+	s.writeJSON(w, 200, map[string]any{"mine": s.mineOn(r, f, day)})
+}

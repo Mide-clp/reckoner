@@ -2,6 +2,9 @@
      in one table, newest first. -->
 <script lang="ts">
   import Credit from '#lib/components/Credit.svelte';
+  import { page } from '$app/state';
+  import { askSignIn, me } from '#lib/me.svelte';
+  import { following as F } from '#lib/copy/shell';
   import { editions as readEditions, type EditionItem } from '#lib/api';
   import { chgSay, date, longDate, n, pct, time } from '#lib/format';
   import { APP } from '#lib/copy/app';
@@ -16,6 +19,18 @@
   load();
 
   const sealed = (e: EditionItem) => e.memo_status === 'confirmed';
+  // the reader's own marks: days with news about what they follow, and days sealed since their last visit
+  type Marks = { days: Record<string, { for_you: string[]; new: boolean }>; new: number; follows: boolean };
+  let marks = $state<Marks | null>(null);
+  let asked = '';
+  $effect(() => {
+    if (!me.wallet || asked === me.wallet) return;
+    asked = me.wallet;
+    fetch('/api/me/editions', { headers: { accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).then((b) => (marks = b)).catch(() => {});
+  });
+  const mine = $derived(page.url.searchParams.get('mine') === '1');
+  const shown = $derived(!list ? [] : mine && marks ? list.filter((e) => (marks!.days[e.day]?.for_you.length ?? 0) > 0) : list);
+  const you = $derived(!!me.wallet && !!marks?.follows);
   const top = $derived(list?.[0] ?? null);
   const nSealed = $derived(list?.filter(sealed).length ?? 0);
 </script>
@@ -63,6 +78,13 @@
 
   <section class="sec" aria-labelledby="list-h">
     <div class="sec-head"><h2 id="list-h" class="small">{W.listH}<Help key="editions-list" label={W.listH} /></h2></div>
+    {#if me.ready && !me.wallet}
+      <p class="foryou">{F.ed.out} <button type="button" class="btn quiet" onclick={() => askSignIn(F.ed.reason)}>{F.signInGo}</button></p>
+    {:else if me.wallet && marks && !marks.follows}
+      <p class="foryou">{F.ed.nothing}</p>
+    {:else if you && marks}
+      <p class="foryou">{F.ed.marked(marks.new)} <a class="btn quiet" href={mine ? '/editions' : '/editions?mine=1'}>{mine ? F.ed.every : F.ed.only}</a></p>
+    {/if}
     <div class="scrollx">
       <table class="t eds">
         <thead><tr>
@@ -73,17 +95,19 @@
           <th scope="col" class="r">{W.cols.named}<Help key="col-ed-named" label={W.cols.named} tabbable={false} /></th>
           <th scope="col">{W.cols.also}<Help key="col-ed-also" label={W.cols.also} tabbable={false} /></th>
           <th scope="col">{W.cols.sealed}<Help key="sealed" label={W.cols.sealed} tabbable={false} /></th>
+          {#if you}<th scope="col">{F.ed.col}<Help key="col-ed-you" label={F.ed.col} tabbable={false} /></th>{/if}
         </tr></thead>
         <tbody>
-          {#each list as e (e.day)}
+          {#each shown as e (e.day)}
             <tr>
-              <td><a href={`/editions/${e.day}`}>{longDate(e.day)}</a><br /><small>No. {e.no}</small></td>
+              <td><a href={`/editions/${e.day}`}>{longDate(e.day)}</a>{#if you && marks?.days[e.day]?.new} <b class="new">{F.ed.isNew}</b>{/if}<br /><small>No. {e.no}</small></td>
               <td class="r" data-label={W.cols.trending}>{#if e.trending_1d != null}{chgSay(e.trending_1d)}{:else}<small>{W.firstResults}</small>{/if}</td>
               <td class="r" data-label={W.cols.trading}>{#if e.trading_1d?.value != null}<b>{pct(e.trading_1d.value)}</b><br /><small>{n(e.trading_1d.k)} of {n(e.trading_1d.n)}</small>{:else if e.trading_1d}<small>{W.tooFew}</small>{:else}<small>{W.firstResults}</small>{/if}</td>
               <td class="r" data-label={W.cols.launched}>{e.launches == null ? '' : n(e.launches)}</td>
               <td class="r" data-label={W.cols.named}>{e.named == null ? '' : e.named === 0 ? 'None' : n(e.named)}</td>
               <td data-label={W.cols.also}>{e.has_7d ? W.seven : ''}</td>
               <td data-label={W.cols.sealed}>{#if sealed(e) && e.gaps.length}<span class="gl gap">† <span>{W.sealedGap}</span></span>{:else if sealed(e)}{@render glyph(true)}{:else}<span class="gl no"><span>{W.notYet}</span></span>{/if}</td>
+              {#if you}<td data-label={F.ed.col}>{#each marks?.days[e.day]?.for_you ?? [] as t (t)}<span class="tag">{t}</span>{/each}</td>{/if}
             </tr>
           {/each}
         </tbody>
@@ -93,3 +117,9 @@
     <Credit of={['coingecko', 'geckoterminal']} />
   </section>
 {/if}
+
+<style>
+  .foryou { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; font: 400 14px/20px var(--sans); color: var(--soft); }
+  .new { font: 600 12px/16px var(--sans); }
+  .tag { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 8px; background: var(--accent-soft); border-radius: 999px; font: 500 12px/18px var(--sans); white-space: nowrap; }
+</style>

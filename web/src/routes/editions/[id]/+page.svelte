@@ -1,6 +1,8 @@
 <!-- One day's edition: the day in a sentence, the proof card with a real verify in this browser, what was not
      recorded, the day's three parts, its share card, how to quote and verify it without the app, and its files. -->
 <script lang="ts">
+  import { me } from '#lib/me.svelte';
+  import { following as F } from '#lib/copy/shell';
   import Credit from '#lib/components/Credit.svelte';
   import NotFoundPage from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
@@ -67,6 +69,14 @@
   }
   const explorer = (sig: string, cluster: string) => `https://explorer.solana.com/tx/${sig}${cluster === 'mainnet-beta' ? '' : `?cluster=${cluster}`}`;
   const shortHash = (h: string) => `${h.slice(0, 12)}…${h.slice(-8)}`;
+  // what the day held for the things the reader follows; theirs alone, and not in the sealed files
+  let mineRows = $state<{ kind: string; name: string; sentence: string; href: string }[]>([]);
+  $effect(() => {
+    const day = page.params.id, w = me.wallet;
+    mineRows = [];
+    if (!w || !day) return;
+    fetch(`/api/me/editions/${day}`, { headers: { accept: 'application/json' } }).then((r) => (r.ok ? r.json() : null)).then((b) => { if (page.params.id === day) mineRows = b?.mine ?? []; }).catch(() => {});
+  });
 </script>
 
 <svelte:head><title>{v ? W.title(v.e.day) : `Daily edition · ${APP}`}</title></svelte:head>
@@ -115,6 +125,13 @@
       <h2 id="gaps-h">{W.gapsH}<Help key="ed-gaps" label={W.gapsH} /></h2>
       <ul>{#each c.gaps as g, i (i)}<li>{g.what}</li>{/each}</ul>
       <p>{W.gapsFoot}</p>
+    </section>
+  {/if}
+
+  {#if me.wallet && mineRows.length}
+    <section class="sec" aria-labelledby="you-h">
+      <div class="sec-head"><h2 id="you-h" class="small">{F.ed.dayH}<Help key="ed-you" label={F.ed.dayH} /></h2><span class="meta">{F.ed.dayNote}</span></div>
+      <ul class="you">{#each mineRows as it, i (i)}<li><span>{F.kinds[it.kind] ?? it.kind}</span><a href={it.href}>{it.name}</a><span>{it.sentence}</span></li>{/each}</ul>
     </section>
   {/if}
 
@@ -217,4 +234,6 @@
   .gaps ul { margin: 0; padding-left: 18px; font: 400 14px/21px var(--sans); }
   .gaps p { margin: 6px 0 0; font: 400 13px/18px var(--sans); color: var(--soft); }
   .days { display: flex; gap: 16px; font: 500 14px/20px var(--sans); margin: 8px 0 0; }
+  .you { list-style: none; margin: 0; padding: 0; } .you li { display: grid; grid-template-columns: 90px minmax(100px, 200px) 1fr; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--border); font: 400 14px/20px var(--sans); } .you li span:first-child { color: var(--soft); font-size: 13px; } .you a { font-weight: 600; }
+  @media (max-width: 767px) { .you li { grid-template-columns: 1fr; } }
 </style>

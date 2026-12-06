@@ -157,4 +157,6 @@ export const help: Record<string, HelpEntry> = {
   'cmp-held': { text: 'Of its tokens, the share whose creator held more than a tenth of the supply when checked.' },
   'cmp-power': { text: 'Of its tokens, the share whose creator can still make more tokens or freeze holders.' },
   'cmp-draw': { text: 'Tick up to three launchpads to draw them on the chart above the table.' },
+  'col-ed-you': { text: 'The things you follow that have news in that day. Only you see this column.' },
+  'ed-you': { text: 'What that day held for the launchpads and narratives you follow.' },
 };
