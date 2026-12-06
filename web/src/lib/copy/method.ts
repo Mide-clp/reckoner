@@ -27,7 +27,7 @@ export const method = {
     h: 'Launchpads',
     q: 'A token is launched. Is it still trading a week later?',
     rows: [
-      ['Which tokens', `Up to 100 new tokens an hour on each launchpad, picked by the hour they launched, so no token is picked for how it looks.`],
+      ['Which tokens', `Every new token on every Solana launchpad ${APP} finds. None is left out, so no token is chosen for how it looks.`],
       ['The number', `${APP} checks each token 1 hour, 6 hours, 1 day, 3 days and 7 days after launch. The main number is how many were still trading a week after launch.`],
       ['Still trading', `The token's pool holds $5,000 or more, enough to buy or sell. Below that it counts as gone from then on.`],
       ['How sure', 'Only tokens old enough for a check count in it. Under 30 tokens, the page says "Too few to say".'],

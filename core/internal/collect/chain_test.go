@@ -44,7 +44,7 @@ func TestParseMint(t *testing.T) {
 	if m == nil || !m.MintAuthority || m.Risky != 1 {
 		t.Fatalf("token-2022 mint = %+v", m)
 	}
-	if parseMint(&account{Owner: systemProgram, Data: b}) != nil || parseMint(nil) != nil {
+	if parseMint(&account{Owner: "11111111111111111111111111111111", Data: b}) != nil || parseMint(nil) != nil {
 		t.Error("an account that is not a mint was read as one")
 	}
 }
@@ -60,11 +60,17 @@ func TestHolderShares(t *testing.T) {
 	}
 }
 
-// keyOf is a 32-byte key whose first byte is n.
+// keyOf is the n-th 32-byte key that is a wallet's (on the curve) or a
+// program's (off it).
 func keyOf(n byte) []byte {
-	b := make([]byte, 32)
-	b[0] = n
-	return b
+	want := n != 9 // 9 stands for the launchpad's curve
+	for i := 0; ; i++ {
+		b := make([]byte, 32)
+		b[0], b[1] = n, byte(i)
+		if wallet.OnCurve([32]byte(b)) == want {
+			return b
+		}
+	}
 }
 
 func TestChainReadsEveryLaunch(t *testing.T) {
@@ -80,7 +86,7 @@ func TestChainReadsEveryLaunch(t *testing.T) {
 	if launches == 0 {
 		t.Fatal("no launches to read")
 	}
-	creator, whale := wallet.Base58Encode(keyOf(7)), wallet.Base58Encode(keyOf(8))
+	creator := wallet.Base58Encode(keyOf(7))
 	const pump = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
 	mints := map[string]bool{}
 	pools := map[string]bool{}
@@ -123,10 +129,6 @@ func TestChainReadsEveryLaunch(t *testing.T) {
 						owner, data = tokenProgram, tokenAcc(keyOf(7), 200)
 					case a == "ta-whale":
 						owner, data = tokenProgram, tokenAcc(keyOf(8), 150)
-					case a == wallet.Base58Encode(keyOf(9)):
-						owner, data = pump, make([]byte, 206) // the curve: a program's account
-					case a == creator || a == whale:
-						owner, data = systemProgram, nil
 					default:
 						vals = append(vals, nil)
 						continue

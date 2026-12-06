@@ -5,7 +5,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"sort"
-	"sync"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
@@ -15,7 +14,7 @@ import (
 
 // Chain read settings. Every launch is read once from Solana, within three
 // hours of its birth: its mint account, its pool account (which names the
-// creator), its largest token accounts and who owns them.
+// creator), its largest token accounts and who holds them.
 const (
 	chainLoop      = "chain"
 	chainRPCPerDay = 120000
@@ -28,9 +27,8 @@ const (
 )
 
 const (
-	systemProgram = "11111111111111111111111111111111"
-	tokenProgram  = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
-	token2022     = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+	tokenProgram = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+	token2022    = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
 )
 
 // creatorAt is where a launch pool's account names the wallet that made the
@@ -109,7 +107,7 @@ type Held struct {
 }
 
 // HolderShares gives the share of supply the ten largest wallets hold and
-// the share the creator holds. Accounts owned by a program (the launchpad's
+// the share the creator holds. Accounts held by a program (the launchpad's
 // own pool, a locker) are not wallets and are left out of the ten.
 func HolderShares(held []Held, isWallet func(owner string) bool, creator string, supply uint64) (top10, dev float64) {
 	if supply == 0 {
@@ -177,10 +175,13 @@ func Checks(m *Mint, holders bool, top10 float64, creatorKnown bool, dev float64
 	return out
 }
 
-// programOwned remembers accounts seen to belong to a program (pool
-// authorities and curves hold many tokens' supply), so they are asked for
-// once.
-var programOwned sync.Map
+// IsWallet tells a wallet from an address only a program can sign for (a
+// launchpad's pool, a curve, a locker): a wallet's address is a point on
+// the Ed25519 curve, a program's address is made not to be.
+func IsWallet(owner string) bool {
+	k, err := wallet.ParsePublicKey(owner)
+	return err == nil && wallet.OnCurve(k)
+}
 
 type chainTodo struct {
 	id         int64
@@ -333,36 +334,12 @@ func (d *Deps) chainBatch(ctx context.Context, rpc *wallet.Client, batch []*chai
 			}
 			return chainFails, nil
 		}
-		var owners []string
-		asked := map[string]bool{}
 		for i, a := range tas {
 			if a == nil || len(a.Data) < 72 {
 				continue
 			}
-			h := Held{Owner: wallet.Base58Encode(a.Data[32:64]), Amount: binary.LittleEndian.Uint64(a.Data[64:72])}
-			held[tokenAccs[i]] = h
-			if _, known := programOwned.Load(h.Owner); !known && !asked[h.Owner] {
-				asked[h.Owner] = true
-				owners = append(owners, h.Owner)
-			}
+			held[tokenAccs[i]] = Held{Owner: wallet.Base58Encode(a.Data[32:64]), Amount: binary.LittleEndian.Uint64(a.Data[64:72])}
 		}
-		oas, err := d.accountsOf(ctx, rpc, owners)
-		if err != nil {
-			if stopping(err) {
-				return fails, err
-			}
-			return chainFails, nil
-		}
-		for i, a := range oas {
-			// an account with no data of its own, or the system program's, is a wallet
-			if a != nil && a.Owner != systemProgram {
-				programOwned.Store(owners[i], true)
-			}
-		}
-	}
-	isWallet := func(o string) bool {
-		_, prog := programOwned.Load(o)
-		return !prog
 	}
 	at := d.now()
 	for _, t := range batch {
@@ -377,7 +354,7 @@ func (d *Deps) chainBatch(ctx context.Context, rpc *wallet.Client, batch []*chai
 					hs = append(hs, h)
 				}
 			}
-			top10, dev = HolderShares(hs, isWallet, t.creator, t.m.Supply)
+			top10, dev = HolderShares(hs, IsWallet, t.creator, t.m.Supply)
 		}
 		var creator *string
 		if t.creator != "" {

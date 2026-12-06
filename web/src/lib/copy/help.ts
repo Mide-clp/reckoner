@@ -51,7 +51,7 @@ export const help: Record<string, HelpEntry> = {
   'half-gone': { text: 'How long it took for half of the tokens to fall under $5,000.' },
 
   // the launchpad table
-  'tokens-followed': { text: `${APP} checks part of each launchpad's new tokens, not all. The fewer it checked, the less sure this row's number is.` },
+  'tokens-followed': { text: `How many new tokens this launchpad had. The fewer there are, the less sure this row's number is.` },
   // the share column at each age it can count (bug 2: a week still running counts at the big number's age)
   ...Object.fromEntries(Object.entries(AGE_AFTER).map(([age, a]) => [`col-still-${age}`,
     { text: `A longer bar is better. It shows how many of this launchpad's tokens were still trading ${a} after launch. The small tick marks all launchpads together.` }])),

@@ -56,7 +56,7 @@
       {:else}
         <h1 id="verdict">{front.noneYet} <span>{v.m.first_figure?.['1h'] ? front.firstDue(longDate(v.m.first_figure['1h'])) : ''}</span></h1>
       {/if}
-      <p class="hero-def">{v.s1 ? v.s1 + ' ' : ''}{@html front.def}</p>
+      <p class="hero-def">{v.s1 ? v.s1 + ' ' : ''}{@html front.def}{v.m.every_launch_from ? ' ' + verdict.every(v.m.every_launch_from) : ''}</p>
       {#if v.due}<p class="based">{front.sevenDue(v.due)}</p>{/if}
       <p class="hero-acts"><a class="btn accent" href="#pick">{front.pickAction}</a></p>
     </div>

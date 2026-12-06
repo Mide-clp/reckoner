@@ -78,6 +78,9 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 	s.mu.RLock()
 	e := s.erratum
 	s.mu.RUnlock()
+	// the first half hour whose launches were all read
+	var every *time.Time
+	_ = s.DB.QueryRow(r.Context(), `select full_read_from from collect_state`).Scan(&every)
 	var strip any
 	if t := s.strip(p); t != "" {
 		strip = t
@@ -85,12 +88,13 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, 200, map[string]any{
 		"app":   app.Name,
 		"as_of": res.AsOf, "read_at": res.AsOf, "paused": p.Paused, "paused_at": p.At,
-		"cohort": cohortOf(res.Cohort), "sampled_share": res.SampledShare,
-		// every count names its population: the
-		// cohort's followed tokens are cohort.n, its estimated births
-		// born_estimate; followed_since_start is every week together
-		"born_estimate": res.BornEstimate, "followed_since_start": len(res.Data.Launches),
-		"attribution": app.Attribution, "attribution_url": app.AttributionURL,
+		"cohort": cohortOf(res.Cohort), "every_launch_from": every,
+		// every count names its population: the cohort's tokens are
+		// cohort.n; followed_since_start is every week together. For weeks
+		// before every launch was read, the part read and the week's births
+		"sampled_share": res.SampledShare, "born_estimate": res.BornEstimate,
+		"followed_since_start": len(res.Data.Launches),
+		"attribution":          app.Attribution, "attribution_url": app.AttributionURL,
 		"last_edition": last, "erratum": e, "strip": strip,
 		"method_version": app.MethodVersion,
 		"definitions":    lifetable.Definitions, "ages": agesOut(res),

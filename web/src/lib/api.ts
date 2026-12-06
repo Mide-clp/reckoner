@@ -9,7 +9,7 @@ export type Meta = {
   attribution: string; attribution_url: string;
   ages: Age[]; cohort: Week; first_figure: Record<string, string>;
   last_edition: { id: number; week_of: string } | null;
-  followed_since_start: number; born_estimate: number | null; sampled_share: number | null;
+  followed_since_start: number; every_launch_from: string | null;
 };
 export type Row = {
   age: string; at_risk: number; alive: number; dead: number; not_yet: number; unread: number;

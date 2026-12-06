@@ -5,7 +5,7 @@ What happened next, on Solana.
 Half-Life keeps the count of what happened after something was listed, launched or named on Solana:
 
 - **Lists.** It saves CoinGecko's and GeckoTerminal's trending, most-searched, gainers, losers and new-pool lists every 15 minutes. It checks each token's price 1 hour, 6 hours and a day after it first appeared, beside random tokens of the same kind for comparison. Each day's lists get a fingerprint at 00:05 UTC the next day, written to Solana once the publisher is funded.
-- **Launchpads.** Of the new tokens made on each Solana launchpad, how many are still trading after an hour, a day, 3 days and a week? Tokens are picked by when they were launched, so the ones that die are counted too. "Still trading" means the token's pool still holds $5,000 or more at a check. Every launchpad is followed: new ones are added by themselves from CoinGecko's daily list of Solana venues, and launchpads that share one venue are told apart on Solana (see How it works, `/method#found`).
+- **Launchpads.** Of the new tokens made on each Solana launchpad, how many are still trading after an hour, a day, 3 days and a week? Every new token is read, so the ones that die are counted too. "Still trading" means the token's pool still holds $5,000 or more at a check. Every launchpad is followed: new ones are added by themselves from CoinGecko's daily list of Solana venues, and launchpads that share one venue are told apart on Solana (see How it works, `/method#found`).
 - **Narratives.** Once a day it names groups of coins (CoinGecko categories) that start beating Bitcoin together. Their coins and 3 to 5 warning signs are frozen on the day, and every narrative stays in the record, the ones that did badly too.
 
 Paste any Solana wallet address to see which of its buys were on a list, and which named narratives its coins are in. Nothing is signed, and the address is not kept.
@@ -35,7 +35,7 @@ echo '<YOUR_API_KEY>' > data/keys/coingecko_api_key
 
 The running copy notices the key within a minute and switches to live collection. No rebuild or restart is needed.
 
-Everything scheduled runs inside the containers. That covers sampling, readings, the weekly edition and its memo, and database dumps. No script or `make` target is needed to run the app.
+Everything scheduled runs inside the containers. That covers reading new tokens, their later checks, the weekly edition and its memo, and database dumps. No script or `make` target is needed to run the app.
 
 ## Keys
 
@@ -92,6 +92,8 @@ docker compose up -d
 - **The record is on Solana.** Each day's lists and narratives, and each weekly edition, get a SHA-256 fingerprint written in a Solana memo, so nobody can change them later without it showing. Memos are signed by the app's own publisher key and need a little SOL; until it is funded, records are kept with status "unsigned" and the pages say none is on Solana yet.
 - **Your browser checks it.** One edition's page reads the memo from a public Solana RPC and compares it with the file, with no account and nothing sent to the app.
 - **Launchpads are told apart on Solana.** Some launchpads share one venue (Meteora DBC, Raydium LaunchLab). For each new pool there, Half-Life reads the pool's account and the config or platform account it names; a LaunchLab platform's own account carries its name and website. A key that cannot be named counts under "Other on" that venue. At most 3,000 account reads a day.
+- **Every new token is read on Solana.** Within three hours of its launch Half-Life reads the token's mint account (mint and freeze rights, risky Token-2022 extensions), its launch pool's account (which names the creator on pump.fun, Meteora DBC and Raydium LaunchLab) and its largest token accounts with their owners. From these come the ten largest wallets' share and the creator's share; accounts owned by a program, such as the launchpad's own pool, are not counted as wallets. About 1.5 RPC calls a token, at most 120,000 a day, and no CoinGecko calls. The creator's address is stored to count repeat creators and is never shown.
+- **Holder counts** are read from CoinGecko for every token whose pool holds $5,000 or more at its 1-hour check. That is every such token, not a random pick; tokens below it have all but stopped trading.
 - **Wallets are only read.** A pasted address is used to read its trades and balances. Nothing is signed and no transaction is made.
 
 ## Editions and proof on Solana
@@ -119,7 +121,7 @@ All market and pool data comes from the CoinGecko API.
 | Prices after a token was listed, and the comparison group | `/onchain/networks/solana/pools/multi/{addresses}` |
 | New pools by time of launch | `/onchain/pools/megafilter` |
 | A pool's liquidity and trading at each age | `/onchain/networks/solana/pools/multi/{addresses}` |
-| What a token is: name, listing, holders | `/onchain/networks/solana/tokens/{address}/info` |
+| Holder counts at 1 hour, and name, listing and groups | `/onchain/networks/solana/tokens/{address}/info` |
 | Liquidity added and removed (cause of death) | `/onchain/networks/solana/pools/{address}/liquidity_events` |
 | Launchpad venues, and which had new pools in the last day | `/onchain/networks/solana/dexes`, `/onchain/pools/megafilter` |
 | Narratives: groups, their coins and the market | `/coins/categories`, `/coins/markets?category=`, `/coins/{id}/market_chart`, `/global`, `/global/market_cap_chart` |

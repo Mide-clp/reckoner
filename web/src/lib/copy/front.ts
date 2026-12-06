@@ -23,6 +23,8 @@ export function stillLater(r: Row, age: string): string {
  *  "Only 1 in 47 new Solana tokens was still trading a day after launch." + "These tokens launched 23 to 29 November 2026." */
 export const verdict = {
   /** A full week names its days; a week still running names its first launch "until today" (bug 1). */
+  /** "Reckoner reads every launch from 6 December 2026." */
+  every: (from: string) => `${APP} reads every launch from ${longDate(from)}.`,
   launched: (p: string, first?: string | null) => (first ? `These tokens launched from ${longDate(first)} until today.` : `These tokens launched ${p}.`),
   later: (r: Row, age: string): string => {
     if (r.survival == null) return '';
