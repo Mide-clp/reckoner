@@ -158,7 +158,8 @@
   .sortm select { font: 500 14px/20px var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 4px 8px; }
   table.cmp th { white-space: normal; vertical-align: bottom; }
   table.cmp td { height: auto; padding-top: 8px; padding-bottom: 8px; }
-  .sortb { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: right; }
+  /* inline, so the help mark sits on the label's last line, right after the sort arrow */
+  .sortb { display: inline; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: right; }
   .sortb:hover { color: var(--ink); text-decoration: underline; }
   th[aria-sort='ascending'] .sortb, th[aria-sort='descending'] .sortb { color: var(--ink); font-weight: 600; }
   .tickc { width: 44px; }
