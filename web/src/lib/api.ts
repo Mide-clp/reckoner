@@ -85,7 +85,7 @@ export async function weekPair(): Promise<Pair> {
 export type CardHorizon = { n: number; mean: number; too_few: boolean };
 export type CardPart = { tokens: number; at: Record<'1h' | '6h' | '24h', CardHorizon>; gone: { n: number; of: number; share: number }; range_24h?: { lo: number; hi: number } };
 export type CardRow = CardPart & { id: string; comparison: CardPart; draws: Record<string, number>; diff_24h?: number };
-export type ListsCard = { from: string | null; to: string; min_tokens: number; gone_rule: string; rows: CardRow[]; records?: { made: number; on_solana: number } };
+export type ListsCard = { from: string | null; to: string; min_tokens: number; gone_rule: string; rows: CardRow[]; records?: { made: number; on_solana: number; latest?: { day: string; signature: string } }; cluster?: string };
 export const listsCard = () => get<ListsCard>('/api/lists/card');
 
 // Every launchpad followed (How it works): GET /api/venues
@@ -95,8 +95,8 @@ export const venues = () => get<{ launchpads: FoundPad[]; venues_read: string | 
 // One list (Mon 7): GET /api/lists/{id}?day=
 export type ListReading = { status: string; change: number | null; money: number | null };
 export type ListToken = { member: string; kind: string; name: string | null; symbol: string | null; base_mint: string | null; first_seen_at: string; first_rank: number; price_then: number | null; money_then: number | null; at: Partial<Record<'1h' | '6h' | '24h', ListReading>> };
-export type ListDay = { day: string; tokens: number; sha256: string | null; memo_status: string | null; signature: string | null };
-export type OneList = { id: string; days: ListDay[]; day: string; tokens: ListToken[] };
+export type ListDay = { day: string; tokens: number; sha256: string | null; memo_status: string | null; signature: string | null; written_at: string | null };
+export type OneList = { id: string; days: ListDay[]; day: string; tokens: ListToken[]; cluster?: string };
 export const oneList = (id: string, day?: string) => get<OneList>(`/api/lists/${encodeURIComponent(id)}` + (day ? `?day=${encodeURIComponent(day)}` : ''));
 
 // Narratives: every narrative the detector has named, newest first, with its coins as frozen that day

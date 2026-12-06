@@ -41,11 +41,19 @@ export function usd(v: number): string {
   if (v >= 1e6) return '$' + Math.round(v / 1e6) + ' million';
   return '$' + n(v);
 }
-/** a price: two significant figures under $1 ("$0.31", "$0.0042"), whole numbers above */
+/** a price: three significant figures under $1 ("$0.312", "$0.00421"), two decimals under $10, whole numbers above */
 export function price(v: number): string {
-  if (v >= 1) return usd(v);
+  if (v >= 10) return usd(v);
+  if (v >= 1) return '$' + v.toFixed(2);
   if (v <= 0) return '$0';
-  return '$' + Number(v.toPrecision(2)).toString();
+  return '$' + Number(v.toPrecision(3)).toString();
+}
+/** where a memo can be read on Solana */
+export const memoUrl = (sig: string, cluster?: string | null) => `https://explorer.solana.com/tx/${sig}${!cluster || cluster === 'mainnet-beta' ? '' : `?cluster=${cluster}`}`;
+/** "6 Dec, 00:05 UTC" */
+export function dayTime(iso: string): string {
+  const d = new Date(iso), M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${d.getUTCDate()} ${M[d.getUTCMonth()]}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
 }
 
 const D = (s: string) => new Date(s.length === 10 ? s + 'T00:00:00Z' : s);

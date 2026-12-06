@@ -5,7 +5,7 @@
   import NotFoundPage from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { listsCard, oneList, NotFound, type ListsCard, type OneList, type ListToken } from '#lib/api';
-  import { chg, n, said, sizeSay, longDate, date, period, usd } from '#lib/format';
+  import { chg, n, said, sizeSay, longDate, date, period, usd , dayTime, memoUrl } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { lists as L } from '#lib/copy/lists';
   import Help from '#lib/components/Help.svelte';
@@ -96,7 +96,7 @@
             <tr aria-selected={d.day === data.day}>
               <td><a href={`/list/${id}?day=${d.day}`} data-sveltekit-noscroll>{d.day === today ? L.one.today(date(d.day)) : date(d.day)}</a></td>
               <td class="r" data-label={L.one.dayCols.n}>{d.day === today ? L.one.soFar(d.tokens) : n(d.tokens)}</td>
-              <td data-label={L.one.written}>{written(d)}</td>
+              <td data-label={L.one.written}>{#if d.memo_status === 'confirmed' && d.signature && d.written_at}<a href={memoUrl(d.signature, data.cluster)} target="_blank" rel="noopener">{dayTime(d.written_at)}</a>{:else}{written(d)}{/if}</td>
             </tr>
           {/each}
         </tbody>

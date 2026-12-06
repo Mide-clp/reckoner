@@ -50,23 +50,24 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	cond := where + ` and a.followed and (a.kind = 'pool' or exists (select 1 from coin_platforms p where p.coin_id = a.member))`
-	rows, err := s.DB.Query(ctx, `select a.day::text, count(*), d.sha256, d.memo_status, d.memo_signature from list_appearances a
-		left join day_records d on d.kind = 'lists' and d.day = a.day where `+cond+` group by a.day, d.sha256, d.memo_status, d.memo_signature order by a.day desc`)
+	rows, err := s.DB.Query(ctx, `select a.day::text, count(*), d.sha256, d.memo_status, d.memo_signature, d.memo_block_time from list_appearances a
+		left join day_records d on d.kind = 'lists' and d.day = a.day where `+cond+` group by a.day, d.sha256, d.memo_status, d.memo_signature, d.memo_block_time order by a.day desc`)
 	if err != nil {
 		writeErr(w, 500, "The list could not be read.")
 		return
 	}
 	type dayJSON struct {
-		Day       string  `json:"day"`
-		Tokens    int     `json:"tokens"`
-		SHA256    *string `json:"sha256"`
-		Memo      *string `json:"memo_status"`
-		Signature *string `json:"signature"`
+		Day       string     `json:"day"`
+		Tokens    int        `json:"tokens"`
+		SHA256    *string    `json:"sha256"`
+		Memo      *string    `json:"memo_status"`
+		Signature *string    `json:"signature"`
+		WrittenAt *time.Time `json:"written_at"`
 	}
 	days := []dayJSON{}
 	for rows.Next() {
 		var d dayJSON
-		if err := rows.Scan(&d.Day, &d.Tokens, &d.SHA256, &d.Memo, &d.Signature); err != nil {
+		if err := rows.Scan(&d.Day, &d.Tokens, &d.SHA256, &d.Memo, &d.Signature, &d.WrittenAt); err != nil {
 			rows.Close()
 			writeErr(w, 500, "The list could not be read.")
 			return
@@ -123,5 +124,5 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		}
 		trs.Close()
 	}
-	s.writeJSON(w, 200, map[string]any{"id": id, "days": days, "day": day, "tokens": toks})
+	s.writeJSON(w, 200, map[string]any{"id": id, "days": days, "day": day, "tokens": toks, "cluster": s.S.Cluster})
 }

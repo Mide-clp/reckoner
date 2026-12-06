@@ -40,7 +40,9 @@
     // the looking-back line in the left third, apart from what happened after the naming
     const xc = bk.length > 1 ? L + (w - L - R) * (phone ? 0.3 : 0.34) : L;
     const xb = (i: number) => L + (xc - 12 - L) * i / (bk.length - 1);
-    const xi = (i: number) => (s.length < 2 ? xc : xc + (w - R - xc) * i / (s.length - 1)), y = (v: number) => Tp + (h - Tp - B) * (1 - (v - lo) / (hi - lo));
+    // the days after the naming sit on a scale of at least 30 days, so one day is never drawn as wide as the looking back
+    const span = Math.max(30, s.length - 1);
+    const xi = (i: number) => xc + (w - R - xc) * i / span, y = (v: number) => Tp + (h - Tp - B) * (1 - (v - lo) / (hi - lo));
     const step = hi - lo <= 0.6 ? 0.1 : hi - lo <= 1.2 ? 0.2 : 0.5;
     const ticks: number[] = [];
     for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(+t.toFixed(2));
@@ -48,7 +50,7 @@
     const back = bk.length > 1 ? 'M' + bk.map((v, i) => `${xb(i).toFixed(1)} ${y(v).toFixed(1)}`).join('L') : '';
     const at = (d: string) => s.findIndex((p) => p.day === d);
     const breaks = x.warning_signs.map((c) => (c.hit_on ? at(c.hit_on) : -1)).filter((i) => i >= 0);
-    return { h, L, R, Tp, B, ticks, y, line, back, xc, backFrom: x.looking_back[0]?.day, area: s.length > 1 ? `${line}L${xi(s.length - 1)} ${y(0)}L${xi(0)} ${y(0)}Z` : '', x0: xi(0), xn: xi(s.length - 1), k7: at(due7), xi, vs, s, breaks, phone, first: breaks.length ? Math.min(...breaks) : -1 };
+    return { h, L, R, Tp, B, ticks, y, line, back, xc, backFrom: x.looking_back[0]?.day, area: s.length > 2 ? `${line}L${xi(s.length - 1)} ${y(0)}L${xi(0)} ${y(0)}Z` : '', x0: xi(0), xn: xi(span), span, xl: xi(s.length - 1), k7: at(due7), xi, vs, s, breaks, phone, first: breaks.length ? Math.min(...breaks) : -1 };
   });
 </script>
 
@@ -87,13 +89,14 @@
           {#if c.back}<path d={c.back} class="bl-back" /><text x={c.xc - 16} y={c.Tp - 12} text-anchor="end" class="bl-back-lab">{c.phone ? T.one.backShort : T.one.back90}</text>{/if}
           {#if c.area}<path d={c.area} class="bl-area" /><path d={c.line} class="bl-line" />{/if}
           <line x1={c.x0} x2={c.x0} y1={c.Tp - 8} y2={c.h - c.B} class="bl-call" /><text x={c.x0 + 6} y={c.Tp - 12} class="bl-call-lab">{T.one.namedMark(date(x.named_on))}</text>
-          {#if c.k7 >= 0}<circle cx={c.xi(c.k7)} cy={c.y(c.vs[c.k7])} r="5" class="bl-mark" />{/if}
+          {#if !c.area && c.s.length > 1}<circle cx={c.xl} cy={c.y(c.vs[c.vs.length - 1])} r="4" class="bl-mark" /><text x={c.xl + 10} y={c.y(c.vs[c.vs.length - 1]) + 4} class="bl-call-lab">{c.phone ? T.one.dotShort(chg(c.vs[c.vs.length - 1]), c.s.length - 1) : T.one.dot(chg(c.vs[c.vs.length - 1]), c.s.length - 1)}</text>{/if}
+          {#if c.area && c.k7 >= 0}<circle cx={c.xi(c.k7)} cy={c.y(c.vs[c.k7])} r="5" class="bl-mark" />{/if}
           {#each c.breaks as k (k)}<line x1={c.xi(k)} x2={c.xi(k)} y1={c.h - c.B - 10} y2={c.h - c.B} class="bl-break" />{/each}
           {#if c.first >= 0}
             {@const right = c.xi(c.first) > w * 0.6}
             <text x={right ? c.xi(c.first) - 6 : c.xi(c.first) + 6} y={c.h - c.B - 14} text-anchor={right ? 'end' : 'start'} class="bl-call-lab">{c.phone ? T.one.signHitShort : T.one.signHit}</text>
           {/if}
-          {#if c.xn - c.L >= 80 || !c.phone}<text x={c.L} y={c.h - 8} class="bl-ax">{date(c.backFrom ?? c.s[0].day)}</text>{/if}<text x={c.xn} y={c.h - 8} text-anchor="end" class="bl-ax">{date(c.s[c.s.length - 1].day)}</text>
+          {#if c.xn - c.L >= 80 || !c.phone}<text x={c.L} y={c.h - 8} class="bl-ax">{date(c.backFrom ?? c.s[0].day)}</text>{/if}<text x={c.xn} y={c.h - 8} text-anchor="end" class="bl-ax">{c.span === 30 ? T.one.span30 : date(c.s[c.s.length - 1].day)}</text>
         </svg>
         {#if x.since_series.length < 2}<p class="wait">{T.one.chartWait}</p>{/if}
         {#if c.back}<p class="backnote"><svg width="22" height="8" aria-hidden="true"><path d="M1 4H21" class="bl-back" /></svg>{T.one.backNote}</p>{/if}
@@ -106,7 +109,7 @@
   </section>
 
   <section class="after" aria-label={T.one.fig7}>
-    <div><b>{#if d7 != null}{chg(d7)}{:else}<span class="nyet">{T.notYet}</span>{/if}</b><span>{d7 != null ? T.one.fig7 : T.one.due(date(due7))}</span></div>
+    <div><b>{#if d7 != null}{chg(d7)}{:else}<span class="nyet">{T.notYet}</span>{/if}</b><span>{d7 != null ? T.one.fig7 : `${T.one.fig7}. ${T.one.due(date(due7))}`}</span></div>
     <div><b>{#if moved}{chg(x.since)}{:else}<span class="nyet">{T.notYet}</span>{/if}</b><span>{moved ? T.one.figNow(age) : T.one.firstPrice}</span></div>
     <div><b>{T.of(hits, x.warning_signs.length)}</b><span>{T.one.figSigns}</span></div>
   </section>

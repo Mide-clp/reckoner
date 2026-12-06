@@ -5,7 +5,7 @@
   import { named, listsCard, meta as readMeta, weekPair, type CardPart, type ListsCard } from '#lib/api';
   import { firstReadAges, latest, sevenDayDue } from '#lib/week';
   import { verdict, front } from '#lib/copy/front';
-  import { FLOOR_N } from '#lib/format';
+  import { FLOOR_N , memoUrl } from '#lib/format';
   import { chg, n, pct, period, said, sizeSay, longDate } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { lists as W } from '#lib/copy/lists';
@@ -89,7 +89,7 @@
   {@render cell(p, '1h', W.cols.h1)}
   {@render cell(p, '6h', W.cols.h6)}
   {@render cell(p, '24h', W.cols.d1)}
-  <td class="r" data-label={W.cols.gone}>{few(p) || !p.gone.of ? W.cellFew(p.at['24h'].n) : pct(p.gone.share)}</td>
+  <td class="r" data-label={W.cols.gone}>{p.gone.of >= (card?.min_tokens ?? 30) ? pct(p.gone.share) : !p.gone.of && p.at['1h'].n > 0 ? W.goneNone : W.cellFew(p.gone.of)}</td>
 {/snippet}
 
 {#if failed}
@@ -113,7 +113,7 @@
       {/if}
       {#if T.range_24h}<p class="def">{W.under(T.at['24h'].n, v.span, sizeSay(T.range_24h.lo), sizeSay(T.range_24h.hi))}</p>{/if}
     {/if}
-    <RecordLine text={`${W.record(v.from ? longDate(card.from!) : '')} ${card.records?.on_solana ? W.proof : W.proofNot}`} />
+    <RecordLine text={`${W.record(v.from ? longDate(card.from!) : '')} ${card.records?.on_solana ? W.proof : W.proofNot}`} link={card.records?.latest ? { href: memoUrl(card.records.latest.signature, card.cluster), text: W.proofLink } : null} />
   </section>
 
   <section class="sec" aria-labelledby="rc-h">

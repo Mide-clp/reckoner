@@ -67,7 +67,14 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 	// page says "written to Solana" only once one is
 	var made, onChain int
 	if err := s.DB.QueryRow(ctx, `select count(*), count(*) filter (where memo_status = 'confirmed') from day_records where kind = 'lists'`).Scan(&made, &onChain); err == nil {
-		out["records"] = map[string]int{"made": made, "on_solana": onChain}
+		rec := map[string]any{"made": made, "on_solana": onChain}
+		// the newest record on Solana, for the link to it
+		var day, sig string
+		if err := s.DB.QueryRow(ctx, `select day::text, memo_signature from day_records where kind = 'lists' and memo_status = 'confirmed' and memo_signature is not null order by day desc limit 1`).Scan(&day, &sig); err == nil {
+			rec["latest"] = map[string]string{"day": day, "signature": sig}
+		}
+		out["records"] = rec
+		out["cluster"] = s.S.Cluster
 	}
 	if from != nil {
 		in, err := reportcard.Load(ctx, s.DB, *from, now)
