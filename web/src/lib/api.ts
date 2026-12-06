@@ -33,7 +33,7 @@ export type Edition = {
 };
 export type EditionItem = Edition & { no: number; gaps: EdGap[]; launches: number | null; listed: number | null; named: number | null; trending_1d: number | null; trading_1d: Share | null; has_7d: boolean };
 export type EditionFile = { name: string; what: string; sha256: string; url: string; bytes: number };
-export type EdAfter = { n: number; mean: number | null };
+export type EdAfter = { n: number; mean: number | null; lo?: number; hi?: number };
 export type EdListRow = { list: string; tokens: number; after_1h?: EdAfter; after_6h?: EdAfter; after_24h?: EdAfter; gone?: number; gone_of?: number };
 export type EdTrading = { launched: string; age: string; still_trading: number; of: number; not_checked: number };
 export type EdPad = { id: string; name: string; launches: number; every_launch_read: boolean; trading: EdTrading[] };

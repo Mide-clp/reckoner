@@ -71,14 +71,14 @@ export const edition = {
     row: (name: string, h1: number | null, h6: number | null, k: number) =>
       `${name}: ` + (h1 == null ? 'too few to say' : `${chgSay(h1)} an hour later` + (h6 == null ? '' : `, ${chgSay(h6)} after 6 hours`)) + ` (${n(k)} ${k === 1 ? 'token' : 'tokens'})`,
     beforeH: (day: string) => `Listed the day before, ${longDate(day)}`,
-    before: (name: string, v: number | null, gone: number, of: number) =>
-      `${name}: ` + (v == null ? 'too few to say' : `${chgSay(v)} a day later`) + (of > 0 ? `; ${n(gone)} of ${n(of)} gone` : ''),
+    before: (name: string, v: number | null, lo: number | null, hi: number | null, gone: number, of: number) =>
+      `${name}: ` + (v == null ? 'too few to say' : `${chgSay(v)} a day later` + (lo != null && hi != null ? ` (likely between ${chgSay(lo)} and ${chgSay(hi)})` : '')) + (of > 0 ? `; ${n(gone)} of ${n(of)} gone within a day` : ''),
     listsGo: 'See every list',
     /** "Launched 4 December: 141 of 4,823 still trading after a day." */
     trading: (launched: string, age: string, alive: number, of: number, same: boolean) =>
       `${same ? 'Launched that day' : `Launched ${longDate(launched)}`}: ` + (of === 0 ? `not checked yet at ${AGE[age] ?? age}.` : `${alive === 0 ? 'none' : n(alive)} of ${n(of)} still trading after ${AGE[age] ?? age}.`),
-    padsEvery: 'Every launch of the day was read.',
-    padsPart: 'Not every launch of the day was read. The counts are of the launches read.',
+    padsEvery: 'Every launch of the day was checked.',
+    padsPart: 'Not every launch of the day was checked. The counts are of the launches that were.',
     padRow: (name: string, k: number) => `${name}: ${n(k)}`,
     padsGo: 'Compare launchpads',
     named: (names: string[]) => (names.length === 0 ? `${APP} named no narrative that day.` : names.length === 1 ? `${APP} named one narrative that day: ${names[0]}.` : `${APP} named ${n(names.length)} narratives that day.`),

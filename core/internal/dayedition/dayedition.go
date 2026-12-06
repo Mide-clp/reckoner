@@ -67,6 +67,9 @@ type Record struct {
 type After struct {
 	N    int      `json:"n"`
 	Mean *float64 `json:"mean"` // nil under the fewest tokens an average is given for
+	// the likely range of the average a day later, when there is one
+	Lo *float64 `json:"lo,omitempty"`
+	Hi *float64 `json:"hi,omitempty"`
 }
 
 // ListRow is one list's day.
@@ -143,6 +146,10 @@ func after(c reportcard.Card, h string) *After {
 	if !x.TooFew && x.N > 0 {
 		m := x.Mean
 		a.Mean = &m
+		if h == "24h" && c.HasRange {
+			lo, hi := c.Lo24, c.Hi24
+			a.Lo, a.Hi = &lo, &hi
+		}
 	}
 	return a
 }
