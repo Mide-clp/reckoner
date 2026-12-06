@@ -1,15 +1,8 @@
-# Private: plans, reasoning and agent notes never leave this machine.
-# Published: the app itself (code, config, tests, assets), README.md and LICENSE.
+# Documents: only README.md and LICENSE are published.
 /docs/
-/plans/
-/.plan/
 *.md
 !/README.md
 !/LICENSE.md
-CLAUDE.md
-AGENTS.md
-.claude/
-/fixtures/private/
 
 # Secrets and keys
 .env
@@ -19,7 +12,7 @@ AGENTS.md
 *-keypair.json
 /secrets/
 
-# Data: Postgres, keys, edition files, recordings and dumps (DATA_DIR)
+# Data: Postgres, keys, edition files and dumps (DATA_DIR)
 /data/
 /core/data/
 
