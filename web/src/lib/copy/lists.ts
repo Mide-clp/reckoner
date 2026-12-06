@@ -17,6 +17,8 @@ export const lists = {
   /** One cell with too few tokens at that age: how many so far, or not yet. */
   cellFew: (k: number) => (k === 0 ? 'Not yet' : `Too few to say (${n(k)} so far)`),
   /** a list of coins that have no one pool to check */
+  /** a finished day that never had enough tokens */
+  cellFewDone: (k: number) => `Too few to say (${n(k)} ${k === 1 ? 'token' : 'tokens'})`,
   goneNone: 'Not counted for this list',
   noChange: 'no change',
   record: (since: string) => `${APP} has saved these lists every 15 minutes since ${since}.`,
@@ -34,7 +36,7 @@ export const lists = {
     n: 'A token counts once per list per day, the first time it shows up.',
     change: 'The average price change from the moment a token first appeared on the list. Minus means buyers at that moment were losing.',
     range: `The true average is probably inside these two numbers. A wide gap means ${APP} has not seen enough tokens yet.`,
-    gone: "Gone means the token's pool fell under $1,000, or lost 90% of its money, within 24 hours. You could no longer sell for much. It is not counted for a list of coins with no single pool to check.",
+    gone: "Gone means the token's pool fell under $1,000, or lost 90% of its money, within 24 hours. You could no longer sell for much. Only tokens at least a day old are counted. It is not counted for a list of coins with no single pool to check.",
     random: `For each listed token, ${APP} picked a similar token that was not on the list, in the same hour. This row shows what happened to those.`,
   },
   rowLink: 'See every token on this list, day by day',

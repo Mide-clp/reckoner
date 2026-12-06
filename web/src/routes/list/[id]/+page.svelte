@@ -33,6 +33,8 @@
   const row = $derived(card?.rows.find((r) => r.id === id) ?? null);
   const today = new Date().toISOString().slice(0, 10);
   const MIN = $derived(card?.min_tokens ?? 30);
+  // every token of a day before yesterday is a day old, so its count will not grow
+  const yesterday = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   const written = (d: { day: string; memo_status: string | null }) => (d.memo_status === 'confirmed' ? L.one.writtenYes : d.day >= today ? L.one.writtenToday : L.one.writtenWait);
   // never a blank cell. A reading not taken yet says when it is due; one that failed says so.
   const HRS = { '1h': 1, '6h': 6, '24h': 24 } as const;
@@ -97,8 +99,8 @@
             <tr aria-selected={d.day === data.day}>
               <td><a href={`/list/${id}?day=${d.day}`} data-sveltekit-noscroll>{d.day === today ? L.one.today(date(d.day)) : date(d.day)}</a></td>
               <td class="r" data-label={L.one.dayCols.n}>{d.day === today ? L.one.soFar(d.tokens) : n(d.tokens)}</td>
-              <td class="r" data-label={L.one.dayCols.d1}>{#if d.mean_24h != null}<b>{chg(d.mean_24h)}</b>{#if d.lo_24h != null && d.hi_24h != null} <small>({chg(d.lo_24h)} to {chg(d.hi_24h)})</small>{/if}{:else}<span class="soft">{L.cellFew(d.n_24h ?? 0)}</span>{/if}</td>
-              <td class="r" data-label={L.one.dayCols.gone}>{#if (d.gone_of ?? 0) >= MIN}{pct(d.gone / d.gone_of)}{:else if !d.gone_of && (d.n_24h ?? 0) > 0}<span class="soft">{L.goneNone}</span>{:else}<span class="soft">{L.cellFew(d.gone_of ?? 0)}</span>{/if}</td>
+              <td class="r" data-label={L.one.dayCols.d1}>{#if d.mean_24h != null}<b>{chg(d.mean_24h)}</b>{#if d.lo_24h != null && d.hi_24h != null} <small>({chg(d.lo_24h)} to {chg(d.hi_24h)})</small>{/if}{:else}<span class="soft">{d.day < yesterday && d.n_24h ? L.cellFewDone(d.n_24h) : L.cellFew(d.n_24h ?? 0)}</span>{/if}</td>
+              <td class="r" data-label={L.one.dayCols.gone}>{#if (d.gone_of ?? 0) >= MIN}{pct(d.gone / d.gone_of)}{:else if !d.gone_of && (d.n_24h ?? 0) > 0}<span class="soft">{L.goneNone}</span>{:else}<span class="soft">{d.day < yesterday && d.gone_of ? L.cellFewDone(d.gone_of) : L.cellFew(d.gone_of ?? 0)}</span>{/if}</td>
               <td data-label={L.one.written}>{#if d.memo_status === 'confirmed' && d.signature && d.written_at}<a href={memoUrl(d.signature, data.cluster)} target="_blank" rel="noopener">{dayTime(d.written_at)}</a>{:else}{written(d)}{/if}</td>
             </tr>
           {/each}
