@@ -23,7 +23,7 @@
 
 {#if me.wallet && d}
   <section class="since" aria-labelledby="since-h">
-    <div class="sh"><h2 id="since-h">{W.sinceH}</h2>{#if d.since}<span>{W.last(dayTime(d.since))}</span>{/if}</div>
+    <div class="sh"><h2 id="since-h">{W.sinceH}</h2>{#if d.since}<span>{W.last(dayTime(d.since))}</span>{/if}{#if mine.length}<a class="all" href="/following">{W.page.all} ({mine.length})</a>{/if}</div>
     {#if mine.length === 0}
       <p>{W.none}</p>
       <p class="links">{#each W.noneLinks as [t, h] (h)}<a href={h}>{t}</a>{/each}</p>
@@ -46,6 +46,7 @@
 <style>
   .since { margin: 20px 0 0; padding: 16px 18px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); }
   .sh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 8px; }
+  .sh .all { margin-left: auto; font: 500 14px/20px var(--sans); }
   h2 { font: 600 18px/26px var(--serif); margin: 0; }
   .sh span, .k, .d { color: var(--soft); font: 400 13px/18px var(--sans); }
   p { margin: 0 0 8px; font: 400 14px/20px var(--sans); }

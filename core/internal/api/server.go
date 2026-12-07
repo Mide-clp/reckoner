@@ -235,7 +235,7 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 
 // pages are the addresses the web app has a page for: the fixed ones, and
 // one name under each of the others.
-var pages = regexp.MustCompile(`^/(launchpads|narratives|editions|method|guide|(list|launchpad|narratives|editions|wallet)/[^/]+)?/?$`)
+var pages = regexp.MustCompile(`^/(launchpads|narratives|editions|method|guide|following|(list|launchpad|narratives|editions|wallet)/[^/]+)?/?$`)
 
 // spa serves the static web app: real files as they are, and the app shell
 // for every other path so client routes resolve. An address the app has no

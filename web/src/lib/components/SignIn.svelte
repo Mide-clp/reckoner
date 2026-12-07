@@ -1,10 +1,11 @@
 <!-- Sign-in in the top bar: "Sign in" opens the slip (choose a wallet, read the message, sign it); signed in, the button reads
-     "Your wallet" and opens that wallet's page. The wallet signs a message, never a transaction; nothing asks for a key. -->
+     "Yours" and opens a small menu: your wallet, what you follow, sign out, delete my data. The wallet signs a message, never a transaction; nothing asks for a key. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { signin as T } from '#lib/copy/shell';
-  import { ask, me, loadMe, send } from '#lib/me.svelte';
+  import { ask, me, loadMe, send, signOut } from '#lib/me.svelte';
+  import DeleteData from './DeleteData.svelte';
   import { findWallets, connect, sign, refused, type Found } from '#lib/wallets';
 
   type Step = 'choose' | 'none' | 'connecting' | 'message' | 'signing' | 'refused' | 'failed' | 'limit';
@@ -25,6 +26,20 @@
 
   const short = (w: string) => `${w.slice(0, 4)}…${w.slice(-4)}`;
   const mine = $derived(!!me.wallet && page.url.pathname === `/wallet/${me.wallet}`);
+  const onFollowing = $derived(page.url.pathname === '/following');
+  const nFollow = $derived(me.following.launchpad.length + me.following.narrative.length + me.following.wallet.length);
+
+  // the Yours menu: closes on a choice, a click elsewhere, Escape (focus back on its button) or a new page
+  let menu = $state(false);
+  let menuBtn = $state<HTMLButtonElement | null>(null);
+  let delOpen = $state(false);
+  let outErr = $state('');
+  $effect(() => { void page.url.pathname; menu = false; });
+  function outside(e: MouseEvent) { if (menu && !(e.target as Element).closest('.yours')) menu = false; }
+  async function out() {
+    menu = false; outErr = '';
+    try { await signOut(); } catch (e) { outErr = (e as Error).message; }
+  }
 
   // a page may ask for the dialog (a sign-in offer beside what signing in gives)
   $effect(() => {
@@ -92,19 +107,34 @@
   }
   const n = $derived(step === 'choose' || step === 'none' || step === 'connecting' ? 1 : step === 'message' ? 2 : 3);
   const mmss = $derived(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
-  function onkey(e: KeyboardEvent) { if (open && e.key === 'Escape') close(); }
+  function onkey(e: KeyboardEvent) {
+    if (e.key !== 'Escape') return;
+    if (open) close();
+    else if (menu) { menu = false; menuBtn?.focus(); }
+  }
   function autofocus(el: HTMLElement) { el.focus(); }
 </script>
 
-<svelte:window onkeydown={onkey} />
+<svelte:window onkeydown={onkey} onclick={outside} />
 
 {#if me.ready}
   {#if me.wallet}
-    <a class="who" href={`/wallet/${me.wallet}`} title={T.yoursTitle(short(me.wallet))} aria-current={mine ? 'page' : undefined}><span class="av" aria-hidden="true">{me.wallet.slice(0, 2)}</span><span class="addr">{T.yours}</span></a>
+    <div class="yours">
+      <button type="button" class="who" class:here={mine || onFollowing} bind:this={menuBtn} title={T.yoursTitle(short(me.wallet))} aria-expanded={menu} aria-controls="yours-menu" onclick={() => (menu = !menu)}><span class="av" aria-hidden="true">{me.wallet.slice(0, 2)}</span><span class="addr">{T.menu}</span></button>
+      <ul id="yours-menu" class="ym" hidden={!menu}>
+        <li><a href={`/wallet/${me.wallet}`} aria-current={mine ? 'page' : undefined}>{T.yours}</a></li>
+        <li><a href="/following" aria-current={onFollowing ? 'page' : undefined}>{T.following}{#if nFollow}<span class="n">{nFollow}</span>{/if}</a></li>
+        <li class="sep"><button type="button" onclick={out}>{T.signOut}</button></li>
+        <li><button type="button" onclick={() => { menu = false; delOpen = true; }}>{T.del}</button></li>
+      </ul>
+      {#if outErr}<p class="toast" role="alert">{outErr}</p>{/if}
+    </div>
   {:else}
     <button type="button" class="who in" onclick={start}>{T.button}</button>
   {/if}
 {/if}
+
+<DeleteData bind:open={delOpen} ondone={() => goto('/')} />
 
 {#if open}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -175,3 +205,17 @@
     </div>
   </div>
 {/if}
+
+<style>
+  .yours { position: relative; }
+  .yours .who { cursor: pointer; border: 0; color: var(--ink); }
+  .yours .who.here { box-shadow: inset 0 0 0 1px var(--border-strong); background: var(--surface-2); }
+  .ym { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 200px; margin: 0; padding: 6px; list-style: none; background: var(--surface); border-radius: var(--r-md); box-shadow: var(--sh-card), 0 0 0 1px var(--border); }
+  .ym[hidden] { display: none; }
+  .ym li.sep { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+  .ym a, .ym button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 36px; padding: 0 10px; font: 500 14px/20px var(--sans); color: var(--ink); text-decoration: none; background: none; border: 0; border-radius: var(--r); cursor: pointer; text-align: left; }
+  .ym a:hover, .ym button:hover { background: var(--surface-2); }
+  .ym a[aria-current="page"] { background: var(--surface-2); }
+  .ym .n { color: var(--soft); font: 400 13px/18px var(--sans); font-variant-numeric: tabular-nums; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; margin: 0; padding: 10px 14px; background: var(--ink); color: var(--surface); border-radius: var(--r-md); font: 400 14px/20px var(--sans); }
+</style>

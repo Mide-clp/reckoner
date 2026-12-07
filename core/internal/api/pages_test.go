@@ -17,7 +17,7 @@ func TestPagesStatus(t *testing.T) {
 	h := spa(dir)
 	for p, want := range map[string]int{
 		"/": 200, "/launchpads": 200, "/narratives": 200, "/narratives/ai-agents-2026-12-05": 200, "/list/most-traded": 200,
-		"/launchpad/pump-fun": 200, "/editions/1": 200, "/wallet/abc": 200, "/method": 200, "/guide": 200,
+		"/launchpad/pump-fun": 200, "/editions/1": 200, "/wallet/abc": 200, "/method": 200, "/guide": 200, "/following": 200,
 		"/nothing": 404, "/list": 404, "/list/a/b": 404, "/launchpad": 404, "/you": 404,
 	} {
 		w := httptest.NewRecorder()
