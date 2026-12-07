@@ -29,7 +29,7 @@ func TestNarrativeShareCard(t *testing.T) {
 	}
 	s := &Server{DB: db}
 	c, _, err := s.narrativeCard(ctx, 1)
-	if err != nil || c.Headline != "Since it was named, its coins are down 10% against Bitcoin." || c.Kicker != "AI, named on 5 December 2026" || c.Chart != nil { // two points: the figure stands alone, with no line
+	if err != nil || c.Headline != "Since it was named, its coins are down 10% against Bitcoin." || c.Kicker != "AI, named on 5 December 2026" || c.Chart == nil || c.Chart.Span != 30 { // two points: a line on the 30-day scale
 		t.Fatalf("%+v %v", c, err)
 	}
 	if _, _, err := s.narrativeCard(ctx, 2); err != errNoCard {

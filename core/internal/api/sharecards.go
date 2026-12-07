@@ -147,6 +147,10 @@ func (s *Server) listCard(ctx context.Context, id string) (sharecard.Card, error
 	}, nil
 }
 
+// cardDays is the fewest days after the naming a narrative card's line is
+// drawn across.
+const cardDays = 30
+
 // narrativeCard is a named narrative's coins against Bitcoin since the naming.
 func (s *Server) narrativeCard(ctx context.Context, id int64) (sharecard.Card, string, error) {
 	var name, stage string
@@ -189,11 +193,9 @@ func (s *Server) narrativeCard(ctx context.Context, id int64) (sharecard.Card, s
 	stageSay := map[string]string{"emerging": "It is emerging.", "building": "It is building.", "fading": "It is fading.", "ended": "It has ended."}[stage]
 	headline := fmt.Sprintf("Since it was named, its coins are %s against Bitcoin.", say)
 	sub := strings.TrimSpace(fmt.Sprintf("%d of %d warning signs hit. %s Counted on the %d coins it had that day.", hit, signs, stageSay, coins))
-	// under three points there is no line: the figure stands alone
-	var chart *sharecard.Chart
-	if len(pts) >= 3 {
-		chart = &sharecard.Chart{Kind: sharecard.LineChart, Points: pts, Start: fmt.Sprintf("Named %d %s", day.Day(), day.Month().String()[:3]), Ref: "Bitcoin"}
-	}
+	// the line keeps a scale of at least 30 days after the naming, so its
+	// first days are never stretched across the card
+	chart := &sharecard.Chart{Kind: sharecard.LineChart, Points: pts, Span: cardDays, Start: fmt.Sprintf("Named %d %s", day.Day(), day.Month().String()[:3]), Ref: "Bitcoin"}
 	return sharecard.Card{
 		Layout: sharecard.Statement, Promise: cardPromise, Chip: s.chip(),
 		Kicker:   fmt.Sprintf("%s, named on %s", name, longDay(day)),
