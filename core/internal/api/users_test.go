@@ -182,6 +182,9 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	if code, _, raw := do("GET", "/api/me/editions/2026-12-05", nil); code != 200 || !strings.Contains(raw, "mine") {
 		t.Errorf("my edition: %d %s", code, raw)
 	}
+	if code, _, raw := do("GET", "/api/me/lists/trending_pools.csv", nil); code != 200 || !strings.HasPrefix(raw, "day,tokens_that_appeared") {
+		t.Errorf("a list's history as CSV: %d %.80s", code, raw)
+	}
 	var kept int
 	_ = db.QueryRow(ctx, `select count(*) from following where wallet = $1`, me).Scan(&kept)
 	if kept != 1 {

@@ -1,11 +1,18 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"encoding/csv"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
+
+	"github.com/mide-clp/half-life/core/internal/app"
 
 	"github.com/mide-clp/half-life/core/internal/reportcard"
 )
@@ -44,6 +51,67 @@ type reading struct {
 // latest by default) every token with its price and pool money then and its
 // readings at 1, 6 and 24 hours. Tokens followed only: Solana coins, new
 // pools by the rule.
+// PublicDays is how many days of a list's history every reader sees.
+const PublicDays = 7
+
+type wholeHistory struct{}
+
+// held keeps an answer in memory so it can be written out in another form.
+type held struct {
+	h    http.Header
+	code int
+	body bytes.Buffer
+}
+
+func (h *held) Header() http.Header         { return h.h }
+func (h *held) WriteHeader(code int)        { h.code = code }
+func (h *held) Write(b []byte) (int, error) { return h.body.Write(b) }
+
+// listHistory is one list's whole history for a signed-in reader: as JSON,
+// or with .csv as a file of one line a day.
+func (s *Server) listHistory(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	id, asCSV := strings.CutSuffix(r.PathValue("id"), ".csv")
+	r.SetPathValue("id", id)
+	r = r.WithContext(context.WithValue(r.Context(), wholeHistory{}, true))
+	if !asCSV {
+		s.list(w, r)
+		return
+	}
+	rec := &held{h: http.Header{}, code: 200}
+	s.list(rec, r)
+	var out struct {
+		Days []struct {
+			Day    string   `json:"day"`
+			Tokens int      `json:"tokens"`
+			N24    int      `json:"n_24h"`
+			Mean24 *float64 `json:"mean_24h"`
+			Lo24   *float64 `json:"lo_24h"`
+			Hi24   *float64 `json:"hi_24h"`
+			Gone   int      `json:"gone"`
+			GoneOf int      `json:"gone_of"`
+		} `json:"days"`
+	}
+	if rec.code != 200 || json.Unmarshal(rec.body.Bytes(), &out) != nil {
+		writeErr(w, http.StatusNotFound, "There is no list at this address.")
+		return
+	}
+	num := func(v *float64) string {
+		if v == nil {
+			return ""
+		}
+		return strconv.FormatFloat(*v, 'f', 6, 64)
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+app.Slug+`-`+id+`.csv"`)
+	cw := csv.NewWriter(w)
+	_ = cw.Write([]string{"day", "tokens_that_appeared", "tokens_a_day_old", "average_change_a_day_later", "likely_low", "likely_high", "gone_within_a_day", "gone_counted_over"})
+	for _, d := range out.Days {
+		_ = cw.Write([]string{d.Day, strconv.Itoa(d.Tokens), strconv.Itoa(d.N24), num(d.Mean24), num(d.Lo24), num(d.Hi24), strconv.Itoa(d.Gone), strconv.Itoa(d.GoneOf)})
+	}
+	cw.Flush()
+}
+
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	where, ok := listFilter[id]
@@ -89,10 +157,18 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		days = append(days, d)
 	}
 	rows.Close()
-	// each of the newest 14 days gets its own numbers, counted the way the
-	// lists table counts them
+	// a reader who is not signed in sees the newest PublicDays days; the
+	// whole history is the signed-in reader's
+	whole, _ := ctx.Value(wholeHistory{}).(bool)
+	older := 0
+	if !whole && len(days) > PublicDays {
+		older = len(days) - PublicDays
+		days = days[:PublicDays]
+	}
+	// each day shown gets its own numbers, counted the way the lists table
+	// counts them (the newest 14 without the whole history)
 	for i := range days {
-		if i >= 14 {
+		if i >= 14 && !whole {
 			break
 		}
 		from, err := time.Parse("2006-01-02", days[i].Day)
@@ -190,7 +266,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 		}
 		trs.Close()
 	}
-	s.writeJSON(w, 200, map[string]any{"id": id, "days": days, "day": day, "tokens": toks, "cluster": s.S.Cluster})
+	s.writeJSON(w, 200, map[string]any{"id": id, "days": days, "day": day, "tokens": toks, "cluster": s.S.Cluster, "older_days": older})
 }
 
 // listDays keeps each day's tokens for a few minutes: every list's page asks

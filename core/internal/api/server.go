@@ -141,6 +141,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("PUT /api/me/following/{kind}/{target}", s.user(s.signedIn(s.follow)))
 	m.HandleFunc("DELETE /api/me/following/{kind}/{target}", s.user(s.signedIn(s.follow)))
 	m.HandleFunc("GET /api/me/since", s.signedIn(s.since))
+	m.HandleFunc("GET /api/me/lists/{id}", s.signedIn(s.listHistory))
 	m.HandleFunc("GET /api/me/editions", s.signedIn(s.myEditions))
 	m.HandleFunc("GET /api/me/editions/{day}", s.signedIn(s.myEdition))
 	m.HandleFunc("GET /card/launchpad/{file}", s.ready(s.cardLaunchpad))

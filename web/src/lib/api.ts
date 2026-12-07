@@ -102,8 +102,9 @@ export const venues = () => get<{ launchpads: FoundPad[]; venues_read: string | 
 export type ListReading = { status: string; change: number | null; money: number | null };
 export type ListToken = { member: string; kind: string; name: string | null; symbol: string | null; base_mint: string | null; first_seen_at: string; first_rank: number; price_then: number | null; money_then: number | null; at: Partial<Record<'1h' | '6h' | '24h', ListReading>> };
 export type ListDay = { day: string; tokens: number; sha256: string | null; memo_status: string | null; signature: string | null; written_at: string | null; n_24h: number; mean_24h: number | null; lo_24h: number | null; hi_24h: number | null; gone: number; gone_of: number; gaps?: { from: string; to: string }[] };
-export type OneList = { id: string; days: ListDay[]; day: string; tokens: ListToken[]; cluster?: string };
-export const oneList = (id: string, day?: string) => get<OneList>(`/api/lists/${encodeURIComponent(id)}` + (day ? `?day=${encodeURIComponent(day)}` : ''));
+export type OneList = { id: string; days: ListDay[]; day: string; tokens: ListToken[]; cluster?: string; older_days?: number };
+/** whole: a signed-in reader's own answer, with every day of the list's history. */
+export const oneList = (id: string, day?: string, whole = false) => get<OneList>(`/api/${whole ? 'me/' : ''}lists/${encodeURIComponent(id)}` + (day ? `?day=${encodeURIComponent(day)}` : ''));
 
 // Narratives: every narrative the detector has named, newest first, with its coins as frozen that day
 export type Sign = { key: string; op: string; threshold: number; at_call: number; latest: number | null; latest_day: string | null; hit: boolean; hit_on: string | null };

@@ -2,6 +2,8 @@
      whether each day's record is written to Solana, and every token that first appeared on it on one day, with its
      price then, its price 1 hour, 6 hours and a day later, and its pool money then and a day later. -->
 <script lang="ts">
+  import { askSignIn, me } from '#lib/me.svelte';
+  import { following as F } from '#lib/copy/shell';
   import Credit from '#lib/components/Credit.svelte';
   // the three coin lists are CoinGecko's; the pool lists are GeckoTerminal's
   const credit = $derived<('coingecko' | 'geckoterminal')[]>([['search_trending', 'gainers', 'losers'].includes(page.params.id ?? '') ? 'coingecko' : 'geckoterminal']);
@@ -27,7 +29,7 @@
     const i = id, d = day;
     void tries;
     failed = false; missing = false;
-    oneList(i, d).then((x) => (data = x)).catch((e) => (e instanceof NotFound ? (missing = true) : (failed = true)));
+    oneList(i, d, !!me.wallet).then((x) => (data = x)).catch((e) => (e instanceof NotFound ? (missing = true) : (failed = true)));
   });
   listsCard().then((c) => (card = c)).catch(() => {});
 
@@ -111,6 +113,11 @@
       </table>
     </div>
     {#if data.days.some((d) => d.gaps?.length)}<p class="note2">{L.one.gapNote}</p>{/if}
+    {#if me.wallet}
+      <p class="hist"><a class="btn quiet" href={`/api/me/lists/${id}.csv`} download>{F.history.csv}</a></p>
+    {:else if me.ready && (data.older_days ?? 0) > 0}
+      <p class="hist">{F.history.older(data.older_days ?? 0)} <button type="button" class="btn quiet" onclick={() => askSignIn(F.history.reason)}>{F.signInGo}</button></p>
+    {/if}
     <Credit of={credit} />
   </section>
 
@@ -158,4 +165,5 @@
   .gapnote { display: block; font: 400 12px/16px var(--sans); color: var(--soft); margin-top: 2px; }
   .note2 { font: 400 13px/18px var(--sans); color: var(--soft); max-width: 46em; margin: 10px 0 0; }
   td.soft { color: var(--soft); }
+  .hist { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 0; font: 400 14px/20px var(--sans); color: var(--soft); }
 </style>
