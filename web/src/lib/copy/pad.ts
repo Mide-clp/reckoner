@@ -11,6 +11,11 @@ export function shareSay(s: Share | null | undefined): string {
   if (s.value == null) return `Too few to say (${n(s.n)} so far; ${APP} needs ${MIN})`;
   return s.k === 0 ? 'None' : pct(s.value);
 }
+/** The top of a zero share's likely range: "Under 0.5%", or "Under 0.01%" when pct already says under. */
+export function underSay(hi: number): string {
+  const p = pct(hi);
+  return /^under /i.test(p) ? 'U' + p.slice(1) : `Under ${p}`;
+}
 /** The likely range under a share. */
 export function rangeSay(s: Share | null | undefined): string {
   if (!s || s.value == null || s.lo == null || s.hi == null) return '';
@@ -77,7 +82,7 @@ export const pad = {
     h: 'Safety',
     lead: `Read from each token's own account on Solana, within three hours of its launch.`,
     facts: { mint: 'Creator can still make more tokens', freeze: 'Creator can freeze holders', extensions: 'Someone else can move, freeze or tax', creator: 'Creator held over 10% at launch' } as Record<string, string>,
-    cols: { fact: 'What was checked', share: 'Share of tokens', range: 'Likely range', n: 'Tokens' },
+    cols: { fact: 'What was checked', share: 'Share of tokens', range: 'Likely range', n: 'Tokens', all: 'All launchpads' },
   },
   creators: {
     h: 'Creators who launch again',
@@ -116,6 +121,7 @@ export const compare = {
   few: 'Too few to say',
   fewHover: (k: number) => `${n(k)} so far; ${APP} needs ${MIN}`,
   from: (d: string) => `From ${longDate(d).replace(/ \d{4}$/, '')}`,
+  d7From: (d: string) => `Still trading after 7 days, from ${longDate(d).replace(/ \d{4}$/, '').replace(/ (\w{3})\w*$/, ' $1')}`,
   notShown: 'Being checked',
   above: (first: string) => `Its pools start with ${first}, more than the $5,000 line, so this is not like for like.`,
   aboveNote: '† Its pools start with more than $5,000, so more of its tokens pass that line. It is not like for like with the others.',

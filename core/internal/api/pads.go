@@ -325,7 +325,7 @@ func (s *Server) padSafety(ctx context.Context, ids []string) (safety, error) {
 				max(case when b.check_id = 'freeze_authority' and b.outcome <> 'could_not_run' then (b.outcome = 'fail')::int end) c_freeze,
 				max(case when b.check_id = 'token_extensions' and b.outcome <> 'could_not_run' then (b.outcome = 'fail')::int end) c_ext,
 				max(case when b.check_id = 'dev_held_share' and b.outcome <> 'could_not_run' and b.source = 'rpc' then (b.outcome = 'fail')::int end) c_dev
-			from birth_checks b join launches l on l.id = b.launch_id where l.launchpad_id = any($1) group by 1)
+			from birth_checks b join launches l on l.id = b.launch_id where $1::text[] is null or l.launchpad_id = any($1) group by 1)
 		select coalesce(sum(c_mint), 0), count(c_mint), coalesce(sum(c_freeze), 0), count(c_freeze), coalesce(sum(c_ext), 0), count(c_ext), coalesce(sum(c_dev), 0), count(c_dev),
 			count(*) filter (where c_mint = 1 or c_freeze = 1), count(*) filter (where c_mint is not null and c_freeze is not null) from c`, ids).
 		Scan(&v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7], &v[8], &v[9])
@@ -810,8 +810,14 @@ func (s *Server) padDepth(ctx context.Context, res *publish.Result, p padInfo, p
 	if err != nil {
 		return nil, err
 	}
+	// every launchpad together, for the comparison beside each fact
+	all, err := s.padSafety(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
 	out["facts"] = []map[string]any{
-		{"id": "mint", "share": sf.Mint}, {"id": "freeze", "share": sf.Freeze}, {"id": "extensions", "share": sf.Ext}, {"id": "creator", "share": sf.Creator},
+		{"id": "mint", "share": sf.Mint, "all": all.Mint}, {"id": "freeze", "share": sf.Freeze, "all": all.Freeze},
+		{"id": "extensions", "share": sf.Ext, "all": all.Ext}, {"id": "creator", "share": sf.Creator, "all": all.Creator},
 	}
 	var hn int
 	var hmid, htop *float64

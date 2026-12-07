@@ -10,7 +10,7 @@
   import { NotFound as Missing, padList, padPage, type PadList, type PadPage, type PadShare } from '#lib/api';
   import { chgSay, n, pct, usd, longDate } from '#lib/format';
   import { APP } from '#lib/copy/app';
-  import { kOfN, pad as W, rangeSay, shareSay } from '#lib/copy/pad';
+  import { kOfN, pad as W, rangeSay, shareSay, underSay } from '#lib/copy/pad';
   import { shell } from '#lib/copy/shell';
 
   const id = $derived(page.params.id ?? '');
@@ -244,13 +244,14 @@
         <p class="lead">{W.safety.lead}</p>
         <div class="scrollx">
           <table class="t">
-            <thead><tr><th scope="col">{W.safety.cols.fact}<Help key="pad-fact" label={W.safety.cols.fact} tabbable={false} /></th><th scope="col" class="r">{W.safety.cols.share}</th><th scope="col" class="r">{W.safety.cols.range}<Help key="pad-range" label={W.safety.cols.range} tabbable={false} /></th><th scope="col" class="r">{W.safety.cols.n}</th></tr></thead>
+            <thead><tr><th scope="col">{W.safety.cols.fact}<Help key="pad-fact" label={W.safety.cols.fact} tabbable={false} /></th><th scope="col" class="r">{W.safety.cols.share}</th><th scope="col" class="r">{W.safety.cols.range}<Help key="pad-range" label={W.safety.cols.range} tabbable={false} /></th><th scope="col" class="r">{W.safety.cols.n}</th><th scope="col" class="r">{W.safety.cols.all}<Help key="pad-safety-all" label={W.safety.cols.all} tabbable={false} /></th></tr></thead>
             <tbody>
               {#each d.facts as f (f.id)}
                 <tr>
                   <td>{W.safety.facts[f.id] ?? f.id}</td>
                   {#if f.share.value == null}<td class="r soft" colspan="3">{shareSay(f.share)}</td>
-                  {:else}<td class="r"><b>{shareSay(f.share)}</b></td><td class="r soft">{f.share.k === 0 ? `Under ${pct(f.share.hi)}` : `${pct(f.share.lo)} to ${pct(f.share.hi)}`}</td><td class="r">{kOfN(f.share)}</td>{/if}
+                  {:else}<td class="r"><b>{shareSay(f.share)}</b></td><td class="r soft">{f.share.k === 0 ? underSay(f.share.hi ?? 0) : `${pct(f.share.lo)} to ${pct(f.share.hi)}`}</td><td class="r">{kOfN(f.share)}</td>{/if}
+                  <td class="r" data-label={W.safety.cols.all}>{f.all ? shareSay(f.all) : ''}</td>
                 </tr>
               {/each}
             </tbody>

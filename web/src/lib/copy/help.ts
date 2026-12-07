@@ -127,6 +127,7 @@ export const help: Record<string, HelpEntry> = {
   'col-token': { text: "The token's name and its pool, as GeckoTerminal shows them." },
   'col-gecko': { text: "Open the token's pool on GeckoTerminal to see its full price history." },
   'col-held': { text: "The coins from your wallet that are among this narrative's frozen coins." },
+  'pad-safety-all': { text: 'The same check over every launchpad together, for comparison.' },
   'w-listed-h': { text: `Coins with a CoinGecko page that are in no narrative ${APP} named, with the CoinGecko groups it reads that hold them.` },
   'w-unlisted-h': { text: `Tokens with no CoinGecko page, often fresh launches. Where ${APP} checked the launch, it shows the launchpad and its pool.` },
   'w-others-h': { text: 'Tokens you bought that were on no list that day. Their prices a day later are not checked.' },
