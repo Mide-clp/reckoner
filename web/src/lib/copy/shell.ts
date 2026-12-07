@@ -46,7 +46,13 @@ export const shell = {
   noteOptional: '(optional)',
   noteHint: 'Shown in quotes as your words, not ours. Up to 120 characters, with no links or addresses.',
   noteLeft: (n: number) => (n === 1 ? '1 character left' : `${n} characters left`),
-  noteCheckFailed: 'The note could not be checked. The picture is shown without it.',
+  noteCheckFailed: 'The note could not be checked. Try again in a moment.',
+  noteSave: 'Put it on the picture',
+  noteSaved: 'On the picture and in the share link.',
+  noteRemove: 'Take it off',
+  noteOut: 'Signed in, you can add a note of your own to the picture.',
+  noteOutGo: 'Sign in',
+  noteReason: 'Sign in to add your own note to the picture.',
 
 };
 

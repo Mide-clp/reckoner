@@ -185,6 +185,7 @@ func (s *Store) DeleteData(ctx context.Context, wallet string) error {
 		`delete from following where wallet = $1`,
 		`delete from reader_visits where wallet = $1`,
 		`delete from wallet_sessions where wallet = $1`,
+		`delete from card_notes where wallet = $1`,
 		`delete from followed_buys where wallet = $1`,
 		`delete from followed_reads where wallet = $1`,
 		// the wallets only this reader followed

@@ -78,6 +78,7 @@ export const method = {
       ['A wallet you paste', 'A count of today\'s look-ups, with no address', 'Until the end of the day (UTC)'],
       ['A signed-in wallet', 'That you are signed in', '30 days from signing in'],
       ['A signed-in wallet', 'The launchpads, narratives and wallets you follow, and when you last visited', 'Until you stop following, or delete your data'],
+      ['A signed-in wallet', 'The notes you put on share pictures, so the link can show them', 'Until you delete your data'],
       ['A wallet you follow', 'What it bought (token, time, cost), read every 6 hours, never its balances. Only readers who follow it see this.', '45 days, or until nobody follows it'],
     ] as [string, string, string][],
     delOut: 'appears here once you sign in.',

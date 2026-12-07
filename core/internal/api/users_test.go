@@ -174,6 +174,16 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	if code, _, raw := do("GET", "/api/me/lists/trending_pools.csv", nil); code != 200 || !strings.HasPrefix(raw, "day,tokens_that_appeared") {
 		t.Errorf("a list's history as CSV: %d %.80s", code, raw)
 	}
+	// a note on a share card: checked and saved only when signed in, refused with its reason
+	if code, _, raw := do("POST", "/api/me/notes", map[string]string{"kind": "list", "id": "trending_pools", "note": "see pump.fun"}); code != 422 || !strings.Contains(raw, "link") {
+		t.Errorf("a note with a link: %d %s", code, raw)
+	}
+	if code, _, raw := do("GET", "/api/me/notes/check?note=Fine", nil); code != 200 {
+		t.Errorf("check a note: %d %s", code, raw)
+	}
+	if _, err := db.Exec(ctx, `insert into card_notes (id, wallet, kind, target, note, created_at) values ('n1', $1, 'list', 'trending_pools', 'Mine', now())`, me); err != nil {
+		t.Fatal(err)
+	}
 	var kept int
 	_ = db.QueryRow(ctx, `select count(*) from following where wallet = $1`, me).Scan(&kept)
 	if kept != 1 {
@@ -187,7 +197,8 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 	var left, dnc int
 	_ = db.QueryRow(ctx, `select (select count(*) from early_buys where wallet = $1) + (select count(*) from wallet_prefs where wallet = $1)
 		+ (select count(*) from follows where wallet = $1) + (select count(*) from wallet_sessions where wallet = $1)
-		+ (select count(*) from following where wallet = $1) + (select count(*) from reader_visits where wallet = $1)`, me).Scan(&left)
+		+ (select count(*) from following where wallet = $1) + (select count(*) from reader_visits where wallet = $1)
+		+ (select count(*) from card_notes where wallet = $1)`, me).Scan(&left)
 	_ = db.QueryRow(ctx, `select count(*) from do_not_collect where wallet = $1`, me).Scan(&dnc)
 	if left != 0 || dnc != 1 {
 		t.Errorf("after delete: %d rows left, do-not-collect %d", left, dnc)

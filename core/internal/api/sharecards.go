@@ -2,6 +2,9 @@ package api
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -278,17 +281,14 @@ func (s *Server) cardFor(ctx context.Context, kind, id string) (sharecard.Card, 
 // cardPNG serves GET /api/cards/{kind}/{id}.png?size=wide|square.
 func (s *Server) cardPNG(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSuffix(r.PathValue("id"), ".png")
-	note, bad := noteOf(r)
-	if bad != "" {
-		writeErr(w, http.StatusUnprocessableEntity, bad)
-		return
-	}
-	c, _, _, err := s.cardFor(r.Context(), r.PathValue("kind"), id)
+	kind := r.PathValue("kind")
+	c, _, _, err := s.cardFor(r.Context(), kind, id)
 	if err != nil {
 		writeErr(w, 404, "There is no card for this yet.")
 		return
 	}
-	withNote(&c, note)
+	n := r.URL.Query().Get("n")
+	withNote(&c, s.savedNote(r.Context(), n, kind, id))
 	rd, err := s.renderer()
 	if err != nil {
 		writeErr(w, 500, "The share image could not be drawn.")
@@ -306,16 +306,14 @@ func (s *Server) sharePage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusFound)
 		return
 	}
-	// a note the card can't take is left off, never shown as an error to
-	// whoever opens the link
-	note, bad := noteOf(r)
-	if bad != "" {
-		note = ""
-	}
+	// a reader's saved note, when the link names one for this card; any
+	// other id is left off, never shown as an error to whoever opens it
+	n := r.URL.Query().Get("n")
+	note := s.savedNote(r.Context(), n, kind, id)
 	withNote(&c, note)
 	img := fmt.Sprintf("/api/cards/%s/%s.png?size=wide", kind, id)
 	if note != "" {
-		img += "&note=" + url.QueryEscape(note)
+		img += "&n=" + url.QueryEscape(n)
 	}
 	host := s.S.Domain
 	if host == "" {
@@ -355,10 +353,10 @@ func listSource(card map[string]any) string {
 	return credit
 }
 
-// noteOf is the reader's own note for a card (?note=), and, when the card
-// can't take it, the sentence that says why.
-func noteOf(r *http.Request) (string, string) {
-	note := strings.Join(strings.Fields(r.URL.Query().Get("note")), " ")
+// noteSay is a reader's note as drawn (one line), and, when the card can't
+// take it, the sentence that says why.
+func noteSay(raw string) (string, string) {
+	note := strings.Join(strings.Fields(raw), " ")
 	if note == "" {
 		return "", ""
 	}
@@ -385,12 +383,60 @@ func withNote(c *sharecard.Card, note string) {
 	c.Alt += " The person who shared it added: \u201c" + note + "\u201d"
 }
 
-// checkNote answers GET /api/cards/note?note=: whether a note can go on a
-// card, so the page says so before drawing it.
+// checkNote answers GET /api/me/notes/check?note=: whether a note can go
+// on a card, so the page says so as the reader types.
 func (s *Server) checkNote(w http.ResponseWriter, r *http.Request) {
-	if _, bad := noteOf(r); bad != "" {
+	if _, bad := noteSay(r.URL.Query().Get("note")); bad != "" {
 		writeErr(w, http.StatusUnprocessableEntity, bad)
 		return
 	}
 	s.writeJSON(w, 200, map[string]bool{"ok": true})
+}
+
+// saveNote answers POST /api/me/notes {kind, id, note}: a signed-in
+// reader's note for one card, kept under an id the share link names.
+func (s *Server) saveNote(w http.ResponseWriter, r *http.Request) {
+	var in struct{ Kind, ID, Note string }
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&in); err != nil {
+		writeErr(w, http.StatusBadRequest, "That note could not be read.")
+		return
+	}
+	note, bad := noteSay(in.Note)
+	if bad != "" || note == "" {
+		if bad == "" {
+			bad = "Write a note first."
+		}
+		writeErr(w, http.StatusUnprocessableEntity, bad)
+		return
+	}
+	if _, _, _, err := s.cardFor(r.Context(), in.Kind, in.ID); err != nil {
+		writeErr(w, 404, "There is no card for this yet.")
+		return
+	}
+	wa := walletOf(r)
+	var id string
+	// the same note on the same card keeps its id, so a link shared twice is one link
+	if err := s.DB.QueryRow(r.Context(), `select id from card_notes where wallet = $1 and kind = $2 and target = $3 and note = $4`, wa, in.Kind, in.ID, note).Scan(&id); err != nil {
+		b := make([]byte, 6)
+		_, _ = rand.Read(b)
+		id = hex.EncodeToString(b)
+		if _, err := s.DB.Exec(r.Context(), `insert into card_notes (id, wallet, kind, target, note, created_at) values ($1, $2, $3, $4, $5, $6)`,
+			id, wa, in.Kind, in.ID, note, time.Now().UTC()); err != nil {
+			writeErr(w, http.StatusInternalServerError, msgLater)
+			return
+		}
+	}
+	s.writeJSON(w, 200, map[string]string{"n": id, "note": note})
+}
+
+// savedNote is the note saved under id for this card, or "".
+func (s *Server) savedNote(ctx context.Context, id, kind, target string) string {
+	if id == "" || len(id) > 32 {
+		return ""
+	}
+	var note string
+	if err := s.DB.QueryRow(ctx, `select note from card_notes where id = $1 and kind = $2 and target = $3`, id, kind, target).Scan(&note); err != nil {
+		return ""
+	}
+	return note
 }

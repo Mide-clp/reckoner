@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -56,9 +55,12 @@ func TestNarrativeShareCard(t *testing.T) {
 	if !strings.Contains(b, `og:image`) || !strings.Contains(b, "/api/cards/narrative/1.png?size=wide") || !strings.Contains(b, "url=/narratives/1") {
 		t.Errorf("share page:\n%s", b)
 	}
-	// a reader's note: drawn on the picture and named in its description; one the card can't take is
-	// refused on the picture and left off the link
-	note := func(path, kind, id string, h func(http.ResponseWriter, *http.Request)) *httptest.ResponseRecorder {
+	// a reader's note: saved by a signed-in reader under an id; the link and the picture name the id; an
+	// id for another card, or a note typed into the link, draws nothing
+	if _, err := db.Exec(ctx, `insert into card_notes (id, wallet, kind, target, note, created_at) values ('abc123', 'reader', 'narrative', '1', 'Called it early', now())`); err != nil {
+		t.Fatal(err)
+	}
+	get := func(path, kind, id string, h func(http.ResponseWriter, *http.Request)) *httptest.ResponseRecorder {
 		req := httptest.NewRequest("GET", path, nil)
 		req.SetPathValue("kind", kind)
 		req.SetPathValue("id", id)
@@ -66,26 +68,28 @@ func TestNarrativeShareCard(t *testing.T) {
 		h(rec, req)
 		return rec
 	}
-	if rec := note("/api/cards/narrative/1.png?note=Called+it+early", "narrative", "1.png", s.cardPNG); rec.Code != 200 || rec.Body.Len() < 1000 {
+	if rec := get("/api/cards/narrative/1.png?n=abc123", "narrative", "1.png", s.cardPNG); rec.Code != 200 || rec.Body.Len() < 1000 {
 		t.Errorf("note png %d", rec.Code)
 	}
-	if b := note("/s/narrative/1?note=Called+it+early", "narrative", "1", s.sharePage).Body.String(); !strings.Contains(b, "note=Called+it+early") || !strings.Contains(b, "added: \u201cCalled it early\u201d") {
+	if b := get("/s/narrative/1?n=abc123", "narrative", "1", s.sharePage).Body.String(); !strings.Contains(b, "n=abc123") || !strings.Contains(b, "added: \u201cCalled it early\u201d") {
 		t.Errorf("share page with a note:\n%s", b)
 	}
-	if b := note("/s/narrative/1?note=see+pump.fun", "narrative", "1", s.sharePage).Body.String(); strings.Contains(b, "note=") || strings.Contains(b, "pump.fun") {
-		t.Errorf("a link in the note reached the share page:\n%s", b)
+	if b := get("/s/narrative/2?n=abc123&note=see+pump.fun", "narrative", "1", s.sharePage).Body.String(); strings.Contains(b, "pump.fun") {
+		t.Errorf("a note typed into the link reached the share page:\n%s", b)
+	}
+	if s.savedNote(ctx, "abc123", "edition", "2026-12-06") != "" {
+		t.Error("a note shows on another card")
 	}
 	for q, want := range map[string]string{
 		strings.Repeat("a", 121):                      "up to 120 characters. This one has 121.",
 		"see pump.fun":                                "link",
 		"So11111111111111111111111111111111111111112": "address",
 	} {
-		rec := note("/api/cards/note?note="+url.QueryEscape(q), "", "", s.checkNote)
-		if rec.Code != 422 || !strings.Contains(rec.Body.String(), want) {
-			t.Errorf("%q: %d %s", q, rec.Code, rec.Body.String())
+		if _, bad := noteSay(q); !strings.Contains(bad, want) {
+			t.Errorf("%q: %q", q, bad)
 		}
 	}
-	if rec := note("/api/cards/note?note=Called+it", "", "", s.checkNote); rec.Code != 200 {
-		t.Errorf("a plain note: %d", rec.Code)
+	if n, bad := noteSay("  Called\n it "); n != "Called it" || bad != "" {
+		t.Errorf("a plain note: %q %q", n, bad)
 	}
 }
