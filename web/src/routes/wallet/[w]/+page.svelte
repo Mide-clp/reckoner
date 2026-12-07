@@ -142,6 +142,7 @@
       </div>
       <p class="note2">{N.note}</p>
     {/if}
+    <Credit of={['coingecko']} />
   </section>
 
   {@const listed = w.holdings.filter((h) => h.group === 'listed')}
@@ -173,6 +174,7 @@
       {#if !open.listed && big.length > show}<p class="fold"><button type="button" class="linkb" onclick={() => (open.listed = true)}>{N.more(big.length - show)}</button></p>{/if}
       {#if small.length}<p class="fold"><button type="button" class="linkb" onclick={() => (showDust.listed = !showDust.listed)}>{showDust.listed ? N.dustHide : N.dust(small.length)}</button></p>{/if}
       <p class="note2">{N.listedNote}</p>
+      <Credit of={['coingecko']} />
     </section>
   {/if}
   {#if unlisted.length}
@@ -208,6 +210,7 @@
       {#if !open.unlisted && big.length > show}<p class="fold"><button type="button" class="linkb" onclick={() => (open.unlisted = true)}>{N.more(big.length - show)}</button></p>{/if}
       {#if small.length}<p class="fold"><button type="button" class="linkb" onclick={() => (showDust.unlisted = !showDust.unlisted)}>{showDust.unlisted ? N.dustHide : N.dust(small.length)}</button></p>{/if}
       <p class="note2">{N.unlistedNote(money(w.line_usd), anyPad, own)}</p>
+      <Credit of={['coingecko', 'geckoterminal']} />
     </section>
   {/if}
   <p class="links"><a href={`/wallet/${addr}`}>{N.linkLists}</a><a href="/narratives">{N.linkAll}</a></p>
@@ -265,6 +268,7 @@
         </table>
       </div>
       <p class="note2">{T.note}{d.other_buys ? ' ' + T.othersNote(d.other_buys) : ''}</p>
+      <Credit of={['geckoterminal', 'coingecko']} />
     </section>
   {/if}
   {#if d.others?.length}
@@ -292,6 +296,7 @@
           </tbody>
         </table>
       </div>
+      <Credit of={['geckoterminal']} />
     </section>
   {/if}
   <p class="links"><a href={`/wallet/${addr}?view=narratives`}>{T.linkNarr(own)}</a><a href="/">{T.linkLists}</a></p>

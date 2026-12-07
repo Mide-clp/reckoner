@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Credit from '#lib/components/Credit.svelte';
   import { APP } from '#lib/copy/app';
   import '#lib/styles/hl.css';
   import '#lib/styles/app.css';
@@ -96,8 +95,8 @@
   {@render children()}
   <footer class="colophon">
     <span>
-      <!-- How it works credits every source in full where it names them; no second credit at its foot -->
-      {#if page.url.pathname !== '/method'}<Credit inline of={['coingecko', 'geckoterminal']} />{/if}{#if meta}<span style="margin-left: 14px">{shell.asRead(time(meta.read_at))}</span>{/if}
+      <!-- every source is credited beside the data it gave, so the foot carries none -->
+      {#if meta}<span>{shell.asRead(time(meta.read_at))}</span>{/if}
     </span>
     {#if meta?.last_edition}
       <span><a href={`/editions/${meta.last_edition.day}`}>{shell.latestEdition(date(meta.last_edition.day))}</a></span>
