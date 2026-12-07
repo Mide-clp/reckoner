@@ -6,6 +6,7 @@
   import { page } from '$app/state';
   import { replaceState } from '$app/navigation';
   import type { PadList, PadRow, PadShare } from '#lib/api';
+  import { untrack } from 'svelte';
   import { n, pct, usd, type Share } from '#lib/format';
   import { compare as W, kOfN, pad as PW } from '#lib/copy/pad';
 
@@ -17,7 +18,12 @@
   const q = page.url.searchParams;
   let sort = $state<Col>(COLS.includes(q.get('sort') as Col) ? (q.get('sort') as Col) : 'day');
   let up = $state(q.get('dir') === 'up');
-  let drawn = $state<string[]>((q.get('draw') ?? '').split(',').filter(Boolean).slice(0, 3));
+  // with no ?draw= the chart opens on the two busiest launchpads, so it compares before anyone ticks
+  const busiest = untrack(() => data.launchpads).filter((r) => r.id !== 'all').sort((a, b) => (b.launches_yesterday ?? 0) - (a.launches_yesterday ?? 0)).slice(0, 2).map((r) => r.id);
+  let drawn = $state<string[]>(q.has('draw') ? (q.get('draw') ?? '').split(',').filter(Boolean).slice(0, 3) : busiest);
+  // the first date of the 7-day share, said once in its header while no launchpad has one
+  const d7From = $derived(data.launchpads.some((r) => r.trading_7d?.value != null) ? null : (data.launchpads.map((r) => (r.trading_7d as PadShare | null)?.first_on).find(Boolean) ?? null));
+  const colName = (c: Col) => (c === 'd7' && d7From ? W.d7From(d7From) : W.cols[c]);
   let showQuiet = $state(false);
 
   const share = (r: PadRow, c: Col): Share | PadShare | null | undefined => (c === 'moved' ? r.moved : c === 'd1' ? r.trading_1d : c === 'd7' ? r.trading_7d : c === 'held' ? r.creator_over_10 : c === 'power' ? r.kept_power : null);
@@ -43,7 +49,7 @@
   function keep() {
     const u = new URL(page.url.href);
     u.searchParams.set('sort', sort); u.searchParams.set('dir', up ? 'up' : 'down');
-    if (drawn.length) u.searchParams.set('draw', drawn.join(',')); else u.searchParams.delete('draw');
+    u.searchParams.set('draw', drawn.join(','));
     replaceState(u, page.state);
   }
   // still trading is counted at $5,000: a launchpad whose pools start above that is marked
@@ -87,7 +93,7 @@
   {:else}
     {@const s = share(r, c)}
     {#if !s}<span class="soft">{c === 'moved' ? W.notShown : ''}</span>
-    {:else if s.value == null && (s as PadShare).first_on}<span class="soft">{W.from((s as PadShare).first_on!)}</span>
+    {:else if s.value == null && (s as PadShare).first_on}{#if !(c === 'd7' && d7From === (s as PadShare).first_on)}<span class="soft">{W.from((s as PadShare).first_on!)}</span>{/if}
     {:else if s.value == null}<span class="soft" title={W.fewHover(s.n)}>{W.few}</span>
     {:else}<span title={kOfN(s)}>{s.k === 0 ? 'None' : pct(s.value)}</span>{#if above(r, c)}<span class="dg" title={W.above(usd(r.first_pool_usd!))}> †</span>{/if}{#if s.k > 0 && pct(s.lo) !== pct(s.hi)}<small>{pct(s.lo)} to {pct(s.hi)}</small>{/if}{/if}
   {/if}
@@ -97,7 +103,7 @@
   <tr class:pinned class:child={!!r.parent}>
     <td class="tickc">{#if !pinned}<input type="checkbox" aria-label={W.draw(r.name)} checked={drawn.includes(r.id)} disabled={!drawn.includes(r.id) && drawn.length >= 3} title={!drawn.includes(r.id) && drawn.length >= 3 ? W.drawFull : undefined} onchange={() => toggle(r.id)} />{/if}</td>
     <td class="nm">{#if pinned}<b>{r.name}</b>{:else}<a href={`/launchpad/${r.id}`} title={W.open(r.name)}>{r.name}</a>{/if}</td>
-    {#each COLS as c (c)}<td class="r" data-label={W.cols[c]} class:sorted={sort === c}>{@render cell(r, c)}</td>{/each}
+    {#each COLS as c (c)}<td class="r" data-label={colName(c)} class:sorted={sort === c}>{@render cell(r, c)}</td>{/each}
   </tr>
 {/snippet}
 
@@ -118,7 +124,7 @@
   </figcaption>
 </figure>
 
-<p class="sortm"><label>{W.sortBy} <select value={sort} onchange={(e) => { sort = e.currentTarget.value as Col; up = false; keep(); }}>{#each COLS as c (c)}<option value={c}>{W.cols[c]}</option>{/each}</select></label></p>
+<p class="sortm"><label>{W.sortBy} <select value={sort} onchange={(e) => { sort = e.currentTarget.value as Col; up = false; keep(); }}>{#each COLS as c (c)}<option value={c}>{colName(c)}</option>{/each}</select></label></p>
 
 <div class="scrollx">
   <table class="t cmp">
@@ -127,7 +133,7 @@
       <th scope="col">{W.cols.name}<Help key="cmp-name" label={W.cols.name} tabbable={false} /></th>
       {#each COLS as c (c)}
         <th scope="col" class="r" aria-sort={sort === c ? (up ? 'ascending' : 'descending') : 'none'}>
-          <button type="button" class="sortb" onclick={() => sortBy(c)} title={sort === c ? W.sorted(W.cols[c], up) : undefined}>{W.cols[c]}{#if sort === c}<span aria-hidden="true">{up ? ' ↑' : ' ↓'}</span>{/if}</button><span class="hm"><Help key={HELP[c]} label={W.cols[c]} tabbable={false} /></span>
+          <button type="button" class="sortb" onclick={() => sortBy(c)} title={sort === c ? W.sorted(colName(c), up) : undefined}>{colName(c)}{#if sort === c}<span aria-hidden="true">{up ? ' ↑' : ' ↓'}</span>{/if}</button><span class="hm"><Help key={HELP[c]} label={W.cols[c]} tabbable={false} /></span>
         </th>
       {/each}
     </tr></thead>
