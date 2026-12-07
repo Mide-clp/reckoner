@@ -169,7 +169,7 @@ func Build(ctx context.Context, db *pgxpool.Pool, day time.Time) (*Edition, erro
 	end := day.Add(24 * time.Hour)
 	cut := end.Add(SealAfter)
 	ds := day.Format("2006-01-02")
-	e := &Edition{App: app.Slug, Edition: "daily", Version: 1, Day: ds, AsOf: cut, Gaps: []Gap{}}
+	e := &Edition{App: app.SlugOn(day), Edition: "daily", Version: 1, Day: ds, AsOf: cut, Gaps: []Gap{}}
 
 	// Lists: the day's tokens after 1 and 6 hours, the day before's after a day
 	e.Lists.Record = record(ctx, db, daybook.Lists, day)

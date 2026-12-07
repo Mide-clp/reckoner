@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"github.com/mide-clp/half-life/core/internal/app"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -27,7 +28,10 @@ type dayEdition struct {
 	MemoSlot   *int64     `json:"memo_slot"`
 	MemoTime   *time.Time `json:"memo_block_time"`
 	MemoTxURL  string     `json:"memo_tx_url,omitempty"`
-	Publisher  *string    `json:"publisher"`
+	// Label is the name the day's files download under and its memo starts
+	// with: half-life for the days sealed before the rename, reckoner after
+	Label     string  `json:"label"`
+	Publisher *string `json:"publisher"`
 }
 
 const dayEditionCols = `day, sha256, file, made_at, memo_status, memo_signature, memo_slot, memo_block_time, publisher`
@@ -40,6 +44,7 @@ func (s *Server) scanDayEdition(row interface{ Scan(...any) error }) (dayEdition
 	}
 	e.Day = day.Format("2006-01-02")
 	e.Memo = daybook.Memo(dayedition.Name, day, e.SHA256)
+	e.Label = app.SlugOn(day)
 	if e.MemoSig != nil && *e.MemoSig != "" {
 		e.MemoTxURL = links.TxLink(*e.MemoSig, s.S.Cluster)
 	}
@@ -203,7 +208,7 @@ func (s *Server) editionFile(w http.ResponseWriter, r *http.Request) {
 	} else {
 		w.Header().Set("Content-Type", "text/tab-separated-values; charset=utf-8")
 	}
-	w.Header().Set("Content-Disposition", `attachment; filename="half-life-`+name+`"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+e.Label+`-`+name+`"`)
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	_, _ = w.Write(b)
 }

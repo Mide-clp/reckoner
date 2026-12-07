@@ -27,7 +27,7 @@ export type LifeTables = {
 };
 export type EdGap = { part: string; from?: string; to?: string; what: string };
 export type Edition = {
-  day: string; sha256: string; file: string; made_at: string; memo: string;
+  day: string; sha256: string; file: string; made_at: string; memo: string; label: string;
   memo_status: 'unsigned' | 'sending' | 'sent' | 'confirmed' | 'failed'; memo_signature: string | null; memo_slot: number | null; memo_block_time: string | null;
   memo_tx_url?: string; publisher: string | null;
 };

@@ -38,7 +38,7 @@ type Day struct {
 
 // Memo is the text sent for kind's record of day.
 func Memo(kind string, day time.Time, sha string) string {
-	return fmt.Sprintf("%s:v1:%s:%s:%s", app.Slug, kind, day.UTC().Format("2006-01-02"), sha)
+	return fmt.Sprintf("%s:v1:%s:%s:%s", app.SlugOn(day), kind, day.UTC().Format("2006-01-02"), sha)
 }
 
 // Lines is the record of one day's list memberships: a header line, then
@@ -55,7 +55,7 @@ func Lines(ctx context.Context, db *pgxpool.Pool, day time.Time) ([]byte, int, e
 	}
 	defer rows.Close()
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "%s lists v1 %s\n", app.Slug, from.Format("2006-01-02"))
+	fmt.Fprintf(&b, "%s lists v1 %s\n", app.SlugOn(from), from.Format("2006-01-02"))
 	n := 0
 	for rows.Next() {
 		var at time.Time

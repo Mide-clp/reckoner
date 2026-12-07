@@ -257,7 +257,7 @@ var RecordKind = daybook.Kind{Name: Kind, Lines: Lines, Days: func(ctx context.C
 func Lines(ctx context.Context, db *pgxpool.Pool, day time.Time) ([]byte, int, error) {
 	day = Day(day)
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "%s narratives v1 %s\n", app.Slug, day.Format("2006-01-02"))
+	fmt.Fprintf(&b, "%s narratives v1 %s\n", app.SlugOn(day), day.Format("2006-01-02"))
 	n := 0
 	q := func(sql string, cols int) error {
 		rows, err := db.Query(ctx, sql, day)

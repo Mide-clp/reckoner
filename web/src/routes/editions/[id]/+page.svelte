@@ -183,7 +183,7 @@
         <p class="ui acts-row"><button type="button" class="btn quiet" onclick={copy}>{copied ? W.copied : W.copy}</button><button type="button" class="btn quiet" onclick={() => fileInput?.click()}>{W.hold}</button><input type="file" hidden bind:this={fileInput} onchange={hold} /></p>
         {#if held}<p class="held" role="status"><b>{held.ok ? W.holdOk : W.holdBad}</b> {held.ok ? W.holdOkWhy(held.name) : W.holdBadWhy(held.name)}</p>{/if}
         <p>{v.sealed ? W.howSealed : W.howNot}</p>
-        <p class="cmd">shasum -a 256 half-life-{v.e.file}</p>
+        <p class="cmd">shasum -a 256 {v.e.label}-{v.e.file}</p>
         {#if v.sealed && v.e.memo_signature}<p class="ui"><a href={explorer(v.e.memo_signature, d.cluster)} target="_blank" rel="noopener">{W.explorer}</a></p>{/if}
       </div>
     </section>
