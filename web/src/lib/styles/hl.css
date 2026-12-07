@@ -238,7 +238,7 @@ svg text.lb { font-size: 12px; font-weight: 600; fill: var(--ink); }
 .hit { fill: transparent; cursor: pointer; } .hit:hover + .hov, .hov.on { opacity: 1; } .hov { opacity: 0; transition: opacity var(--fast); pointer-events: none; }
 [data-pick] { cursor: pointer; } [data-pick]:hover .hovfill { fill: var(--surface-2); }
 
-/* ---------- many readers: who is looking, dialogs, first use, limits, the operator's page ---------- */
+/* ---------- many readers: who is looking, dialogs, first use, limits ---------- */
 .np .who { font: 500 14px/20px var(--sans); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 6px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--border); white-space: nowrap; background: var(--surface); }
 .np .who:hover { background: var(--surface-2); }
 .np .who.adm { padding: 0 12px; }

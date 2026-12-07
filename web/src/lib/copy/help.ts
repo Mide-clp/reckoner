@@ -72,7 +72,7 @@ export const help: Record<string, HelpEntry> = {
   'ed-gaps': { text: `Parts of the day ${APP} did not record. They are named here and never filled in later.` },
   'ed-share': { text: 'A picture of this edition to post, and a link that shows it.' },
   'col-file-what': { text: 'What the file holds.' },
-  // Section headings (operator rule 3 Dec: every heading has a tip). Designer's words where help-copy.js has them.
+  // Section headings: every heading has a tip.
   rc: { text: 'Each row is one list: how its tokens did in the day after they joined it, worst first.' },
   'home-lp': { text: 'How long new tokens from each launchpad kept trading after launch.' },
   'home-na': { text: 'Groups of coins that started beating Bitcoin together, and where each one stands now.' },
@@ -100,7 +100,7 @@ export const help: Record<string, HelpEntry> = {
   'tg-list': { text: "GeckoTerminal's busiest Solana token groups, and how their pools did against Bitcoin." },
   'wp-lists': { text: 'Paste a wallet address to see which of its buys were on a list. Nothing is signed, and the address is not kept.' },
   'wp-narr': { text: 'Paste a wallet address to see which named narratives its coins are in. Nothing is signed, and the address is not kept.' },
-  // Column headers (operator rule 3 Dec)
+  // Column headers: every column has a tip.
   'col-list': { text: 'One of the token lists on CoinGecko or GeckoTerminal. Open a row to see its tokens day by day.' },
   'col-run-day': { text: 'The UTC day of the check.' },
   'col-looked': { text: "How many of CoinGecko's coin groups were read that day." },

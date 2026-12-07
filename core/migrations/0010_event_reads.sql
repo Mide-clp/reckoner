@@ -1,4 +1,4 @@
--- Review finding 10: when each pool's liquidity events were read, so a
+-- When each pool's liquidity events were read, so a
 -- death on a pool not read since is "not read yet", never "faded away";
 -- and when each event was fetched, so events are read as of (finding 13).
 create table if not exists event_reads (

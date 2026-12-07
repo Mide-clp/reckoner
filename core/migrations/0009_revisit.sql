@@ -1,4 +1,4 @@
--- Review finding 7: token info is read again at 7 days for launches still
+-- Token info is read again at 7 days for launches still
 -- alive. Listing and sectors carry when they were read, so a table read as
 -- of a time sees only what was known then (finding 13).
 alter table launches add column if not exists listed_at timestamptz;
