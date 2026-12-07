@@ -162,6 +162,15 @@ var reckonerNote = func() sharecard.Card {
 	return c
 }()
 
+// The narrative card on a 30-day span with 8 days so far: the line takes the left 7/30 of the width.
+var reckonerSpan = func() sharecard.Card {
+	c := reckonerNarrative
+	ch := *c.Chart
+	ch.Span = 30
+	c.Chart = &ch
+	return c
+}()
+
 func renderer(t *testing.T, th sharecard.Theme, o sharecard.Options) *sharecard.Renderer {
 	t.Helper()
 	r, err := sharecard.New(th, o)
@@ -186,6 +195,7 @@ func TestGolden(t *testing.T) {
 		{"reckoner-list", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerList }},
 		{"reckoner-narrative", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerNarrative }},
 		{"reckoner-note", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerNote }},
+		{"reckoner-span", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerSpan }},
 	}
 	for _, tc := range cases {
 		r := renderer(t, tc.theme, sharecard.Options{})
@@ -566,5 +576,37 @@ func TestNote(t *testing.T) {
 	r.Serve(rec, httptest.NewRequest("GET", "/r/x/card.png", nil), c, sharecard.Wide)
 	if rec.Code != 422 {
 		t.Errorf("status %d, want 422", rec.Code)
+	}
+}
+
+// A Span no longer than the points changes nothing, and a longer one leaves the right of the chart empty.
+func TestChartSpan(t *testing.T) {
+	r := renderer(t, reckoner.Theme(), sharecard.Options{})
+	img := func(span int) image.Image {
+		c := reckonerNarrative
+		ch := *c.Chart
+		ch.Span = span
+		c.Chart = &ch
+		m, err := r.Image(c, sharecard.Wide)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	base := img(0)
+	for _, span := range []int{-3, 1, 7} {
+		if n, _ := diff(img(span), base); n != 0 {
+			t.Errorf("span %d: %d pixels differ from no span", span, n)
+		}
+	}
+	if n, _ := diff(img(30), base); n == 0 {
+		t.Error("span 30 drew the same as no span")
+	}
+	c := reckonerNarrative
+	ch := *c.Chart
+	ch.Span = 30
+	c.Chart = &ch
+	if r.Key(c, sharecard.Wide) == r.Key(reckonerNarrative, sharecard.Wide) {
+		t.Error("a span did not change the key")
 	}
 }

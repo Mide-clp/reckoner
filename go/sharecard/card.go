@@ -106,7 +106,9 @@ type Finding struct {
 // at Value (hollow when Hollow), on one scale from Min to Max (both 0: fitted to the rows and zero), with a
 // dashed upright at zero labelled Zero. Kind LineChart draws Points (shares, 0 is no change) from left to right
 // after an upright labelled Start, against a dashed line at zero labelled Ref; Trend "down" draws it in the
-// figure colour.
+// figure colour. Span, when larger than len(Points)-1, is the number of steps the width stands for: the points
+// take len(Points)-1 of them from the left and the rest of the width stays empty (30 for a month of days that
+// has only 7 so far). 0 spreads the points across the whole width.
 type Chart struct {
 	Kind   ChartKind `json:"kind"`
 	Rows   []Range   `json:"rows,omitempty"`
@@ -117,6 +119,7 @@ type Chart struct {
 	Start  string    `json:"start,omitempty"`
 	Ref    string    `json:"ref,omitempty"`
 	Trend  string    `json:"trend,omitempty"`
+	Span   int       `json:"span,omitempty"`
 }
 
 // ChartKind names a Chart's drawing.
