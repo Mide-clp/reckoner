@@ -526,7 +526,9 @@ func (r *Renderer) chart(img *image.RGBA, ch *Chart, sg statementGeometry, x, y,
 		for _, v := range ch.Points {
 			lo, hi = math.Min(lo, v), math.Max(hi, v)
 		}
-		n := math.Max(1, float64(len(ch.Points)-1))
+		// Span, when longer than the points, fixes the steps across the width: the line takes its share from
+		// the left and the rest stays empty, so a few days are not stretched across the card.
+		n := math.Max(1, math.Max(float64(len(ch.Points)-1), float64(ch.Span)))
 		px := func(i int) float64 { return x + 4 + (w-8)*float64(i)/n }
 		py := func(v float64) float64 { return y + 8 + (h-16)*(1-(v-lo)/(hi-lo)) }
 		dashed(img, x, py(0), x+w, py(0), 2, 6, 5, p.border)
