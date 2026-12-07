@@ -93,9 +93,7 @@
      the day-later one is not ready; a cell with too few says how many so far, or "Not yet" when none, never "0 of 0" -->
 {#snippet cell(p: CardPart, h: '1h' | '6h' | '24h', label: string, band: { lo: number; hi: number } | null = null)}
   {@const x = p.at[h]}
-  <Since />
-
-{#if x.n >= (card?.min_tokens ?? 30)}
+  {#if x.n >= (card?.min_tokens ?? 30)}
     {#if h === '24h'}
       <td class="fig" data-label={label}><div class="fp">
         <svg viewBox="0 0 {PW} 28" preserveAspectRatio="none" aria-hidden="true">
@@ -143,6 +141,7 @@
     {/if}
     <RecordLine text={`${W.record(v.from ? longDate(card.from!) : '')} ${card.records?.on_solana ? W.proof : W.proofNot}`} link={card.records?.latest ? { href: memoUrl(card.records.latest.signature, card.cluster), text: W.proofLink } : null} />
   </section>
+  <Since />
 
   <section class="sec" aria-labelledby="rc-h">
     {#if !v.any24}
