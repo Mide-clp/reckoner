@@ -151,7 +151,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	// the day's wallet checks, used and allowed, for this reader
 	var checks any
 	if s.Hooks.Checks != nil {
-		used, limit := s.Hooks.Checks(r.Context(), s.reader(r))
+		used, limit := s.Hooks.Checks(r.Context(), s.reader(nil, r))
 		checks = map[string]int{"used": used, "limit": limit}
 	}
 	if wa == "" {

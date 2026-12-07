@@ -72,6 +72,7 @@ export const method = {
     cols: { who: 'Who', what: 'What is held', long: 'For how long' },
     rows: [
       ['A reader with no account', 'Nothing. The theme you chose stays in your own browser.', ''],
+      ['A wallet you paste', "A random visitor number in a cookie, set on your first check, so each browser's daily checks are counted apart. It holds no name or address.", '1 year'],
       ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask, kept so a second look is quick', '10 minutes'],
       ['A wallet you paste', 'A count of today\'s look-ups, with no address', 'Until the end of the day (UTC)'],
       ['A signed-in wallet', 'That you are signed in', '30 days from signing in'],

@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"github.com/mide-clp/half-life/core/internal/collect"
 	"net/http"
 	"sort"
@@ -63,7 +65,7 @@ func (s *Server) listedBuys(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, msgLater)
 		return
 	}
-	visitor := s.reader(r)
+	visitor := s.reader(w, r)
 	ts, at, err := s.Hooks.Trades(r.Context(), addr, visitor)
 	if err != nil {
 		limited(w, err)
@@ -306,7 +308,7 @@ func (s *Server) walletNarratives(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, msgLater)
 		return
 	}
-	visitor := s.reader(r)
+	visitor := s.reader(w, r)
 	hs, total, at, err := s.Hooks.Holdings(r.Context(), addr, visitor)
 	if err != nil {
 		limited(w, err)
@@ -592,17 +594,39 @@ func (s *Server) wholeHolding(ctx context.Context, hs []cg.Holding, coinOf map[s
 	return out, nil
 }
 
-// reader names who a wallet check is for: the signed-in wallet, or else the
-// network address and browser of a reader with no session.
-func (s *Server) reader(r *http.Request) string {
+// reader names who a wallet check is for: the signed-in wallet in this
+// browser, or else, with no session, the visitor's cookie on its network
+// address. The cookie is made on a reader's first wallet check; with w nil
+// (counting only) none is made.
+func (s *Server) reader(w http.ResponseWriter, r *http.Request) string {
 	if s.acct != nil {
 		if wa := s.acct.Wallet(r); wa != "" {
-			return collect.SignedIn(wa)
+			return collect.SignedIn(wa, r.UserAgent())
 		}
 	}
 	address := r.RemoteAddr
 	if s.lim != nil {
 		address = s.lim.Client(r)
 	}
-	return collect.SignedOut(address, r.UserAgent())
+	return collect.SignedOut(address, visitorCookie(w, r))
 }
+
+// visitorCookie is the reader's visitor id: a random value kept a year in
+// a cookie of its own, made on the first visit. It names no one; it only
+// tells one browser's daily checks from another's on a shared network.
+func visitorCookie(w http.ResponseWriter, r *http.Request) string {
+	if c, err := r.Cookie(visitorName); err == nil && len(c.Value) == 32 {
+		return c.Value
+	}
+	if w == nil {
+		return ""
+	}
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	v := hex.EncodeToString(b)
+	http.SetCookie(w, &http.Cookie{Name: visitorName, Value: v, Path: "/", MaxAge: 365 * 24 * 3600, HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"})
+	return v
+}
+
+const visitorName = "visitor"

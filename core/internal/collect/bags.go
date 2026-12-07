@@ -123,11 +123,11 @@ var (
 )
 
 // SignedIn marks a reader's wallet in the visitor a read is made for.
-func SignedIn(wallet string) string { return "in\x00" + wallet }
+func SignedIn(wallet, browser string) string { return "in\x00" + wallet + "\x00" + browser }
 
-// SignedOut is a reader with no session: a network address and the browser
-// it says it is.
-func SignedOut(address, browser string) string { return "out\x00" + address + "\x00" + browser }
+// SignedOut is a reader with no session: a network address and the
+// visitor cookie its browser holds.
+func SignedOut(address, cookie string) string { return "out\x00" + address + "\x00" + cookie }
 
 type dayCount struct {
 	host string
@@ -138,8 +138,9 @@ type dayCount struct {
 // checks are the day's counters a reader's wallet check is held to.
 func (b *Bags) checks(kind, visitor string) []dayCount {
 	parts := strings.SplitN(visitor, "\x00", 3)
-	if len(parts) == 2 && parts[0] == "in" {
-		return []dayCount{{b.allowanceHost(kind+"u", parts[1]), ChecksSignedIn, ErrChecksSignedIn}}
+	if parts[0] == "in" {
+		// a signed-in wallet in one browser
+		return []dayCount{{b.allowanceHost(kind+"u", strings.Join(parts[1:], "\x00")), ChecksSignedIn, ErrChecksSignedIn}}
 	}
 	address := visitor
 	if len(parts) == 3 {
