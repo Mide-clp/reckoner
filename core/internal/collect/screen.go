@@ -157,19 +157,26 @@ func (d *Deps) Members(ctx context.Context) error {
 	return d.leftOut(ctx, c, day)
 }
 
-// LeftOutGroups are CoinGecko's groups whose coins follow the dollar or
-// another coin: stablecoins and wrapped, bridged and staked coins never
-// count in a narrative. Every coin among the 250
-// largest of the first four is left out. CoinGecko also tags some coins
+// LeftOutGroups are CoinGecko's groups whose coins follow the dollar, a
+// price outside crypto or another coin: stablecoins, fund-like coins (index
+// tokens, tokenized funds, treasuries, credit, stocks and commodities) and
+// wrapped, bridged and staked coins never count in a narrative. Every coin
+// among the 250 largest of the first leftOutAlways groups is left out. CoinGecko also tags some coins
 // that only have a wrapped or staked copy (SPX6900 in bridged-tokens, Lista
 // in liquid-staking-tokens on 5 Dec), so from the other groups a coin is
 // left out only when its own id or name says it is wrapped, bridged or
 // staked.
 var LeftOutGroups = []string{"stablecoins", "synthetic-dollar", "yield-bearing-stablecoins", "bridged-stablecoins",
+	// fund-like: a basket or an asset held for its holders
+	"defi-index", "defi-pulse-index-dpi", "index-coop-metaverse-index", "nft-index",
+	"tokenized-exchange-traded-funds-etfs", "tokenized-exchange-traded-product-etps", "tokenized-commodity-exchange-traded-products-etps",
+	"tokenized-closed-end-funds-cefs", "tokenized-money-market-fund-mmfs", "tokenized-treasuries", "tokenized-non-us-government-securities",
+	"tokenized-credit", "tokenized-private-credit", "tokenized-stock", "tokenized-pre-ipo-stocks", "tokenized-gold", "tokenized-silver",
+	"tokenized-commodities", "tokenized-bank-deposit",
 	"wrapped-tokens", "bridged-tokens", "liquid-staking-tokens", "liquid-restaking-tokens", "liquid-staked-eth", "liquid-staked-sol", "liquid-staked-btc"}
 
 // leftOutAlways is how many of LeftOutGroups leave out every coin in them.
-const leftOutAlways = 4
+const leftOutAlways = 23
 
 var wrappedName = regexp.MustCompile(`(?i)wrap|bridg|stak|^w[a-z]{2,4}$`)
 
