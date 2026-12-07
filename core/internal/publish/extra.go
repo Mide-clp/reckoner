@@ -2,6 +2,7 @@ package publish
 
 import (
 	"fmt"
+	"github.com/mide-clp/half-life/core/internal/app"
 	"sort"
 	"strings"
 	"time"
@@ -246,7 +247,7 @@ func (r *Result) computeSectors() {
 		sh := lifetable.NewShare(c.k, c.n)
 		f := figures.FromShare(fid, "Still trading at 7 days, tokens in the theme "+id, sh,
 			figures.Scope{Launchpad: All, Definition: "liquid_5k", From: from, To: r.AsOf, Age: "7d", Split: "sector:" + id}, r.AsOf)
-		f.Definition = "A token's themes are its CoinGecko categories as read when it was first followed (a later read reaches only the tokens still trading, so it is not used here), mapped to Half-Life's kept list of Solana themes. A token with no theme is counted under No theme, not dropped. Still trading means the pool held $5,000 or more at the 7-day check."
+		f.Definition = "A token's themes are its CoinGecko categories as read when it was first checked, mapped to " + app.Name + "'s kept list of Solana themes. A later read reaches only the tokens still trading, so it is not used here. A token with no theme is counted under No theme, not dropped. Still trading means the pool held $5,000 or more at the 7-day check."
 		f.Counts["launches"] = c.all
 		r.Figures[fid] = f
 		return SectorRow{ID: id, Launches: c.all, Survival7d: sh, FigureID: fid}

@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"github.com/mide-clp/half-life/core/internal/app"
 	"net"
 	"net/http"
 	"net/url"
@@ -61,7 +62,7 @@ func (s *Server) user(h http.HandlerFunc) http.HandlerFunc {
 		if o := r.Header.Get("Origin"); o != "" {
 			d, ok := s.domain(r)
 			if u, err := url.Parse(o); err != nil || !ok || u.Host != d {
-				writeErr(w, http.StatusForbidden, "This change must come from the Half-Life site itself.")
+				writeErr(w, http.StatusForbidden, "This change must come from the "+app.Name+" site itself.")
 				return
 			}
 		}

@@ -99,7 +99,7 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 		"definitions":    lifetable.Definitions, "ages": agesOut(res),
 		"first_figure": firstFigures(res),
 		"older_cohorts": map[string]any{"on": false,
-			"note": "Tokens launched before Half-Life began to check are not read. For pools launched 7 days ago, CoinGecko returns about one in five. That is 184 pump.fun pools a half-hour, against 650 to 2,400 launched in a half-hour now. At 30 days it returns almost none, by a rule Half-Life cannot see. A table of that remainder would be biased. Each age's numbers start when the tokens checked reach it (first_figure). Checked 3 December 2026."},
+			"note": "Tokens launched before "+app.Name+" began to check are not read. For pools launched 7 days ago, CoinGecko returns about one in five. That is 184 pump.fun pools a half-hour, against 650 to 2,400 launched in a half-hour now. At 30 days it returns almost none, by a rule "+app.Name+" cannot see. A table of that remainder would be biased. Each age's numbers start when the tokens checked reach it (first_figure). Checked 3 December 2026."},
 	})
 }
 

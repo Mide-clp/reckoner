@@ -32,7 +32,7 @@ const (
 
 // Errors a sign-in can fail with; each reads as a sentence.
 var (
-	ErrMessage   = errors.New("the signed message is not the one Half-Life asked for")
+	ErrMessage   = errors.New("the signed message is not the one " + app.Name + " asked for")
 	ErrNonce     = errors.New("the sign-in request has expired or was already used; start again")
 	ErrSignature = errors.New("the signature does not match the wallet")
 )

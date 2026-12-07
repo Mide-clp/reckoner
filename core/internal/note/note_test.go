@@ -57,7 +57,7 @@ func TestSurvivalTenCases(t *testing.T) {
 		{Survival{Scope: "pump.fun", From: from, To: to, N: 9000, Age: "7d", Def: def("liquid_1k"), Share: share(900, 6000), HalfLife: "6h"},
 			"6,000 of 9,000 pump.fun tokens followed between 30 November and 6 December have a 7-day check. Of those, 15% were still trading at the $1,000 line after 7 days. The likely range is 14% to 16%. Half were gone by the 6-hour check."},
 		{Survival{Scope: "LaunchLab", From: from, To: to, N: 12, Age: "7d", Def: def("liquid_5k"), Share: share(1, 12)},
-			"Only 12 LaunchLab tokens reached 7 days. Half-Life prints a share from 30 tokens up, so there is no figure yet."},
+			"Only 12 LaunchLab tokens reached 7 days. Reckoner prints a share from 30 tokens up, so there is no figure yet."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 500, Age: "7d", Def: def("liquid_5k"), Due: &due, HalfLife: "1h"},
 			"Of 500 Solana tokens followed between 30 November and 6 December, none is 7 days old yet. The first 7-day figure is due 11 December. Half were gone by the 1-hour check."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 0, Age: "7d", Def: def("liquid_5k")},
@@ -69,7 +69,7 @@ func TestSurvivalTenCases(t *testing.T) {
 		{Survival{Scope: "Solana", From: from, To: to, N: 100, Age: "7d", Def: def("liquid_5k"), Share: share(0, 30), HalfLife: "1h"},
 			"30 of 100 Solana tokens followed between 30 November and 6 December have a 7-day check. Of those, 0% were still trading after 7 days. The likely range is 0% to 8.3%. Half were gone by the 1-hour check."},
 		{Survival{Scope: "Moonshot", From: from, To: to, N: 29, Age: "7d", Def: def("liquid_5k"), Share: share(3, 29)},
-			"Only 29 Moonshot tokens reached 7 days. Half-Life prints a share from 30 tokens up, so there is no figure yet."},
+			"Only 29 Moonshot tokens reached 7 days. Reckoner prints a share from 30 tokens up, so there is no figure yet."},
 		{Survival{Scope: "Solana", From: from, To: to, N: 18420, Age: "7d", Def: def("liquid_5k"), Share: share(310, 10000)},
 			"10,000 of 18,420 Solana tokens followed between 30 November and 6 December have a 7-day check. Of those, 3.1% were still trading after 7 days. The likely range is 2.8% to 3.4%."},
 	}
@@ -111,7 +111,7 @@ func TestNoteCappedAtSix(t *testing.T) {
 }
 
 func TestSourceLine(t *testing.T) {
-	if s := SourceLine(asOf, "live"); s != "Half-Life, as read 9 December 2026. Data provided by CoinGecko. On-chain data provided by GeckoTerminal." {
+	if s := SourceLine(asOf, "live"); s != "Reckoner, as read 9 December 2026. Data provided by CoinGecko. On-chain data provided by GeckoTerminal." {
 		t.Fatal(s)
 	}
 }

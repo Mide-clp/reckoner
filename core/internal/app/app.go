@@ -5,7 +5,7 @@ package app
 import "github.com/mide-clp/longtail-platform/go/sharecard"
 
 // Name is the display name every page, file, embed and sentence uses.
-const Name = "Half-Life"
+const Name = "Reckoner"
 
 // Slug names the app to outside services (User-Agent) and in memos.
 const Slug = "half-life"
