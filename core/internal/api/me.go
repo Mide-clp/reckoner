@@ -8,7 +8,6 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"slices"
 	"strings"
 	"time"
 
@@ -164,10 +163,6 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	}
 	if t := s.lastVisit(r, wa, false); t != nil {
 		out["last_visit"] = *t
-	}
-	// only an admin's own answer says so
-	if slices.Contains(s.S.AdminWallets, wa) {
-		out["admin"] = true
 	}
 	s.writeJSON(w, 200, out)
 }

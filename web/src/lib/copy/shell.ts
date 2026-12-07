@@ -48,7 +48,6 @@ export const shell = {
 export const signin = {
   button: 'Sign in',
   yours: 'Your wallet',
-  admin: 'Admin',
   yoursTitle: (short: string) => `Your wallet. Signed in as ${short}`,
   kicker: 'Sign in',
   close: 'Close',
@@ -94,24 +93,6 @@ export const signin = {
   delBody: `This cannot be undone. What you follow and your last visit are removed, and you will be signed out everywhere. Your results stay on the pages, because ${APP} never stored them.`,
   delDo: 'Delete my data',
   delDone: 'Your data is deleted and you are signed out.',
-};
-
-/** The admin page: shown only to a signed-in admin wallet. */
-export const admin = {
-  title: 'Admin',
-  lead: 'Only admin wallets see this page.',
-  running: 'Updates are running.',
-  paused: (t: string) => `Updates are paused${t ? ` since ${t}` : ''}.`,
-  pause: 'Pause updates',
-  resume: 'Resume updates',
-  calls: (k: string, of: string) => `${k} of ${of} CoinGecko calls used today (UTC).`,
-  publisher: (sol: string) => `The publisher holds ${sol} SOL for memos.`,
-  noPublisher: 'The publisher key is not loaded.',
-  keys: { h: 'Keys', coingecko: 'CoinGecko key', rpc: 'Own Solana RPC', publisher: 'Publisher key', yes: 'In place', no: 'Missing' },
-  loopsH: 'What runs by itself',
-  cols: { job: 'Part', when: 'When', state: 'State', last: 'Last finished', calls: 'Calls today', error: 'Last error' },
-  failed: 'The change was not saved. Try again.',
-  loading: 'Loading',
 };
 
 /** Following, and what changed since the reader's last visit. */

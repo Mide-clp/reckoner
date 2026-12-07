@@ -27,8 +27,7 @@ type Config struct {
 	PublisherKeyFile string // made on first start in live mode when missing
 	Cluster          string // the cluster the publisher key signs on (default mainnet-beta)
 	AdminToken       string
-	AdminWallets     []string // Solana addresses whose sign-in opens the admin page (HALFLIFE_ADMIN_WALLETS, comma-separated)
-	DailyCalls       int      // CoinGecko calls a day for the whole app, across loops (HALFLIFE_DAILY_CALLS)
+	DailyCalls       int // CoinGecko calls a day for the whole app, across loops (HALFLIFE_DAILY_CALLS)
 }
 
 func env(k, def string) string {
@@ -70,7 +69,6 @@ func loadConfig() Config {
 		PublisherKeyFile: env("PUBLISHER_KEY_FILE", filepath.Join(datadir.KeysDir(), "half_life_publisher.json")),
 		Cluster:          env("HALFLIFE_CLUSTER", "mainnet-beta"),
 		AdminToken:       keys.Value("HALFLIFE_ADMIN_TOKEN"),
-		AdminWallets:     list(env("HALFLIFE_ADMIN_WALLETS", "")),
 		DailyCalls:       atoi(env("HALFLIFE_DAILY_CALLS", "12500"), 12500),
 	}
 }

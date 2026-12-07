@@ -2,9 +2,9 @@
 export type Followed = { id: string; name?: string };
 export type Kind = 'launchpad' | 'narrative' | 'wallet';
 export const me = $state<{
-  ready: boolean; wallet: string | null; admin: boolean;
+  ready: boolean; wallet: string | null;
   following: Record<Kind, Followed[]>; lastVisit: string | null; checks: { used: number; limit: number } | null; maxWallets: number;
-}>({ ready: false, wallet: null, admin: false, following: { launchpad: [], narrative: [], wallet: [] }, lastVisit: null, checks: null, maxWallets: 10 });
+}>({ ready: false, wallet: null, following: { launchpad: [], narrative: [], wallet: [] }, lastVisit: null, checks: null, maxWallets: 10 });
 
 const none = (): Record<Kind, Followed[]> => ({ launchpad: [], narrative: [], wallet: [] });
 
@@ -13,12 +13,11 @@ export async function loadMe() {
     const r = await fetch('/api/me', { headers: { accept: 'application/json' } });
     const b = r.ok ? await r.json() : null;
     me.wallet = b?.signed_in ? b.wallet : null;
-    me.admin = !!b?.signed_in && b.admin === true;
     me.following = { ...none(), ...(b?.following ?? {}) };
     me.lastVisit = b?.last_visit ?? null;
     me.checks = b?.wallet_checks ?? null;
     me.maxWallets = b?.max_wallets ?? 10;
-  } catch { me.wallet = null; me.admin = false; me.following = none(); }
+  } catch { me.wallet = null; me.following = none(); }
   me.ready = true;
 }
 
@@ -30,7 +29,7 @@ export async function send(method: string, path: string, body?: unknown) {
   return b;
 }
 
-const forget = () => { me.wallet = null; me.admin = false; me.following = none(); me.lastVisit = null; };
+const forget = () => { me.wallet = null; me.following = none(); me.lastVisit = null; };
 export async function signOut() { await send('POST', '/api/auth/signout'); forget(); }
 export async function deleteMyData() { await send('DELETE', '/api/me'); forget(); }
 

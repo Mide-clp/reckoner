@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"os"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,18 +27,15 @@ import (
 // Settings are fixed at start.
 type Settings struct {
 	AdminToken string
-	// AdminWallets are the Solana addresses whose sign-in opens the admin
-	// page and its routes (HALFLIFE_ADMIN_WALLETS)
-	AdminWallets []string
-	WebDir       string
-	RecordsDir   string          // the daily editions and the day's other files
-	Secrets      []string        // values that must never appear in a response
-	SecretsOf    func() []string // the same, read again for each response (key files change)
-	SolanaRPC    string          // what the browser's Verify reads (public)
-	Cluster      string          // mainnet-beta or devnet
-	TrustProxy   bool            // the server sits behind our own proxy (X-Forwarded-For)
-	Domain       string          // the site's host, named in the sign-in message
-	DailyCalls   int             // the app's CoinGecko calls a UTC day, for the meter
+	WebDir     string
+	RecordsDir string          // the daily editions and the day's other files
+	Secrets    []string        // values that must never appear in a response
+	SecretsOf  func() []string // the same, read again for each response (key files change)
+	SolanaRPC  string          // what the browser's Verify reads (public)
+	Cluster    string          // mainnet-beta or devnet
+	TrustProxy bool            // the server sits behind our own proxy (X-Forwarded-For)
+	Domain     string          // the site's host, named in the sign-in message
+	DailyCalls int             // the app's CoinGecko calls a UTC day, for the meter
 }
 
 // Erratum says a source failed.
@@ -144,7 +140,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "There is nothing at this address.")
 	})
-	m.Handle("/", spa(s.S.WebDir, s.adminWallet))
+	m.Handle("/", spa(s.S.WebDir))
 	return securityHeaders(s.fairUse(m))
 }
 
@@ -170,44 +166,23 @@ func (s *Server) ready(h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// isAdmin is true for a request signed in with an admin wallet, or one
-// carrying the admin token (for scripts).
+// isAdmin is true for a request carrying the operator's token from the keys
+// folder. The operator's controls are API only; no page links to them.
 func (s *Server) isAdmin(r *http.Request) bool {
-	return s.adminWallet(r) || s.adminToken(r)
-}
-
-func (s *Server) adminToken(r *http.Request) bool {
 	got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	return s.guard.Configured() && got != "" && s.guard.TokenMatches(got)
 }
 
-// adminWallet is true when the request's sign-in is one of the admin wallets.
-func (s *Server) adminWallet(r *http.Request) bool {
-	if len(s.S.AdminWallets) == 0 {
-		return false
-	}
-	wa := s.acct.Wallet(r)
-	return wa != "" && slices.Contains(s.S.AdminWallets, wa)
-}
-
-// write lets a request through only for an admin: a sign-in with an admin
-// wallet, or the admin token. Anyone else gets the same 404 as an address
-// that does not exist. A change made from a sign-in must come from this
-// site, as JSON, like a reader's own changes.
+// write lets a request through only with the operator's token. Anyone
+// else, signed in or not, gets the same 404 as an address that does not
+// exist.
 func (s *Server) write(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case s.adminToken(r):
-			h(w, r)
-		case s.adminWallet(r):
-			if r.Method == http.MethodGet || r.Method == http.MethodHead {
-				h(w, r)
-				return
-			}
-			s.user(h)(w, r)
-		default:
+		if !s.isAdmin(r) {
 			writeErr(w, http.StatusNotFound, "There is nothing at this address.")
+			return
 		}
+		h(w, r)
 	}
 }
 
@@ -266,7 +241,7 @@ var pages = regexp.MustCompile(`^/(launchpads|narratives|editions|method|guide|(
 // for every other path so client routes resolve. An address the app has no
 // page for gets the shell with 404; the shell shows its not-found page and
 // the address stays as typed.
-func spa(dir string, admin func(*http.Request) bool) http.Handler {
+func spa(dir string) http.Handler {
 	fs := http.FileServer(http.Dir(dir))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
@@ -288,8 +263,7 @@ func spa(dir string, admin func(*http.Request) bool) http.Handler {
 			if _, err := os.Stat(dir + f); err != nil {
 				continue
 			}
-			// the admin page exists only for a signed-in admin wallet
-			if pages.MatchString(p) || (strings.TrimSuffix(p, "/") == "/admin" && admin != nil && admin(r)) {
+			if pages.MatchString(p) {
 				http.ServeFile(w, r, dir+f)
 				return
 			}

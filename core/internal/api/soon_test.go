@@ -9,7 +9,7 @@ import (
 // Without the web app, the home address says the pages are missing, any
 // other address is a 404, and nothing is a broken page or a script.
 func TestNoWebBuild(t *testing.T) {
-	h := spa(t.TempDir(), nil)
+	h := spa(t.TempDir())
 	for _, c := range []struct {
 		path, want string
 		code       int

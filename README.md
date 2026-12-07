@@ -46,10 +46,19 @@ Keys live in the keys folder, `KEYS_DIR` (default `./data/keys`). Each file hold
 | `coingecko_api_key` | CoinGecko Pro key; turns on live collection | You |
 | `solana_rpc_url` | Solana RPC for account reads and memos (default: public mainnet). It may carry its own key; it is never served or logged | You (optional) |
 | `half_life_publisher.json` | The key that signs each edition's memo | Half-Life, on first live start. Its address is in the log; send it a little SOL to pay for memos |
-| `halflife_admin_token` | The admin token, for scripts and `curl` (pause updates, see key usage) | Half-Life, on first start |
+| `halflife_admin_token` | The operator's token for the operator controls below | Half-Life, on first start |
 
-To become admin, put your Solana wallet address in `HALFLIFE_ADMIN_WALLETS` in `.env` (comma-separated for more than one) and restart.
-Then sign in with that wallet: an Admin entry appears in the top bar. Nobody else sees it, and its routes answer 404 to them. The admin token file is for scripts and `curl` only.
+## Operator controls
+
+The operator controls are API only; no page shows them. Each needs the token from the keys folder, and answers 404 without it.
+
+```sh
+T="Authorization: Bearer $(cat data/keys/halflife_admin_token)"
+curl -s -H "$T" http://localhost:8802/api/ops                # loops, CoinGecko calls today, keys in place, publisher balance
+curl -s -H "$T" http://localhost:8802/api/pipeline           # what each part has collected
+curl -s -H "$T" -X POST http://localhost:8802/api/collect/pause    # pause collecting
+curl -s -H "$T" -X POST http://localhost:8802/api/collect/resume   # resume collecting
+```
 
 Readers never see or give a key. The wallet paste takes a public address only: nothing is signed, and the address is not stored.
 

@@ -101,7 +101,6 @@
 {#if me.ready}
   {#if me.wallet}
     <a class="who" href={`/wallet/${me.wallet}`} title={T.yoursTitle(short(me.wallet))} aria-current={mine ? 'page' : undefined}><span class="av" aria-hidden="true">{me.wallet.slice(0, 2)}</span><span class="addr">{T.yours}</span></a>
-    {#if me.admin}<a class="who adm" href="/admin" aria-current={page.url.pathname === '/admin' ? 'page' : undefined}>{T.admin}</a>{/if}
   {:else}
     <button type="button" class="who in" onclick={start}>{T.button}</button>
   {/if}
