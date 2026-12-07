@@ -28,10 +28,12 @@
   let data = $state<ListedBuys | null>(null);
   let nd = $state<{ w: WalletNarratives; all: Named[] } | null>(null);
   let refused = $state('');
+  // a daily limit: trying again today does not help, so no Try again
+  let daily = $state(false);
   let failed = $state(false);
   function load(w: string, v: string) {
-    data = null; nd = null; refused = ''; failed = false;
-    const no = (e: unknown) => (e instanceof Refused ? (refused = e.message) : (failed = true));
+    data = null; nd = null; refused = ''; daily = false; failed = false;
+    const no = (e: unknown) => (e instanceof Refused ? ((refused = e.message), (daily = e.status === 429)) : (failed = true));
     if (v === 'narratives') Promise.all([walletNarratives(w), named()]).then(([x, a]) => (nd = { w: x, all: a.named })).catch(no);
     else listedBuys(w).then((d) => (data = d)).catch(no);
   }
@@ -83,10 +85,10 @@
 {:else if failed}
   <section class="err"><h1>{L.wallet.failed}</h1><p><button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button></p></section>
 {:else if refused}
-  {#if /Sign in/.test(refused)}
+  {#if /sign in/i.test(refused)}
     <section class="err"><h1>{refused}</h1><p><button class="btn accent" onclick={() => window.dispatchEvent(new Event('sign-in'))}>{signin.button}</button> <a href="/">{T.linkLists}</a></p></section>
   {:else}
-    <section class="err"><h1>{refused}</h1><p><button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button> <a href="/">{T.linkLists}</a></p></section>
+    <section class="err"><h1>{refused}</h1><p>{#if !daily}<button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button> {/if}<a href="/">{T.linkLists}</a></p></section>
   {/if}
 {:else if !ready}
   <section class="hb solo" aria-busy="true"><p role="status" class="note2">{view === 'narratives' ? N.loading : L.wallet.loading}</p><div class="sk sk-h"></div><div class="sk sk-t"></div></section>

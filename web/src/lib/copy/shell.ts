@@ -153,6 +153,6 @@ export const following = {
   limit: (limit: number, left: number) => [`Without signing in you can check ${limit} wallets a day.`, `${left} left today.`],
   limitGo: 'Sign in for more',
   signInGo: 'Sign in',
-  atLimit: (limit: number) => [`You have checked ${limit} wallets today.`, 'That is the daily number without signing in. It starts again at 00:00 UTC.'],
+  atLimit: (limit: number) => ["You've reached today's limit for wallet checks.", `More at 00:00 UTC, or sign in for more than ${limit} a day.`],
   atLimitGo: 'Sign in to check more',
 };

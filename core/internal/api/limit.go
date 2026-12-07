@@ -152,10 +152,10 @@ func seconds(n int) string {
 // What a visitor is told at a limit: one short neutral line, never a
 // budget, a count or a provider. The limits themselves stay here.
 const (
-	msgDaily = "Daily limit reached, resets at 00:00 UTC."
+	msgDaily = "You've reached today's limit for wallet checks. More at 00:00 UTC."
 	msgLater = "Try again later."
 	// a reader who is not signed in, at the day's wallet checks
-	msgSignIn = "Daily limit reached, resets at 00:00 UTC. Sign in to check up to 25 wallets a day."
+	msgSignIn = "You've reached today's limit for wallet checks. More at 00:00 UTC, or sign in for up to 25 a day."
 )
 
 // limited maps a wallet read's error to what the visitor is told.

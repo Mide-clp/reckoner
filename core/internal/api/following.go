@@ -71,7 +71,7 @@ func (s *Server) follow(w http.ResponseWriter, r *http.Request) {
 			var n int
 			_ = s.DB.QueryRow(ctx, `select count(*) from following where wallet = $1 and kind = 'wallet' and target <> $2`, wa, target).Scan(&n)
 			if n >= MaxFollowedWallets {
-				writeErr(w, http.StatusConflict, "You follow "+strconv.Itoa(MaxFollowedWallets)+" wallets, the most one reader can. Stop following one to add another.")
+				writeErr(w, http.StatusConflict, "Up to "+strconv.Itoa(MaxFollowedWallets)+" wallets can be followed. Stop following one to add another.")
 				return
 			}
 		}

@@ -23,11 +23,11 @@ const (
 )
 
 // ErrAllowance is returned when a wallet has used its reads for the day.
-var ErrAllowance = errors.New("this wallet has used its 10 reads for today; the allowance resets at 00:00 UTC")
+var ErrAllowance = errors.New("daily reads for one wallet: limit reached until 00:00 UTC")
 
 // ErrVisitorAllowance is returned when one address has used its reads for
 // the day across wallets.
-var ErrVisitorAllowance = errors.New("your address has used its My bags reads for today; the allowance resets at 00:00 UTC")
+var ErrVisitorAllowance = errors.New("daily holdings reads per visitor: limit reached until 00:00 UTC")
 
 // Bags reads wallets' balances for their owners.
 type Bags struct {
@@ -102,8 +102,8 @@ func (b *Bags) Read(ctx context.Context, wallet, visitor string) ([]cg.Holding, 
 // A pasted wallet's latest trades, matched against the lists. Any
 // wallet may be pasted, so the allowances are the same as My bags' but
 // counted apart; trades are kept only in memory for 10 minutes.
-var ErrTradesAllowance = errors.New("this wallet has been looked up 10 times today; try again after 00:00 UTC")
-var ErrTradesVisitor = errors.New("you have looked up 30 wallets today; try again after 00:00 UTC")
+var ErrTradesAllowance = errors.New("daily trade reads for one wallet: limit reached until 00:00 UTC")
+var ErrTradesVisitor = errors.New("daily trade reads per visitor: limit reached until 00:00 UTC")
 
 // Wallet checks a day: a reader who is not signed in gets ChecksVisitor,
 // and every reader at one network address shares ChecksAddress; a signed-in
@@ -219,7 +219,7 @@ func (b *Bags) Trades(ctx context.Context, wallet, visitor string) ([]cg.WalletT
 
 // A pasted wallet's balances, for the narratives its coins are in.
 // Counted apart from My bags and from trade look-ups; kept in memory only.
-var ErrHoldingsAllowance = errors.New("this wallet has been looked up 10 times today; try again after 00:00 UTC")
+var ErrHoldingsAllowance = errors.New("daily holdings reads for one wallet: limit reached until 00:00 UTC")
 
 // Holdings answers a pasted wallet's balances, and how many it holds in
 // all, for a reader at address visitor.
