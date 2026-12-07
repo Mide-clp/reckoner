@@ -50,6 +50,8 @@ export const pad = {
     key: (name: string) => name,
     keyAll: 'All launchpads',
     keyBand: 'likely range',
+    /** a launchpad whose pools start above the line passes more of them over it */
+    above: (name: string, first: string, line: string) => `${name}'s pools start with ${first}, more than the ${line} line. So more of its tokens pass that line, and its share is not like for like with the others.`,
   },
   movedSec: {
     h: 'Moved to an open pool',
@@ -113,6 +115,8 @@ export const compare = {
   fewHover: (k: number) => `${n(k)} so far; ${APP} needs ${MIN}`,
   from: (d: string) => `From ${longDate(d).replace(/ \d{4}$/, '')}`,
   notShown: 'Being checked',
+  above: (first: string) => `Its pools start with ${first}, more than the $5,000 line, so this is not like for like.`,
+  aboveNote: '† Its pools start with more than $5,000, so more of its tokens pass that line. It is not like for like with the others.',
   draw: (name: string) => `Draw ${name} on the chart`,
   drawH: 'Draw',
   drawFull: 'Three are drawn. Untick one to draw another.',

@@ -31,6 +31,7 @@
   });
 
   const AGES = ['1h', '6h', '24h', '3d', '7d'];
+  const LINE = { '1k': 1000, '5k': 5000, '25k': 25000 };
   const at = (rows: PadShare[] | undefined, age: string) => rows?.find((r) => r.age === age) ?? null;
 
   const v = $derived.by(() => {
@@ -180,6 +181,7 @@
           </table>
         </div>
       </div>
+      {#if (d.first_pool_usd ?? 0) >= LINE[floor]}<p class="note">† {W.trading.above(d.name, usd(d.first_pool_usd!), W.trading.floors[floor])}</p>{/if}
       <Credit of={['geckoterminal']} />
     </section>
 

@@ -6,7 +6,7 @@
   import { page } from '$app/state';
   import { replaceState } from '$app/navigation';
   import type { PadList, PadRow, PadShare } from '#lib/api';
-  import { n, pct, type Share } from '#lib/format';
+  import { n, pct, usd, type Share } from '#lib/format';
   import { compare as W, kOfN, pad as PW } from '#lib/copy/pad';
 
   let { data }: { data: PadList } = $props();
@@ -46,6 +46,8 @@
     if (drawn.length) u.searchParams.set('draw', drawn.join(',')); else u.searchParams.delete('draw');
     replaceState(u, page.state);
   }
+  // still trading is counted at $5,000: a launchpad whose pools start above that is marked
+  const above = (r: PadRow, c: Col) => (c === 'd1' || c === 'd7') && (r.first_pool_usd ?? 0) >= 5000;
   function sortBy(c: Col) { if (sort === c) up = !up; else { sort = c; up = false; } keep(); }
   function toggle(id: string) { drawn = drawn.includes(id) ? drawn.filter((x) => x !== id) : drawn.length < 3 ? [...drawn, id] : drawn; keep(); }
 
@@ -87,7 +89,7 @@
     {#if !s}<span class="soft">{c === 'moved' ? W.notShown : ''}</span>
     {:else if s.value == null && (s as PadShare).first_on}<span class="soft">{W.from((s as PadShare).first_on!)}</span>
     {:else if s.value == null}<span class="soft" title={W.fewHover(s.n)}>{W.few}</span>
-    {:else}<span title={kOfN(s)}>{s.k === 0 ? 'None' : pct(s.value)}</span>{#if s.k > 0 && pct(s.lo) !== pct(s.hi)}<small>{pct(s.lo)} to {pct(s.hi)}</small>{/if}{/if}
+    {:else}<span title={kOfN(s)}>{s.k === 0 ? 'None' : pct(s.value)}</span>{#if above(r, c)}<span class="dg" title={W.above(usd(r.first_pool_usd!))}> †</span>{/if}{#if s.k > 0 && pct(s.lo) !== pct(s.hi)}<small>{pct(s.lo)} to {pct(s.hi)}</small>{/if}{/if}
   {/if}
 {/snippet}
 
@@ -139,6 +141,7 @@
     </tbody>
   </table>
 </div>
+{#if data.launchpads.some((r) => above(r, 'd1'))}<p class="abv">{W.aboveNote}</p>{/if}
 <Credit of={['geckoterminal', 'solana']} />
 
 <style>
@@ -168,6 +171,8 @@
   tr.pinned td { background: var(--surface-2); }
   tr.child .nm { padding-left: 30px; }
   .soft { color: var(--soft); }
+  .dg { cursor: help; }
+  .abv { margin: 10px 0 0; font: 400 13px/18px var(--sans); color: var(--soft); max-width: 60em; }
   tr.fold td { color: var(--soft); font-size: 13px; }
   .linkb { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
   @media (max-width: 767px) {

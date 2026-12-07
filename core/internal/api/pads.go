@@ -68,7 +68,10 @@ type padRow struct {
 	CreatorOver10     lifetable.Share  `json:"creator_over_10"`
 	KeptPower         lifetable.Share  `json:"kept_power"`
 	Quiet             bool             `json:"quiet"`
-	Curve             []padShare       `json:"curve"`
+	// what the middle token's pool holds at its 1-hour check: a launchpad whose
+	// pools start above a line passes more of them over it
+	FirstPool *float64   `json:"first_pool_usd"`
+	Curve     []padShare `json:"curve"`
 }
 
 // padShare is a share at one age. Weighted marks the all-launchpads share
@@ -259,6 +262,20 @@ func (s *Server) everyFrom(ctx context.Context) *time.Time {
 	return t
 }
 
+// padFirstPool is what the middle token's pool held at its 1-hour check;
+// nil under the fewest tokens a number is given for.
+func (s *Server) padFirstPool(ctx context.Context, ids []string) *float64 {
+	var n int
+	var med *float64
+	_ = s.DB.QueryRow(ctx, `select count(*), percentile_cont(0.5) within group (order by o.reserve_usd)::float8
+		from launches l join observations o on o.launch_id = l.id and o.age = '1h' and o.status in ('ok', 'late')
+		where l.launchpad_id = any($1) and o.reserve_usd is not null`, ids).Scan(&n, &med)
+	if n < lifetable.MinSample {
+		return nil
+	}
+	return med
+}
+
 // padMoved is the share of a launchpad's day-old tokens that moved to an
 // open pool; nil while its moves wait for a hand check.
 func (s *Server) padMoved(ctx context.Context, p padInfo, now time.Time) (*lifetable.Share, bool, error) {
@@ -445,6 +462,9 @@ func (s *Server) launchpads(w http.ResponseWriter, r *http.Request) {
 			if row.Moved, _, err = s.padMoved(ctx, p, now); err != nil {
 				return nil, err
 			}
+			if p.ID != publish.All {
+				row.FirstPool = s.padFirstPool(ctx, p.IDs)
+			}
 			var t lifetable.Table
 			if p.ID == publish.All {
 				t = res.Tables[publish.TableKey(publish.All, def.Key, wk.Key())]
@@ -585,6 +605,7 @@ func (s *Server) padDepth(ctx context.Context, res *publish.Result, p padInfo, p
 		allT[floor] = curveOf(res.Tables[publish.TableKey(publish.All, key, wk.Key())], wk)
 	}
 	out["trading"], out["trading_all"] = trading, allT
+	out["first_pool_usd"] = s.padFirstPool(ctx, p.IDs)
 
 	// moved to an open pool, and how long it took
 	moved, waits, err := s.padMoved(ctx, p, now)

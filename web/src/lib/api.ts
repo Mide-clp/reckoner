@@ -163,7 +163,7 @@ export type PadShare = Share & { age?: string; not_yet?: number; first_on?: stri
 export type PadAfter = { n: number; mean: number; too_few: boolean };
 export type PadLatest = { name: string; symbol: string; launched_at: string; pool_usd: number | null; state: string; url: string };
 export type PadPage = {
-  id: string; name: string; what?: string; site?: string; parent?: { id: string; name: string }; moves_to: string[]; since: string; launches: number; min: number; as_of: string;
+  id: string; name: string; what?: string; site?: string; parent?: { id: string; name: string }; moves_to: string[]; since: string; launches: number; min: number; as_of: string; first_pool_usd?: number | null;
   every_launch_from?: string; first_count_on?: string; days: { day: string; n: number | null }[];
   trading: Record<string, PadShare[]>; trading_all: Record<string, PadShare[]>;
   moved?: { share: Share; minutes_hist: number[]; timed: number };
@@ -173,7 +173,7 @@ export type PadPage = {
   latest: PadLatest[];
 };
 export type PadRow = {
-  id: string; name: string; parent?: string; launches: number; launches_yesterday: number | null; first_count_on?: string; quiet: boolean;
+  id: string; name: string; parent?: string; launches: number; launches_yesterday: number | null; first_count_on?: string; quiet: boolean; first_pool_usd?: number | null;
   moved?: Share; trading_1d: PadShare; trading_7d: PadShare; trending_k: number; trending_total: number; creator_over_10?: Share; kept_power?: Share; curve: PadShare[];
 };
 export type PadList = { as_of: string; min: number; every_launch_from?: string; launchpads: PadRow[] };
