@@ -131,14 +131,14 @@
     {#if d.listed.length}
       <h1 id="verdict">{T.head(d.tokens)} <span>{sub(d)}{d.other_buys ? ' ' + T.others(d.other_buys) : ''}</span></h1>
     {:else}
-      <h1 id="verdict">{L.wallet.none(d.lists_from ? longDate(d.lists_from) : '')}</h1>
+      <h1 id="verdict">{d.trades === 0 ? L.wallet.noTrades : L.wallet.none(d.lists_from ? longDate(d.lists_from) : '')}</h1>
     {/if}
     {@render addrLine()}
   </section>
   {@render tabs()}
 
   {#if !d.listed.length}
-    <div class="empty1"><b>{T.noneH}</b><p>{T.none(d.lists_from ? longDate(d.lists_from) : '')} <a href="/">{T.noneLink}</a>.</p></div>
+    <div class="empty1"><b>{d.trades === 0 ? T.noTradesH : T.noneH}</b><p>{d.trades === 0 ? T.noTrades : T.none(d.lists_from ? longDate(d.lists_from) : '')} <a href="/">{T.noneLink}</a>.</p></div>
   {:else}
     <div class="cmp2">
       <div><b>{d.mean_24h != null ? chg(d.mean_24h) : T.notYet}</b><span>{T.fig.avg(d.with_change || d.tokens)}</span></div>
