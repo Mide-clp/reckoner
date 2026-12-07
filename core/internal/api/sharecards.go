@@ -120,7 +120,7 @@ func (s *Server) listCard(ctx context.Context, id string) (sharecard.Card, error
 	if !clear {
 		headline, say, trend = "A token bought when it hit this list was about level a day later. Some days up, some days down.", "about level", ""
 	}
-	sub := fmt.Sprintf("From %d tokens. The true average is probably between %s and %s.", h.N, sizeSay(c.List.Lo24), sizeSay(c.List.Hi24))
+	sub := fmt.Sprintf("From %s tokens. The true average is probably between %s and %s.", commas(h.N), sizeSay(c.List.Lo24), sizeSay(c.List.Hi24))
 	rows := []sharecard.Range{{Label: name, Value: h.Mean, Lo: c.List.Lo24, Hi: c.List.Hi24}}
 	if ch := c.Control.At["24h"]; id != "new_pools" && !ch.TooFew && ch.N >= reportcard.MinTokens && c.Control.HasRange {
 		r, _ := trendSay(ch.Mean)
