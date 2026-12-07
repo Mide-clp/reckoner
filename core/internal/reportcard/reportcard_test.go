@@ -258,3 +258,17 @@ func TestImpossibleReadingLeftOut(t *testing.T) {
 		t.Errorf("coin: %v", c)
 	}
 }
+
+// TestMedianIgnoresOneJump: one token's huge jump moves the mean, not the middle token.
+func TestMedianIgnoresOneJump(t *testing.T) {
+	xs := []float64{-0.5, -0.4, -0.3, 5000}
+	if m := median(xs); m != -0.35 {
+		t.Errorf("median %v, want -0.35", m)
+	}
+	if xs[3] != 5000 {
+		t.Error("median changed its input")
+	}
+	if median(nil) != 0 {
+		t.Error("empty median not 0")
+	}
+}

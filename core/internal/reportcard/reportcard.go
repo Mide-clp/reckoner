@@ -51,6 +51,7 @@ type Token struct {
 type Horizon struct {
 	N      int     // tokens with a usable start and reading
 	Mean   float64 // plain mean of price_h/price_0 - 1
+	Median float64 // the middle token's change, for a list one token's jump would swamp
 	TooFew bool    // N < MinTokens: do not present Mean
 }
 
@@ -96,7 +97,7 @@ func Compute(ts []Token, seed uint64) Card {
 	var changes24 []float64
 	for _, h := range Horizons {
 		ch := changes(ts, h)
-		c.At[h] = Horizon{N: len(ch), Mean: mean(ch), TooFew: len(ch) < MinTokens}
+		c.At[h] = Horizon{N: len(ch), Mean: mean(ch), Median: median(ch), TooFew: len(ch) < MinTokens}
 		if h == "24h" {
 			changes24 = ch
 		}
@@ -225,6 +226,17 @@ func (t Token) goneAt() (isGone, known, old bool) {
 		}
 	}
 	return isGone, isGone || has24, old
+}
+
+// median is the middle of xs (the mean of the two middle values when even),
+// 0 when empty. xs is not changed.
+func median(xs []float64) float64 {
+	if len(xs) == 0 {
+		return 0
+	}
+	ys := append([]float64(nil), xs...)
+	sort.Float64s(ys)
+	return Percentile(ys, 0.5)
 }
 
 func mean(xs []float64) float64 {

@@ -66,7 +66,7 @@
     const from = card.from ? card.from.slice(0, 10) : null;
     const span = from ? period(from, through(card), true) : '';
     // worst first by the day-later average; too few at the end
-    const ok = rows.filter((r) => !few(r)).sort((a, b) => a.at['24h'].mean - b.at['24h'].mean);
+    const ok = rows.filter((r) => !few(r)).sort((a, b) => day1(a) - day1(b));
     const sorted = [...ok, ...rows.filter(few).filter((r) => r.tokens > 0)];
     // the first day-later numbers: a day after the recorder started
     const firstLater = card.from ? W.whenLater(card.from) : '';
@@ -76,11 +76,15 @@
     return { T, trending, any24, from, span, all, sorted, firstLater, started };
   });
 
+  // a list whose likely range is wider than 500 points is said by its middle token: one token's jump
+  // swamps its average, and its range is drawn to the axis end with an open end
+  const wide = (p: CardPart) => !!p.range_24h && p.range_24h.hi - p.range_24h.lo > 5 && p.at['24h'].median != null;
+  const day1 = (p: CardPart) => (wide(p) ? p.at['24h'].median! : p.at['24h'].mean);
   // the day-later column's shared scale: every row, the random tokens' band and the axis use one domain,
   // widened in steps of 5 points when a range runs past it
   const PW = 300;
   const dom = $derived.by(() => {
-    const rs = (card?.rows ?? []).flatMap((r) => [r.range_24h, r.comparison?.range_24h]).filter((x): x is { lo: number; hi: number } => !!x);
+    const rs = (card?.rows ?? []).flatMap((r) => [wide(r) ? undefined : r.range_24h, r.comparison && !wide(r.comparison) ? r.comparison.range_24h : undefined]).filter((x): x is { lo: number; hi: number } => !!x);
     return [Math.min(-0.45, ...rs.map((x) => Math.floor(x.lo * 20) / 20)), Math.max(0.3, ...rs.map((x) => Math.ceil(x.hi * 20) / 20))];
   });
   const fx = (x: number) => 6 + (Math.max(dom[0], Math.min(dom[1], x)) - dom[0]) / (dom[1] - dom[0]) * (PW - 12);
@@ -99,10 +103,12 @@
         <svg viewBox="0 0 {PW} 28" preserveAspectRatio="none" aria-hidden="true">
           {#if band}<rect x={fx(band.lo)} y="1" width={Math.max(1, fx(band.hi) - fx(band.lo))} height="26" class="fp-band" />{/if}
           <line x1={fx(0)} x2={fx(0)} y1="1" y2="27" class="fp-zero" />
-          {#if p.range_24h}<line x1={fx(p.range_24h.lo)} x2={fx(p.range_24h.hi)} y1="14" y2="14" class="fp-range" />{/if}
-          <circle cx={fx(x.mean)} cy="14" r="4.5" class="fp-dot" />
+          {#if p.range_24h && wide(p)}
+            <line x1={fx(p.range_24h.lo)} x2={PW - 2} y1="14" y2="14" class="fp-range open" /><path d="M{PW - 8} 9 L{PW - 2} 14 L{PW - 8} 19" class="fp-open" />
+          {:else if p.range_24h}<line x1={fx(p.range_24h.lo)} x2={fx(p.range_24h.hi)} y1="14" y2="14" class="fp-range" />{/if}
+          <circle cx={fx(day1(p))} cy="14" r="4.5" class="fp-dot" />
         </svg>
-        <span class="v"><b>{chg(x.mean)}</b>{#if p.range_24h}<small>({chg(p.range_24h.lo)} to {chg(p.range_24h.hi)})</small>{/if}</span>
+        <span class="v">{#if wide(p)}<b>{chg(day1(p))}†</b><small>{W.middle}</small>{:else}<b>{chg(x.mean)}</b>{#if p.range_24h}<small>({chg(p.range_24h.lo)} to {chg(p.range_24h.hi)})</small>{/if}{/if}</span>
       </div></td>
     {:else}
       <td class="r" data-label={label}>{chg(x.mean)}</td>
@@ -178,6 +184,7 @@
           </tbody>
         </table>
       </div>
+      {#if v.sorted.some((r) => wide(r) && !few(r))}<p class="defs">{W.middleNote(v.sorted.filter((r) => wide(r) && !few(r)).map((r) => NAME[r.id] ?? r.id))}</p>{/if}
       <p class="defs">{W.defs(card.gone_rule)} <a href="/list/trending_pools">{W.rowLink}</a></p>
     {/if}
     <Credit of={['coingecko', 'geckoterminal']} />
@@ -217,6 +224,8 @@
   table.rc :global(.fp-band) { fill: var(--ink); opacity: 0.07; }
   table.rc :global(.fp-zero) { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
   table.rc :global(.fp-range) { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+  table.rc :global(.fp-range.open) { stroke-linecap: butt; }
+  table.rc :global(.fp-open) { fill: none; stroke: var(--ink); stroke-width: 1.5; }
   table.rc :global(.fp-dot) { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
   table.rc :global(tr.cmp .fp-range) { stroke: var(--soft); }
   table.rc :global(tr.cmp .fp-dot) { fill: var(--surface); stroke: var(--soft); stroke-width: 1.8; }

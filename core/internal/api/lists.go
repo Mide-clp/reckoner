@@ -24,6 +24,7 @@ const listsCardTTL = 5 * time.Minute
 type horizonJSON struct {
 	N      int     `json:"n"`
 	Mean   float64 `json:"mean"`
+	Median float64 `json:"median"`
 	TooFew bool    `json:"too_few"`
 }
 
@@ -85,7 +86,7 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 			m := map[string]horizonJSON{}
 			for _, h := range reportcard.Horizons {
 				x := c.At[h]
-				m[h] = horizonJSON{N: x.N, Mean: x.Mean, TooFew: x.TooFew}
+				m[h] = horizonJSON{N: x.N, Mean: x.Mean, Median: x.Median, TooFew: x.TooFew}
 			}
 			return m
 		}
