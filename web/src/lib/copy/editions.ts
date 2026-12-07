@@ -77,8 +77,11 @@ export const edition = {
     row: (name: string, h1: number | null, h6: number | null, k: number) =>
       `${name}: ` + (h1 == null ? 'too few to say' : `${chgSay(h1)} an hour later` + (h6 == null ? '' : `, ${chgSay(h6)} after 6 hours`)) + ` (${n(k)} ${k === 1 ? 'token' : 'tokens'})`,
     beforeH: (day: string) => `Listed the day before, ${longDate(day)}`,
-    before: (name: string, v: number | null, lo: number | null, hi: number | null, gone: number, of: number) =>
-      `${name}: ` + (v == null ? 'too few to say' : `${chgSay(v)} a day later` + (lo != null && hi != null ? ` (likely between ${chgSay(lo)} and ${chgSay(hi)})` : '')) + (of > 0 ? `; ${n(gone)} of ${n(of)} gone within a day` : ''),
+    before: (name: string, v: number | null, lo: number | null, hi: number | null, gone: number, of: number, middle: number | null = null) =>
+      `${name}: ` + (v == null ? 'too few to say'
+        // a range over 500 points wide: the middle token says it, as on Lists
+        : middle != null ? `the middle token ${chgSay(middle)} a day later (a few tokens' jumps swamp the average)`
+        : `${chgSay(v)} a day later` + (lo != null && hi != null ? ` (likely between ${chgSay(lo)} and ${chgSay(hi)})` : '')) + (of > 0 ? `; ${n(gone)} of ${n(of)} gone within a day` : ''),
     listsGo: 'See every list',
     /** "Launched 4 December: 141 of 4,823 still trading after a day." */
     trading: (launched: string, age: string, alive: number, of: number, same: boolean) =>

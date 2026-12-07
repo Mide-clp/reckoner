@@ -47,6 +47,14 @@ type Token struct {
 	Readings []Reading
 }
 
+// WideRange is the width of a likely range, in points over 100 (5 = 500
+// points), past which a list is said by its middle token, not its average.
+const WideRange = 5.0
+
+// Wide says whether c's day-later range is so wide that its middle token
+// says more than its average.
+func (c Card) Wide() bool { return c.HasRange && c.Hi24-c.Lo24 > WideRange }
+
 // Horizon is the average price change at one horizon.
 type Horizon struct {
 	N      int     // tokens with a usable start and reading

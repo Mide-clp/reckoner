@@ -70,6 +70,10 @@ type After struct {
 	// the likely range of the average a day later, when there is one
 	Lo *float64 `json:"lo,omitempty"`
 	Hi *float64 `json:"hi,omitempty"`
+	// the middle token's change a day later; Middle is set when the range
+	// is so wide that the middle token, not the average, is what is said
+	Median *float64 `json:"median,omitempty"`
+	Middle bool     `json:"middle_token,omitempty"`
 }
 
 // ListRow is one list's day.
@@ -149,6 +153,10 @@ func after(c reportcard.Card, h string) *After {
 		if h == "24h" && c.HasRange {
 			lo, hi := c.Lo24, c.Hi24
 			a.Lo, a.Hi = &lo, &hi
+		}
+		if h == "24h" {
+			md := x.Median
+			a.Median, a.Middle = &md, c.Wide()
 		}
 	}
 	return a
