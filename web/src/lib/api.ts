@@ -137,12 +137,12 @@ export type ListedBuys = {
   others: OtherBuy[];
 };
 /** Thrown with the core's own sentence (a bad address, a used allowance). */
-export class Refused extends Error { constructor(public status: number, msg: string) { super(msg); } }
+export class Refused extends Error { constructor(public status: number, msg: string, public resetsAt: string | null = null) { super(msg); } }
 export async function listedBuys(w: string): Promise<ListedBuys> {
   const r = await fetch(`/api/wallet/${encodeURIComponent(w)}/listed-buys`, { headers: { accept: 'application/json' } });
   if (r.ok) return r.json();
   const b = await r.json().catch(() => null);
-  if ((r.status === 400 || r.status === 409 || r.status === 429) && b?.error) throw new Refused(r.status, b.error);
+  if ((r.status === 400 || r.status === 409 || r.status === 429) && b?.error) throw new Refused(r.status, b.error, b.resets_at ?? null);
   throw new Error(`listed-buys: ${r.status}`);
 }
 
@@ -165,7 +165,7 @@ export async function walletNarratives(w: string): Promise<WalletNarratives> {
   const r = await fetch(`/api/wallet/${encodeURIComponent(w)}/narratives`, { headers: { accept: 'application/json' } });
   if (r.ok) return r.json();
   const b = await r.json().catch(() => null);
-  if ((r.status === 400 || r.status === 409 || r.status === 429) && b?.error) throw new Refused(r.status, b.error);
+  if ((r.status === 400 || r.status === 409 || r.status === 429) && b?.error) throw new Refused(r.status, b.error, b.resets_at ?? null);
   throw new Error(`wallet narratives: ${r.status}`);
 }
 

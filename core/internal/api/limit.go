@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"math"
 	"net"
@@ -152,21 +153,32 @@ func seconds(n int) string {
 // What a visitor is told at a limit: one short neutral line, never a
 // budget, a count or a provider. The limits themselves stay here.
 const (
-	msgDaily = "You've reached today's limit for wallet checks. More at 00:00 UTC."
+	msgDaily = "You've reached today's limit for wallet checks."
 	msgLater = "Try again later."
 	// a reader who is not signed in, at the day's wallet checks
-	msgSignIn = "You've reached today's limit for wallet checks. More at 00:00 UTC, or sign in for up to 25 a day."
+	msgSignIn = "You've reached today's limit for wallet checks. Sign in for up to 25 a day."
 )
+
+// writeLimit answers a daily limit: the sentence, and resets_at, the next
+// 00:00 UTC, which the page shows in the reader's own time.
+func writeLimit(w http.ResponseWriter, msg string, now time.Time) {
+	u := now.UTC()
+	next := time.Date(u.Year(), u.Month(), u.Day()+1, 0, 0, 0, 0, time.UTC)
+	b, _ := json.Marshal(map[string]string{"error": msg, "resets_at": next.Format(time.RFC3339)})
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusTooManyRequests)
+	_, _ = w.Write(append(b, '\n'))
+}
 
 // limited maps a wallet read's error to what the visitor is told.
 func limited(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, collect.ErrChecksSignedOut):
-		writeErr(w, http.StatusTooManyRequests, msgSignIn)
+		writeLimit(w, msgSignIn, time.Now())
 	case errors.Is(err, collect.ErrChecksSignedIn), errors.Is(err, collect.ErrTradesAllowance), errors.Is(err, collect.ErrTradesVisitor),
 		errors.Is(err, collect.ErrHoldingsAllowance), errors.Is(err, collect.ErrAllowance),
 		errors.Is(err, collect.ErrVisitorAllowance), errors.Is(err, quota.ErrCeiling):
-		writeErr(w, http.StatusTooManyRequests, msgDaily)
+		writeLimit(w, msgDaily, time.Now())
 	default:
 		writeErr(w, http.StatusServiceUnavailable, msgLater)
 	}

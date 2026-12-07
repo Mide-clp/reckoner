@@ -16,6 +16,7 @@
   import Help from '#lib/components/Help.svelte';
   import Stage from '#lib/components/Stage.svelte';
   import MyWallet from '#lib/components/MyWallet.svelte';
+  import ResetAt from '#lib/components/ResetAt.svelte';
 
   const T = L.w;
   const NAME: Record<string, string> = L.rows;
@@ -30,10 +31,11 @@
   let refused = $state('');
   // a daily limit: trying again today does not help, so no Try again
   let daily = $state(false);
+  let resetsAt = $state<string | null>(null);
   let failed = $state(false);
   function load(w: string, v: string) {
     data = null; nd = null; refused = ''; daily = false; failed = false;
-    const no = (e: unknown) => (e instanceof Refused ? ((refused = e.message), (daily = e.status === 429)) : (failed = true));
+    const no = (e: unknown) => (e instanceof Refused ? ((refused = e.message), (daily = e.status === 429), (resetsAt = e.resetsAt)) : (failed = true));
     if (v === 'narratives') Promise.all([walletNarratives(w), named()]).then(([x, a]) => (nd = { w: x, all: a.named })).catch(no);
     else listedBuys(w).then((d) => (data = d)).catch(no);
   }
@@ -86,9 +88,9 @@
   <section class="err"><h1>{L.wallet.failed}</h1><p><button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button></p></section>
 {:else if refused}
   {#if /sign in/i.test(refused)}
-    <section class="err"><h1>{refused}</h1><p><button class="btn accent" onclick={() => window.dispatchEvent(new Event('sign-in'))}>{signin.button}</button> <a href="/">{T.linkLists}</a></p></section>
+    <section class="err"><h1>{refused}</h1>{#if daily}<p>{following.moreAt} <ResetAt at={resetsAt} />.</p>{/if}<p><button class="btn accent" onclick={() => window.dispatchEvent(new Event('sign-in'))}>{signin.button}</button> <a href="/">{T.linkLists}</a></p></section>
   {:else}
-    <section class="err"><h1>{refused}</h1><p>{#if !daily}<button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button> {/if}<a href="/">{T.linkLists}</a></p></section>
+    <section class="err"><h1>{refused}</h1>{#if daily}<p>{following.moreAt} <ResetAt at={resetsAt} />.</p>{/if}<p>{#if !daily}<button class="btn accent" onclick={() => load(addr, view)}>{T.tryAgain}</button> {/if}<a href="/">{T.linkLists}</a></p></section>
   {/if}
 {:else if !ready}
   <section class="hb solo" aria-busy="true"><p role="status" class="note2">{view === 'narratives' ? N.loading : L.wallet.loading}</p><div class="sk sk-h"></div><div class="sk sk-t"></div></section>

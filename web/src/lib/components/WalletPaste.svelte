@@ -4,6 +4,7 @@
   import { goto } from '$app/navigation';
   import { lists as W } from '#lib/copy/lists';
   import Help from '#lib/components/Help.svelte';
+  import ResetAt from '#lib/components/ResetAt.svelte';
   import { askSignIn, me } from '#lib/me.svelte';
   import { following as F, signin } from '#lib/copy/shell';
   const left = $derived(me.checks ? Math.max(0, me.checks.limit - me.checks.used) : 0);
@@ -36,8 +37,7 @@
       {@const l = F.limit(me.checks.limit, left)}
       <p class="lim">{l[0]} <b>{l[1]}</b> <button type="button" class="linkb" onclick={() => askSignIn(signin.reasons.checks)}>{F.limitGo}</button></p>
     {:else}
-      {@const l = F.atLimit(me.checks.limit)}
-      <p class="lim full"><b>{l[0]}</b> {l[1]} <button type="button" class="btn quiet" onclick={() => askSignIn(signin.reasons.checks)}>{F.atLimitGo}</button></p>
+      <p class="lim full"><b>{F.atLimit}</b> {F.moreAt} <ResetAt />{F.orSignIn(me.checks.limit)} <button type="button" class="btn quiet" onclick={() => askSignIn(signin.reasons.checks)}>{F.atLimitGo}</button></p>
     {/if}
   {/if}
 </section>
