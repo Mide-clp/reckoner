@@ -119,7 +119,10 @@
   </svg>
   <figcaption class="key">
     {#each chart.made as m (m.id)}
-      <span><svg width="30" height="12" aria-hidden="true"><path class={m.all ? 'all' : 'ln'} d="M1 6H29" stroke-dasharray={m.all ? '5 4' : DASH[m.k]} />{#if !m.all}{@render mark(m.k, 15, 6)}{/if}</svg>{m.name}</span>
+      <span><svg width="30" height="12" aria-hidden="true"><path class={m.all ? 'all' : 'ln'} d="M1 6H29" stroke-dasharray={m.all ? '5 4' : DASH[m.k]} />{#if !m.all}{@render mark(m.k, 15, 6)}{/if}</svg>{m.name}{#if m.all}<Help key="avg-pads" label={m.name} />{/if}</span>
+    {/each}
+    {#each chart.made.filter((m) => m.band) as m (m.id)}
+      <span><svg width="30" height="12" aria-hidden="true"><rect class="band" x="1" y="1" width="28" height="10" /></svg>{PW.trading.keyBandOf(m.name)}<Help key="range" label={PW.trading.keyBandOf(m.name)} /></span>
     {/each}
   </figcaption>
 </figure>

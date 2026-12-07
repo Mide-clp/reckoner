@@ -128,6 +128,7 @@ export const help: Record<string, HelpEntry> = {
   'col-gecko': { text: "Open the token's pool on GeckoTerminal to see its full price history." },
   'col-held': { text: "The coins from your wallet that are among this narrative's frozen coins." },
   'pad-safety-all': { text: 'The same check over every launchpad together, for comparison.' },
+  'avg-pads': { text: "The dashed line is all launchpads together. Where a launchpad's line sits above it, more of its tokens were still trading at that age." },
   'fol-launchpad': { text: 'Launchpads you follow. A change in their numbers shows on Lists, under Since your last visit.' },
   'fol-narrative': { text: 'Narratives you follow. A change of stage, a warning sign or a check coming due shows on Lists.' },
   'fol-wallet': { text: 'Wallets you follow, up to 10. Open one to see its trades and what it holds.' },

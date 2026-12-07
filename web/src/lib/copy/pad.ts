@@ -54,7 +54,7 @@ export const pad = {
     aria: (name: string) => `The share of ${name}'s tokens still trading at each age, beside all launchpads.`,
     key: (name: string) => name,
     keyAll: 'All launchpads',
-    keyBand: 'likely range',
+    keyBandOf: (name: string) => `Pale band: where ${name}'s true number probably is`,
     /** a launchpad whose pools start above the line passes more of them over it */
     above: (name: string, first: string, line: string) => `${name}'s pools start with ${first}, more than the ${line} line. So more of its tokens pass that line, and its share is not like for like with the others.`,
   },

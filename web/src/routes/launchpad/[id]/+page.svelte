@@ -149,7 +149,7 @@
             {#if chart.line}<path class="mine" d={chart.line} />{/if}
             {#each chart.pts as p, i (i)}{#if p}<circle class="pt" cx={p.x} cy={p.y} r="4" /><text class="lab" x={p.x} y={p.y - 10} text-anchor={i === 0 ? 'start' : i === AGES.length - 1 ? 'end' : 'middle'}>{p.say}</text>{/if}{/each}
           </svg>
-          <figcaption class="key"><span><i class="k-mine"></i>{W.trading.key(d.name)}</span><span><i class="k-band"></i>{W.trading.keyBand}</span><span><i class="k-all"></i>{W.trading.keyAll}</span></figcaption>
+          <figcaption class="key"><span><i class="k-mine"></i>{W.trading.key(d.name)}</span><span><i class="k-band"></i>{W.trading.keyBandOf(d.name)}<Help key="range" label={W.trading.keyBandOf(d.name)} /></span><span><i class="k-all"></i>{W.trading.keyAll}<Help key="avg-pads" label={W.trading.keyAll} /></span></figcaption>
         </figure>
         <div class="scrollx">
           <table class="t">
