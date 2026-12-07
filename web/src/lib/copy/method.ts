@@ -5,6 +5,8 @@ import { n, FLOOR_N } from '../format';
 
 export const method = {
   title: 'How it works',
+  tour: `Take the tour of ${APP}`,
+  tourLine: 'One drawing, built part by part. Click any part to see where you meet it.',
   head: `Every ${APP} number answers one question: something was listed, launched or named on a date, so what happened next?`,
   sub: 'Each number says how many tokens or coins it comes from, and where the true value probably lies.',
   lists: {

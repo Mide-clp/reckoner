@@ -35,6 +35,7 @@
 <section class="hb solo" aria-labelledby="verdict">
   <p class="promise">{M.title}</p>
   <h1 id="verdict">{M.head} <span>{M.sub}</span></h1>
+  <p class="tour"><a class="btn accent" href="/guide">{M.tour}</a><span>{M.tourLine}</span></p>
 </section>
 
 <div class="three">
@@ -114,6 +115,7 @@
 
 
 <style>
+  .tour { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 16px 0 0; font: 400 14px/20px var(--sans); color: var(--soft); }
   .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 8px 0 36px; }
   .three section { padding: 20px 22px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); display: flex; flex-direction: column; scroll-margin-top: calc(var(--np, 56px) + 16px); }
   .three h2 { font: 600 20px/28px var(--serif); margin: 0; }

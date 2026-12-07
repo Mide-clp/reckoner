@@ -25,13 +25,13 @@
   setHelp({ ...help }, { markLabel: (l) => `About ${l}` });
 
   const NAV = [
-    // navigation: Lists, Launchpads, Narratives, Editions, Method; only built pages are shown
+    // navigation: Lists, Launchpads, Narratives, Editions, How it works (the tour is its first part); what the reader
+    // follows is under Yours
     { href: '/', label: 'Lists', match: (p: string) => p === '/' || p.startsWith('/list') },
     { href: '/launchpads', label: 'Launchpads', match: (p: string) => p.startsWith('/launchpad') },
     { href: '/narratives', label: 'Narratives', match: (p: string) => p.startsWith('/narratives') },
     { href: '/editions', label: 'Editions', match: (p: string) => p.startsWith('/editions') },
-    { href: '/method', label: 'How it works', match: (p: string) => p.startsWith('/method') },
-    { href: '/guide', label: `A tour of ${APP}`, match: (p: string) => p.startsWith('/guide') },
+    { href: '/method', label: 'How it works', match: (p: string) => p.startsWith('/method') || p.startsWith('/guide') },
   ];
 
   function setTheme(t: 'paper' | 'night') {

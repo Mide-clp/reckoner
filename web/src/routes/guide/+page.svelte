@@ -28,6 +28,7 @@
 <svelte:head><title>A tour of {APP} · {APP}</title></svelte:head>
 
 <div class="gpage">
+  <p class="crumbs"><a href="/method">How it works</a> › A tour of {APP}</p>
   <div class="dateline"><span class="lab">Guide</span><span class="lab">A tour of {APP}</span></div>
   <div class="lede">
     <h1>How {APP} works: <b>something is listed, launched or named on a date</b>, and {APP} counts what happened next.</h1>
