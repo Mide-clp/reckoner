@@ -333,7 +333,7 @@ func (s *Server) padSafety(ctx context.Context, ids []string) (safety, error) {
 		lifetable.NewShare(v[6], v[7]), lifetable.NewShare(v[8], v[9])}, err
 }
 
-// panelDay is the newest day the daily read of pools with $25,000 or more
+// panelDay is the newest day the daily read of pools with $10,000 or more
 // is complete for, and the first such day.
 func (s *Server) panelDays(ctx context.Context) (first, last *time.Time) {
 	_ = s.DB.QueryRow(ctx, `select min(day)::timestamptz, max(day)::timestamptz from panel_pools`).Scan(&first, &last)
@@ -636,7 +636,7 @@ func (s *Server) padDepth(ctx context.Context, res *publish.Result, p padInfo, p
 		out["moved"] = map[string]any{"share": moved, "all": lifetable.NewShare(ak, an), "minutes_hist": h, "timed": timed}
 	}
 
-	// its biggest tokens, from the daily read of every pool with $25,000 or more
+	// its biggest tokens, from the daily read of every pool with $10,000 or more
 	first, last := s.panelDays(ctx)
 	if last != nil {
 		in := `(` + padOfSQL + `) = any($1)`

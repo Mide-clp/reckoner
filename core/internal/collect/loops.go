@@ -32,7 +32,7 @@ var Loops = []Loop{
 	{"deaths", "Liquidity events", "Parked", 0, "Cause of death (parked: no page shows it)"},
 	{"lists", "CoinGecko's trending and new lists", "Every 15 minutes; top gainers and losers hourly", 1400, "List recorder (9 calls a run, 10 on the hour; about 890 a day)"},
 	{"lists.coins", "Which coins are on Solana", "Daily, 00:03 UTC", 3, "trending coins and top gainers and losers are counted for Solana ones only (1 call)"},
-	{"panel", "Every Solana pool with $25,000 or more", "Once a day from 00:45 UTC, read over a few runs every 30 minutes", 600, "Daily panel (about 405 pages)"},
+	{"panel", "Every Solana pool with $10,000 or more", "Once a day from 00:45 UTC, read over a few runs every 30 minutes", 1000, "Daily panel (about 400 pages at $25,000; more at $10,000)"},
 	{"followups", "What happened after a token was listed", "Every 5 minutes: 1, 6 and 24 hours after its first appearance that day", 400, "Follow-up readings"},
 	{"narratives.prices", "Prices of named narratives' coins", "Daily, 00:35 UTC", 20, "every coin frozen in a named narrative, 250 a call, so its result uses its own coins"},
 	{"narratives.detect", "Narrative detector", "Every 30 minutes until the day's run is done, once the day's members and histories are in (20:00 UTC at the latest)", 0, "detector and conditions: calls frozen with members and conditions; the day's record goes to Solana that night"},

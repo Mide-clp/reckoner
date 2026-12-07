@@ -15,7 +15,7 @@ import (
 const (
 	panelLoop = "panel"
 	// PanelFloor is the pool money a pool needs to be in the panel.
-	PanelFloor = 25000
+	PanelFloor = 10000
 	// PanelStart is when the day's pass may begin (UTC).
 	PanelStart = 45 * time.Minute
 	// PanelMaxPages bounds one day's pass (405 pages answered on 4 Dec).

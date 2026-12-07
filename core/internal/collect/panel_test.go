@@ -28,7 +28,7 @@ func TestPanel(t *testing.T) {
 			return
 		}
 		q := r.URL.Query()
-		if q.Get("reserve_in_usd_min") != "25000" || q.Get("sort") != "reserve_in_usd_desc" || q.Get("networks") != "solana" {
+		if q.Get("reserve_in_usd_min") != strconv.Itoa(PanelFloor) || q.Get("sort") != "reserve_in_usd_desc" || q.Get("networks") != "solana" {
 			http.Error(w, "bad query", http.StatusBadRequest)
 			return
 		}
