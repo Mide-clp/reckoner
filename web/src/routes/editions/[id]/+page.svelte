@@ -222,7 +222,7 @@
   .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0 32px; }
   .three section { padding: 18px 20px; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); display: flex; flex-direction: column; gap: 8px; }
   .three h2 { font: 600 18px/26px var(--serif); margin: 0; display: flex; gap: 6px; align-items: baseline; }
-  .three .fig { font: 500 17px/24px var(--sans); margin: 0; } .three .fig span { color: var(--soft); }
+  .three .fig { font: 500 17px/24px var(--sans); margin: 0; }
   .three ul { margin: 0; padding-left: 18px; font: 400 14px/21px var(--sans); color: var(--soft); } .three li { margin: 2px 0; }
   .three .go { margin-top: auto; padding-top: 6px; font: 500 14px/20px var(--sans); }
   .one-seal { font: 400 13px/18px var(--sans); color: var(--soft); margin: -20px 0 28px; display: flex; gap: 8px; align-items: center; }
