@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"sort"
@@ -30,6 +31,20 @@ const (
 
 // worthLines are the lines "how far its new tokens got" counts.
 var worthLines = []float64{100e3, 1e6, BigWorth, HugeWorth}
+
+// A token's worth is counted only from a pool that holds WorthFloor or
+// more, and only when it is at most WorthPerPool times that pool's money:
+// a worth far past what its pool could ever pay out comes from a supply
+// figure no one can sell into, not from the market.
+const (
+	WorthFloor   = 10000
+	WorthPerPool = 1000
+)
+
+// worthPools is the daily census with fdv_usd left empty where the worth
+// does not count.
+var worthPools = fmt.Sprintf(`(select day, pool, base_mint, name, created_at, reserve_usd,
+	case when reserve_usd >= %d and fdv_usd <= %d * reserve_usd then fdv_usd end fdv_usd from panel_pools)`, WorthFloor, WorthPerPool)
 
 // padWhat is one line on what a launchpad is, and its own site, for the
 // launchpads that have a plain answer.
@@ -343,8 +358,8 @@ func (s *Server) panelDays(ctx context.Context) (first, last *time.Time) {
 // padBig counts, for every launchpad, its tokens worth BigWorth or more on
 // the newest panel day (one row a token: its largest pool).
 func (s *Server) padBig(ctx context.Context) (map[string]int, error) {
-	rows, err := s.DB.Query(ctx, `with x as (select distinct on (base_mint) base_mint, fdv_usd from panel_pools
-			where day = (select max(day) from panel_pools) and base_mint is not null order by base_mint, reserve_usd desc nulls last)
+	rows, err := s.DB.Query(ctx, `with x as (select distinct on (base_mint) base_mint, fdv_usd from `+worthPools+` w0
+			where day = (select max(day) from `+worthPools+` w0) and base_mint is not null order by base_mint, reserve_usd desc nulls last)
 		select `+padOfSQL+`, count(*) from x left join launches l on l.base_mint = x.base_mint where x.fdv_usd >= $1 group by 1`, BigWorth)
 	if err != nil {
 		return nil, err
@@ -640,10 +655,10 @@ func (s *Server) padDepth(ctx context.Context, res *publish.Result, p padInfo, p
 	first, last := s.panelDays(ctx)
 	if last != nil {
 		in := `(` + padOfSQL + `) = any($1)`
-		brows, err := s.DB.Query(ctx, `with x as (select distinct on (base_mint) base_mint, pool, name, fdv_usd, created_at from panel_pools
+		brows, err := s.DB.Query(ctx, `with x as (select distinct on (base_mint) base_mint, pool, name, fdv_usd, created_at from `+worthPools+` w0
 				where day = $2 and base_mint is not null order by base_mint, reserve_usd desc nulls last),
-			h as (select distinct on (base_mint) base_mint, fdv_usd, day from panel_pools where base_mint is not null and fdv_usd is not null order by base_mint, fdv_usd desc),
-			w as (select base_mint, max(fdv_usd) fdv from panel_pools where day = $2::date - 7 group by 1)
+			h as (select distinct on (base_mint) base_mint, fdv_usd, day from `+worthPools+` w0 where base_mint is not null and fdv_usd is not null order by base_mint, fdv_usd desc),
+			w as (select base_mint, max(fdv_usd) fdv from `+worthPools+` w0 where day = $2::date - 7 group by 1)
 			select coalesce(nullif(l.name, ''), ''), coalesce(nullif(l.symbol, ''), x.name), x.fdv_usd::float8, h.fdv_usd::float8, h.day::text,
 				coalesce(l.born_at, x.created_at), x.pool, (x.fdv_usd / nullif(w.fdv, 0) - 1)::float8
 			from x left join launches l on l.base_mint = x.base_mint join h on h.base_mint = x.base_mint left join w on w.base_mint = x.base_mint
@@ -691,14 +706,14 @@ func (s *Server) padDepth(ctx context.Context, res *publish.Result, p padInfo, p
 		// how far the tokens launched on record got
 		var ever [4]int
 		if err := s.DB.QueryRow(ctx, `select count(*) filter (where m >= $2), count(*) filter (where m >= $3), count(*) filter (where m >= $4), count(*) filter (where m >= $5)
-			from (select max(pp.fdv_usd) m from panel_pools pp join launches l on l.base_mint = pp.base_mint where l.launchpad_id = any($1) group by l.id) x`,
+			from (select max(pp.fdv_usd) m from `+worthPools+` pp join launches l on l.base_mint = pp.base_mint where l.launchpad_id = any($1) group by l.id) x`,
 			p.IDs, worthLines[0], worthLines[1], worthLines[2], worthLines[3]).Scan(&ever[0], &ever[1], &ever[2], &ever[3]); err != nil {
 			return nil, err
 		}
 		b := map[string]any{"day": last.Format("2006-01-02"), "over_14m": big, "over_140m": huge, "tokens": toks, "ever": ever, "lines": worthLines}
 		if every != nil {
 			var newBig, launched int
-			if err := s.DB.QueryRow(ctx, `select count(*), count(*) filter (where exists (select 1 from panel_pools pp where pp.base_mint = l.base_mint and pp.day = $3 and pp.fdv_usd >= $4))
+			if err := s.DB.QueryRow(ctx, `select count(*), count(*) filter (where exists (select 1 from `+worthPools+` pp where pp.base_mint = l.base_mint and pp.day = $3 and pp.fdv_usd >= $4))
 				from launches l where l.launchpad_id = any($1) and l.born_at >= $2`, p.IDs, *every, *last, BigWorth).Scan(&launched, &newBig); err != nil {
 				return nil, err
 			}
