@@ -73,14 +73,15 @@ export const method = {
     cols: { who: 'Who', what: 'What is held', long: 'For how long' },
     rows: [
       ['A reader with no account', 'Nothing. The theme you chose stays in your own browser.', ''],
-      ['A wallet you paste', "A random visitor number in a cookie, set on your first check, so each browser's daily checks are counted apart. It holds no name or address.", '1 year'],
+      ['A wallet you paste', "A random visitor number kept in this browser from your first check, so each browser's daily checks are counted apart. It holds no name or address.", '1 year'],
       ['A wallet you paste', 'Its last 100 trades and what it holds, read when you ask, kept so a second look is quick', '10 minutes'],
       ['A wallet you paste', 'A count of today\'s look-ups, with no address', 'Until the end of the day (UTC)'],
       ['A signed-in wallet', 'That you are signed in', '30 days from signing in'],
       ['A signed-in wallet', 'The launchpads, narratives and wallets you follow, and when you last visited', 'Until you stop following, or delete your data'],
+      ['A wallet you follow', 'What it bought (token, time, cost), read every 6 hours, never its balances. Only readers who follow it see this.', '45 days, or until nobody follows it'],
     ] as [string, string, string][],
     delOut: 'appears here once you sign in.',
-    foot: `${APP} never stores a wallet's trades or balances. No page shows a wallet address except to the person who pasted or followed it.`,
+    foot: `${APP} never stores a pasted wallet's trades or balances. No page shows a wallet address except to the person who pasted or followed it.`,
   },
   /** Every launchpad followed: found on CoinGecko's venue list or told apart on Solana. */
   found: {
