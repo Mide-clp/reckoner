@@ -47,10 +47,10 @@ func setupPage(state string) string {
 <li><b>Restart ` + n + `</b><p>In that folder, run:</p><pre>docker compose up -d</pre><p>This page changes by itself once the key works.</p></li></ol>
 <p class="safe"><b>Your key stays in that file.</b> ` + n + ` never asks for it on a page. Never paste it into a chat, an issue or a screenshot.</p>`
 	next := `<h2>What happens next</h2><ul class="next">
-<li><b>Right away</b> ` + n + ` starts saving CoinGecko's six lists every 15 minutes, and checking new tokens on every Solana launchpad it finds.</li>
+<li><b>Right away</b> ` + n + ` starts saving six token lists from CoinGecko and GeckoTerminal every 15 minutes, and checking new tokens on every Solana launchpad it finds.</li>
 <li><b>One day later</b> First results on Lists: what happened to each list's tokens a day after they appeared.</li>
 <li><b>The first daily check</b> Narratives: the first groups of coins beating Bitcoin, if any are.</li>
-<li><b>The Monday after a full week</b> The first weekly edition, sealed on Solana.</li></ul>`
+<li><b>Tomorrow, at 00:20 UTC</b> The first daily edition, sealed on Solana.</li></ul>`
 	var body string
 	switch state {
 	case SetupChecking:
