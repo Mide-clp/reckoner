@@ -1,6 +1,6 @@
 // One launchpad in depth, and launchpads compared: every word on the two pages.
 import { APP } from './app';
-import { longDate, n, pct, said, type Share } from '#lib/format';
+import { longDate, n, pct, said, usd, type Share } from '#lib/format';
 
 const MIN = 30;
 const AGE: Record<string, string> = { '1h': '1 hour', '6h': '6 hours', '24h': '1 day', '3d': '3 days', '7d': '7 days', '30d': '30 days' };
@@ -23,6 +23,9 @@ export function rangeSay(s: Share | null | undefined): string {
 }
 export const kOfN = (s: Share) => `${n(s.k)} of ${n(s.n)}`;
 
+/** "1.47 times" */
+const times = (v: number) => `${v.toFixed(2)} times`;
+
 export const pad = {
   title: (name: string) => `${name} · ${APP}`,
   crumb: 'Launchpads',
@@ -35,7 +38,7 @@ export const pad = {
   every: `${APP} checks every launch`,
   since: (d: string) => `On record since ${longDate(d)}`,
   through: (name: string) => `Launches through ${name}`,
-  links: { trading: 'Still trading', moved: 'Moved to an open pool', trending: 'On the trending list', safety: 'Safety', creators: 'Creators', latest: 'Latest launches', counted: 'How this is counted' },
+  links: { trading: 'Still trading', moved: 'Moved to an open pool', big: 'Biggest tokens', best: 'Best price', week: 'This week', trending: 'On the trending list', safety: 'Safety', creators: 'Creators', latest: 'Latest launches', counted: 'How this is counted' },
   tiles: {
     day: 'Launches a day',
     dayOf: (d: string) => `launched on ${longDate(d)}`,
@@ -45,6 +48,41 @@ export const pad = {
     trading: 'Still trading after a day',
     few: 'Too few to say',
     soFar: (k: number) => `${n(k)} so far; ${APP} needs ${MIN}`,
+    big: 'Worth $14 million or more today',
+    bigOf: (d: string) => `of its tokens, on ${longDate(d)}`,
+    bigGo: 'See them',
+  },
+  big: {
+    h: 'Its biggest tokens',
+    counts: (k14: number, k140: number) => [k14 === 0 ? 'None' : n(k14), 'worth $14 million or more', k140 === 0 ? 'None' : n(k140), 'worth $140 million or more'] as const,
+    on: (d: string) => `On ${longDate(d)}.`,
+    none: (name: string) => `None of ${name}'s tokens is worth $14 million or more today.`,
+    cols: { token: 'Token', now: 'Worth today', high: 'Highest worth', on: 'Reached on', age: 'Age' },
+    showAll: (k: number) => `Show all ${n(k)}`,
+    everH: 'How far its new tokens got',
+    ever: (line: number) => `ever worth ${usd(line)}`,
+    everFrom: (d: string) => `Of the tokens launched since ${longDate(d)}.`,
+    ratio: (k: number, of: number, d: string) => (k === 0 ? `None of the ${n(of)} launches since ${longDate(d)} is worth $14 million or more today.` : `About 1 in ${n(Math.round(of / k))} launches since ${longDate(d)} is worth $14 million or more today (${n(k)} of ${n(of)}).`),
+    ratioOn: (k: number, of: number, on: string) => `${n(k)} of ${n(of)} launches so far. ${APP} gives this as 1 in so many from ${longDate(on)}.`,
+    note: `Worth is a token's price times its supply, from CoinGecko's daily read of Solana pools. It counts only from a pool holding $10,000 or more, and up to 1,000 times what that pool holds.`,
+    age: (days: number) => (days < 1 ? 'Under a day' : days === 1 ? '1 day' : days < 60 ? `${n(days)} days` : days < 730 ? `${n(Math.round(days / 30))} months` : `${n(Math.round(days / 365))} years`),
+  },
+  best: {
+    h: 'Best price reached',
+    line: (mid: number, top: number) => `The middle token's best price was ${times(mid)} its price at 1 hour. The best 1 in 10 reached ${times(top)}.`,
+    when: 'Prices are checked at 1 hour, 6 hours, 1 day, 3 days and 7 days after launch.',
+    few: (k: number) => `Too few to say (${n(k)} so far; ${APP} needs ${MIN}).`,
+    cols: { day: 'Launched', n: 'Tokens', mid: 'Middle token', top: 'Best 1 in 10' },
+  },
+  week: {
+    h: 'This week',
+    first: (d: string) => `First results on ${longDate(d)}.`,
+    up: 'Up the most',
+    down: 'Down the most',
+    say: (c: number) => (c >= 0 ? `Up ${n(Math.round(c * 100))}%` : `Down ${n(Math.round(-c * 100))}%`),
+    worth: (v: number) => `worth ${usd(v)} today`,
+    none: 'None of its tokens was big enough on both days to compare.',
+    noneSide: 'None',
   },
   trading: {
     h: 'Still trading at each age',

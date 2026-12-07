@@ -7,7 +7,7 @@
   import NotFound from '#lib/components/NotFound.svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { NotFound as Missing, padList, padPage, type PadList, type PadPage, type PadShare } from '#lib/api';
+  import { NotFound as Missing, padList, padPage, type PadList, type PadPage, type PadShare, type PadBigToken } from '#lib/api';
   import { chgSay, n, pct, usd, longDate } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { kOfN, pad as W, rangeSay, shareSay, underSay } from '#lib/copy/pad';
@@ -19,12 +19,16 @@
   let phase = $state<'load' | 'ok' | 'missing' | 'failed'>('load');
   let floor = $state<'1k' | '5k' | '25k'>('5k');
   let allLatest = $state(false);
+  let allBig = $state(false);
+  // the biggest tokens: 5 on a phone, 10 on a desk, then Show all
+  let few = $state(10);
+  $effect(() => { const m = matchMedia('(min-width: 768px)'); const set = () => (few = m.matches ? 10 : 5); set(); m.addEventListener('change', set); return () => m.removeEventListener('change', set); });
   let tries = $state(0);
 
   $effect(() => {
     void tries;
     const want = id;
-    phase = 'load'; d = null; allLatest = false;
+    phase = 'load'; d = null; allLatest = false; allBig = false;
     padPage(want).then((x) => { if (want === id) { d = x; phase = 'ok'; } })
       .catch((e) => { if (want === id) phase = e instanceof Missing ? 'missing' : 'failed'; });
     if (!list) padList().then((x) => (list = x)).catch(() => {});
@@ -41,7 +45,7 @@
     const counted = d.days.filter((x) => x.n != null) as { day: string; n: number }[];
     const power = (d.facts ?? []).filter((f) => f.id === 'mint' || f.id === 'freeze');
     const mins = Math.max(0, ...(d.moved?.minutes_hist ?? [0]));
-    const sections = quiet ? ['latest', 'counted'] : ['trading', ...(d.moved ? ['moved'] : []), ...(d.trending ? ['trending'] : []), ...(d.facts?.length ? ['safety'] : []), ...(d.creators ? ['creators'] : []), 'latest', 'counted'];
+    const sections = quiet ? ['latest', 'counted'] : ['trading', ...(d.moved ? ['moved'] : []), ...(d.big ? ['big'] : []), ...(d.best ? ['best'] : []), ...(d.week ? ['week'] : []), ...(d.trending ? ['trending'] : []), ...(d.facts?.length ? ['safety'] : []), ...(d.creators ? ['creators'] : []), 'latest', 'counted'];
     return { quiet, day1, counted, last: counted.at(-1) ?? null, lo: Math.min(...counted.map((x) => x.n)), hi: Math.max(...counted.map((x) => x.n)),
       power: power.length === 2 ? Math.max(...power.map((f) => f.share.k)) : null, mins, sections: sections as (keyof typeof W.links)[] };
   });
@@ -67,6 +71,22 @@
 </script>
 
 <svelte:head><title>{d ? W.title(d.name) : `Launchpad · ${APP}`}</title></svelte:head>
+
+{#snippet side(h: string, rows: PadBigToken[])}
+  <div>
+    <h3>{h}</h3>
+    {#if !rows.length}<p class="lead">{W.week.noneSide}</p>
+    {:else}
+      <ul class="movers">
+        {#each rows as t (t.url)}
+          <li><a href={t.url} target="_blank" rel="noopener noreferrer">{t.symbol || t.name}<span class="sr-only"> (opens in a new tab)</span></a>
+            <span class="mv" class:dn={(t.change ?? 0) < 0}><span aria-hidden="true">{(t.change ?? 0) >= 0 ? '↑' : '↓'}</span> {W.week.say(t.change ?? 0)}</span>
+            <span class="soft">{W.week.worth(t.worth)}</span></li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+{/snippet}
 
 {#snippet tile(label: string, key: string, s: PadShare | null | undefined)}
   <div class="tile">
@@ -124,6 +144,12 @@
       </div>
       {#if d.moved}{@render tile(W.tiles.moved, 'pad-moved', d.moved.share)}{/if}
       {@render tile(W.tiles.trading, 'pad-trading', v.day1)}
+      {#if d.big}
+        <div class="tile">
+          <span class="tl">{W.tiles.big}<Help key="pad-big-tile" label={W.tiles.big} /></span>
+          <b>{d.big.over_14m === 0 ? 'None' : n(d.big.over_14m)}</b><small>{W.tiles.bigOf(d.big.day)}</small>{#if d.big.over_14m > 0}<small><a href="#big">{W.tiles.bigGo}</a></small>{/if}
+        </div>
+      {/if}
     </div>
   {/if}
 
@@ -210,6 +236,99 @@
       </section>
     {/if}
 
+    {#if d.big}
+      {@const b = d.big}
+      {@const [k14, w14, k140, w140] = W.big.counts(b.over_14m, b.over_140m)}
+      <section class="sec" id="big" aria-labelledby="big-h">
+        <div class="sec-head"><h2 id="big-h">{W.big.h}<Help key="pad-big" label={W.big.h} /></h2><span class="meta">{W.big.on(b.day)}</span></div>
+        {#if b.over_14m === 0}
+          <p class="lead">{W.big.none(d.name)}</p>
+        {:else}
+          <div class="figs"><p class="figure"><b>{k14}</b><small>{w14}</small></p><p class="figure"><b>{k140}</b><small>{w140}</small></p></div>
+          <div class="scrollx">
+            <table class="t">
+              <thead><tr>
+                <th scope="col">{W.big.cols.token}<Help key="col-token" label={W.big.cols.token} tabbable={false} /></th>
+                <th scope="col" class="r">{W.big.cols.now}<Help key="col-worth-now" label={W.big.cols.now} tabbable={false} /></th>
+                <th scope="col" class="r">{W.big.cols.high}<Help key="col-worth-high" label={W.big.cols.high} tabbable={false} /></th>
+                <th scope="col">{W.big.cols.on}<Help key="col-worth-on" label={W.big.cols.on} tabbable={false} /></th>
+                <th scope="col" class="r">{W.big.cols.age}<Help key="col-age" label={W.big.cols.age} tabbable={false} /></th>
+              </tr></thead>
+              <tbody>
+                {#each allBig ? b.tokens : b.tokens.slice(0, few) as t (t.url)}
+                  <tr>
+                    <td><a href={t.url} target="_blank" rel="noopener noreferrer">{t.symbol || t.name}<span class="sr-only"> (opens in a new tab)</span></a></td>
+                    <td class="r" data-label={W.big.cols.now}>{usd(t.worth)}</td>
+                    <td class="r" data-label={W.big.cols.high}>{usd(t.highest)}</td>
+                    <td data-label={W.big.cols.on}>{longDate(t.highest_on)}</td>
+                    <td class="r" data-label={W.big.cols.age}>{t.born ? W.big.age(Math.floor((Date.parse(b.day) - Date.parse(t.born)) / 86400000)) : ''}</td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+          {#if !allBig && b.tokens.length > few}<p><button class="btn quiet" onclick={() => (allBig = true)}>{W.big.showAll(b.tokens.length)}</button></p>{/if}
+        {/if}
+        {#if b.counted_from}
+          <h3>{W.big.everH}<Help key="pad-ever" label={W.big.everH} /></h3>
+          <p class="lead">{W.big.everFrom(b.counted_from)}</p>
+          <div class="figs">{#each b.lines as line, i (line)}<p class="figure"><b>{b.ever[i] === 0 ? 'None' : n(b.ever[i])}</b><small>{W.big.ever(line)}</small></p>{/each}</div>
+          {#if b.launched != null && b.new_big != null}<p class="lead">{b.ratio_on ? W.big.ratioOn(b.new_big, b.launched, b.ratio_on) : W.big.ratio(b.new_big, b.launched, b.counted_from)}</p>{/if}
+        {/if}
+        <p class="note">{W.big.note}</p>
+        <Credit of={['coingecko', 'geckoterminal']} />
+      </section>
+    {/if}
+
+    {#if d.best}
+      {@const bs = d.best}
+      <section class="sec" id="best" aria-labelledby="best-h">
+        <div class="sec-head"><h2 id="best-h">{W.best.h}<Help key="pad-best" label={W.best.h} /></h2></div>
+        <p class="lead">{bs.middle != null && bs.top_tenth != null ? W.best.line(bs.middle, bs.top_tenth) : W.best.few(bs.n)} {W.best.when}</p>
+        {#if bs.days.length}
+          <div class="scrollx">
+            <table class="t">
+              <thead><tr>
+                <th scope="col">{W.best.cols.day}<Help key="col-best-day" label={W.best.cols.day} tabbable={false} /></th>
+                <th scope="col" class="r">{W.best.cols.n}<Help key="col-best-n" label={W.best.cols.n} tabbable={false} /></th>
+                <th scope="col" class="r">{W.best.cols.mid}<Help key="col-best-mid" label={W.best.cols.mid} tabbable={false} /></th>
+                <th scope="col" class="r">{W.best.cols.top}<Help key="col-best-top" label={W.best.cols.top} tabbable={false} /></th>
+              </tr></thead>
+              <tbody>
+                {#each bs.days as x (x.day)}
+                  <tr>
+                    <td>{longDate(x.day)}</td>
+                    <td class="r" data-label={W.best.cols.n}>{n(x.n)}</td>
+                    {#if x.middle == null || x.top_tenth == null}<td class="r soft" colspan="2">{W.tiles.few}</td>
+                    {:else}<td class="r" data-label={W.best.cols.mid}>{x.middle.toFixed(2)}×</td><td class="r" data-label={W.best.cols.top}>{x.top_tenth.toFixed(2)}×</td>{/if}
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {/if}
+        <Credit of={['geckoterminal']} />
+      </section>
+    {/if}
+
+    {#if d.week}
+      {@const wk = d.week}
+      <section class="sec" id="week" aria-labelledby="week-h">
+        <div class="sec-head"><h2 id="week-h">{W.week.h}<Help key="pad-week" label={W.week.h} /></h2></div>
+        {#if wk.first_on}
+          <p class="lead">{W.week.first(wk.first_on)}</p>
+        {:else if !wk.up?.length && !wk.down?.length}
+          <p class="lead">{W.week.none}</p>
+        {:else}
+          <div class="two">
+            {@render side(W.week.up, wk.up ?? [])}
+            {@render side(W.week.down, wk.down ?? [])}
+          </div>
+        {/if}
+        <Credit of={['coingecko', 'geckoterminal']} />
+      </section>
+    {/if}
+
     {#if d.trending}
       {@const t = d.trending}
       <section class="sec" id="trending" aria-labelledby="trending-h">
@@ -283,7 +402,7 @@
     <div class="sec-head"><h2 id="latest-h">{W.latest.h}<Help key="pad-latest" label={W.latest.h} /></h2></div>
     <div class="scrollx">
       <table class="t">
-        <thead><tr><th scope="col">{W.latest.cols.token}</th><th scope="col">{W.latest.cols.launched}</th><th scope="col" class="r">{W.latest.cols.holds}<Help key="pad-holds" label={W.latest.cols.holds} tabbable={false} /></th><th scope="col">{W.latest.cols.state}<Help key="pad-state" label={W.latest.cols.state} tabbable={false} /></th></tr></thead>
+        <thead><tr><th scope="col">{W.latest.cols.token}<Help key="col-token" label={W.latest.cols.token} tabbable={false} /></th><th scope="col">{W.latest.cols.launched}<Help key="col-launched-ago" label={W.latest.cols.launched} tabbable={false} /></th><th scope="col" class="r">{W.latest.cols.holds}<Help key="pad-holds" label={W.latest.cols.holds} tabbable={false} /></th><th scope="col">{W.latest.cols.state}<Help key="pad-state" label={W.latest.cols.state} tabbable={false} /></th></tr></thead>
         <tbody>
           {#each allLatest ? d.latest : d.latest.slice(0, 8) as t (t.url)}
             <tr>
@@ -323,7 +442,14 @@
   .tile b, .figure b { font: 500 30px/38px var(--serif); letter-spacing: -0.01em; }
   .tile b.few { font: 500 17px/26px var(--sans); color: var(--soft); letter-spacing: 0; }
   .tile small, .figure small { font: 400 13px/18px var(--sans); color: var(--soft); }
-  .figure { display: flex; flex-direction: column; gap: 2px; }
+  .figure { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+  .figs { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0 0 16px; }
+  h3 { font: 600 15px/22px var(--sans); margin: 22px 0 6px; }
+  .movers { list-style: none; margin: 0; padding: 0; }
+  .movers li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--border); font: 400 14px/20px var(--sans); }
+  .movers a { font-weight: 600; }
+  .mv { font-variant-numeric: tabular-nums; } .mv.dn { color: var(--accent-ink); }
+  .soft { color: var(--soft); }
   .links { position: sticky; top: var(--bar-h, 60px); z-index: 2; display: flex; gap: 4px 18px; overflow-x: auto; white-space: nowrap; margin: 20px 0 0; padding: 10px 0; background: var(--bg, var(--surface)); border-bottom: 1px solid var(--border); font: 500 14px/20px var(--sans); }
   .links a { color: var(--soft); text-decoration: none; } .links a:hover { color: var(--ink); text-decoration: underline; }
   .sec { scroll-margin-top: 120px; }

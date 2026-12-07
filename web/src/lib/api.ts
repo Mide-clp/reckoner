@@ -182,6 +182,13 @@ export type PadPage = {
   facts?: { id: string; share: Share; all?: Share }[];
   creators?: { launches: number; wallets: number; repeat: number; busiest: number; split: number[]; from: string };
   latest: PadLatest[];
+  big?: PadBig; week?: { first_on?: string; up?: PadBigToken[]; down?: PadBigToken[] };
+  best?: { n: number; middle?: number | null; top_tenth?: number | null; days: { day: string; n: number; middle: number | null; top_tenth: number | null }[] };
+};
+export type PadBigToken = { name: string; symbol: string; worth: number; highest: number; highest_on: string; born?: string; url: string; change?: number };
+export type PadBig = {
+  day: string; over_14m: number; over_140m: number; tokens: PadBigToken[]; ever: number[]; lines: number[];
+  new_big?: number; launched?: number; counted_from?: string; ratio_on?: string;
 };
 export type PadRow = {
   id: string; name: string; parent?: string; launches: number; launches_yesterday: number | null; first_count_on?: string; quiet: boolean; first_pool_usd?: number | null;
