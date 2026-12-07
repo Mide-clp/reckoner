@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"github.com/mide-clp/half-life/core/internal/collect"
 	"net/http"
 	"sort"
@@ -164,10 +165,29 @@ func (s *Server) matchBuys(r *http.Request, ts []cg.WalletTrade) (map[string]any
 	}
 	list := []listedBuy{}
 	other := 0
+	others := map[string]*otherBuy{}
+	var otherOrder []string
 	for i, b := range buys {
 		as := apps[key{days[i].Format("2006-01-02"), mints[i]}]
 		if len(as) == 0 {
 			other++
+			o := others[b.Got]
+			if o == nil {
+				o = &otherBuy{Mint: b.Got}
+				others[b.Got] = o
+				otherOrder = append(otherOrder, b.Got)
+			}
+			o.Buys++
+			if b.USD != nil {
+				v := *b.USD
+				if o.PaidUSD != nil {
+					v += *o.PaidUSD
+				}
+				o.PaidUSD = &v
+			}
+			if b.At.After(o.Last) {
+				o.Last = b.At
+			}
 			continue
 		}
 		a := as[0] // the first list it appeared on that day
@@ -205,7 +225,11 @@ func (s *Server) matchBuys(r *http.Request, ts []cg.WalletTrade) (map[string]any
 			}
 		}
 	}
-	out := map[string]any{"trades": len(ts), "buys": len(buys), "listed": list, "tokens": len(tokens), "other_buys": other,
+	otherList, err := s.otherBuys(ctx, others, otherOrder)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]any{"trades": len(ts), "buys": len(buys), "listed": list, "tokens": len(tokens), "other_buys": other, "others": otherList,
 		"with_change": n, "gone": gone, "gone_of": goneOf, "max_trades": cg.WalletTradesMax}
 	if n > 0 {
 		out["mean_24h"] = sum / float64(n)
@@ -213,6 +237,55 @@ func (s *Server) matchBuys(r *http.Request, ts []cg.WalletTrade) (map[string]any
 	if from != nil {
 		out["lists_from"] = from.Format("2006-01-02")
 	}
+	return out, nil
+}
+
+// otherBuy is one token bought while on no list, with every buy of it
+// summed: named from Half-Life's own launch or coin records when it has
+// them, with the launchpad it came from.
+type otherBuy struct {
+	Mint    string    `json:"mint"`
+	Name    string    `json:"name"`
+	Symbol  string    `json:"symbol"`
+	Coin    string    `json:"coin,omitempty"`
+	Pad     *padRef   `json:"launchpad,omitempty"`
+	Buys    int       `json:"buys"`
+	PaidUSD *float64  `json:"paid_usd"`
+	Last    time.Time `json:"last_bought_at"`
+}
+
+func (s *Server) otherBuys(ctx context.Context, by map[string]*otherBuy, order []string) ([]otherBuy, error) {
+	out := make([]otherBuy, 0, len(order))
+	if len(order) == 0 {
+		return out, nil
+	}
+	rows, err := s.DB.Query(ctx, `select m.mint, coalesce(l.name, ''), coalesce(l.symbol, ''), coalesce(l.launchpad_id, ''), coalesce(p.name, l.launchpad_id, ''),
+			coalesce(l.coingecko_coin_id, (select c.coin_id from coin_platforms c where c.solana_mint = m.mint order by c.day desc limit 1), '')
+		from unnest($1::text[]) m(mint) left join launches l on l.base_mint = m.mint left join launchpads p on p.id = l.launchpad_id`, order)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var m, name, sym, pad, padName, coin string
+		if err := rows.Scan(&m, &name, &sym, &pad, &padName, &coin); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if o := by[m]; o != nil {
+			o.Name, o.Symbol, o.Coin = name, sym, coin
+			if pad != "" {
+				o.Pad = &padRef{ID: pad, Name: padName}
+			}
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for _, m := range order {
+		out = append(out, *by[m])
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Last.After(out[j].Last) })
 	return out, nil
 }
 
@@ -234,7 +307,7 @@ func (s *Server) walletNarratives(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	visitor := s.reader(r)
-	hs, at, err := s.Hooks.Holdings(r.Context(), addr, visitor)
+	hs, total, at, err := s.Hooks.Holdings(r.Context(), addr, visitor)
 	if err != nil {
 		limited(w, err)
 		return
@@ -245,7 +318,36 @@ func (s *Server) walletNarratives(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out["read_at"] = at
+	out["total"] = max(total, len(hs))
 	s.writeJSON(w, 200, out)
+}
+
+// TradingLine is the pool money a token from a launch needs at its last
+// check to count as still trading: the launchpad pages' line.
+const TradingLine = 5000.0
+
+// holding is one token the wallet holds, in one of three groups: named (a
+// coin in a narrative Half-Life named), listed (a CoinGecko coin in none),
+// unlisted (no CoinGecko coin page).
+type holding struct {
+	Mint     string     `json:"mint,omitempty"`
+	Symbol   string     `json:"symbol"`
+	Name     string     `json:"name"`
+	ValueUSD *float64   `json:"value_usd"`
+	Group    string     `json:"group"`
+	Coin     string     `json:"coin,omitempty"`
+	Native   bool       `json:"native,omitempty"`
+	Calls    []int64    `json:"calls,omitempty"`      // the named narratives it is in
+	Groups   []string   `json:"categories,omitempty"` // CoinGecko categories Half-Life reads that hold it
+	Pad      *padRef    `json:"launchpad,omitempty"`  // the launchpad it came from, when Half-Life followed its launch
+	PoolUSD  *float64   `json:"pool_usd,omitempty"`   // its pool money: at Half-Life's last check when it has one (Checked set), else now
+	Checked  *time.Time `json:"checked_at,omitempty"`
+	Trading  *bool      `json:"trading,omitempty"` // pool money at or over TradingLine at the last check
+}
+
+type padRef struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type heldCoin struct {
@@ -265,7 +367,7 @@ func (s *Server) matchHoldings(r *http.Request, hs []cg.Holding) (map[string]any
 	// a coin id for each holding: its own, else its Solana mint's
 	var mints []string
 	for _, h := range hs {
-		if h.CoinID == "" {
+		if h.CoinID == "" && !h.Native {
 			mints = append(mints, h.Mint)
 		}
 	}
@@ -289,6 +391,7 @@ func (s *Server) matchHoldings(r *http.Request, hs []cg.Holding) (map[string]any
 	}
 	var coins []coin
 	var ids []string
+	coinOf := map[string]string{}
 	for _, h := range hs {
 		id := h.CoinID
 		if id == "" {
@@ -297,6 +400,7 @@ func (s *Server) matchHoldings(r *http.Request, hs []cg.Holding) (map[string]any
 		if id != "" {
 			coins = append(coins, coin{h, id})
 			ids = append(ids, id)
+			coinOf[h.Mint] = id
 		}
 	}
 	rows, err := s.DB.Query(ctx, `select m.call_id, m.coin_id from narrative_call_members m join narrative_calls c on c.id = m.call_id
@@ -351,7 +455,136 @@ func (s *Server) matchHoldings(r *http.Request, hs []cg.Holding) (map[string]any
 	for _, id := range order {
 		held = append(held, *by[id])
 	}
-	return map[string]any{"tokens": len(hs), "coins": len(coins), "coins_in": inAny, "coins_out": len(coins) - inAny, "not_coins": len(hs) - len(coins), "held": held}, nil
+	all, err := s.wholeHolding(ctx, hs, coinOf, in)
+	if err != nil {
+		return nil, err
+	}
+	var worth float64
+	for _, h := range all {
+		if h.ValueUSD != nil {
+			worth += *h.ValueUSD
+		}
+	}
+	return map[string]any{"tokens": len(hs), "coins": len(coins), "coins_in": inAny, "coins_out": len(coins) - inAny, "not_coins": len(hs) - len(coins),
+		"held": held, "holdings": all, "worth_usd": worth, "dust_usd": DustUSD, "line_usd": TradingLine}, nil
+}
+
+// DustUSD is the worth under which a holding is folded away on the page.
+const DustUSD = 1.0
+
+// wholeHolding is every holding, largest first: named coins with their
+// narratives, listed coins with the CoinGecko categories Half-Life reads
+// that hold them, and unlisted tokens with the launchpad they came from and
+// their pool money at Half-Life's last check.
+func (s *Server) wholeHolding(ctx context.Context, hs []cg.Holding, coinOf map[string]string, in map[string][]int64) ([]holding, error) {
+	out := make([]holding, 0, len(hs))
+	var listed, unlisted []string
+	pools := map[string]*float64{}
+	for _, h := range hs {
+		pools[h.Mint] = h.PoolUSD
+		x := holding{Mint: h.Mint, Symbol: h.Symbol, Name: h.Name, ValueUSD: h.ValueUSD, Native: h.Native}
+		switch id := coinOf[h.Mint]; {
+		case h.Native:
+			x.Coin = cg.SOLCoin
+		case id != "":
+			x.Coin = id
+		}
+		switch {
+		case x.Coin != "" && len(in[x.Coin]) > 0:
+			x.Group, x.Calls = "named", in[x.Coin]
+		case x.Coin != "":
+			x.Group = "listed"
+			listed = append(listed, x.Coin)
+		default:
+			x.Group = "unlisted"
+			unlisted = append(unlisted, h.Mint)
+		}
+		out = append(out, x)
+	}
+	groups := map[string][]string{}
+	if len(listed) > 0 {
+		rows, err := s.DB.Query(ctx, `select m.coin_id, coalesce(n.name, t.name, m.category_id) from (select distinct coin_id, category_id from category_members where coin_id = any($1)) m
+			left join lateral (select name from category_snapshots c where c.category_id = m.category_id order by day desc limit 1) n on true
+			left join lateral (select name from category_totals c where c.category_id = m.category_id order by day desc limit 1) t on true
+			order by 1, 2`, listed)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var c, name string
+			if err := rows.Scan(&c, &name); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			groups[c] = append(groups[c], name)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+	}
+	type launch struct {
+		pad     *padRef
+		pool    *float64
+		checked *time.Time
+	}
+	launches := map[string]launch{}
+	if len(unlisted) > 0 {
+		rows, err := s.DB.Query(ctx, `select l.base_mint, l.launchpad_id, coalesce(p.name, l.launchpad_id), o.reserve_usd::float8, o.observed_at
+			from launches l left join launchpads p on p.id = l.launchpad_id
+			left join lateral (select reserve_usd, observed_at from observations where launch_id = l.id and observed_at is not null and reserve_usd is not null
+				order by observed_at desc limit 1) o on true
+			where l.base_mint = any($1)`, unlisted)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var m string
+			var id, name *string
+			var x launch
+			if err := rows.Scan(&m, &id, &name, &x.pool, &x.checked); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			if id != nil && *id != "" {
+				x.pad = &padRef{ID: *id, Name: *name}
+			}
+			launches[m] = x
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+	}
+	for i := range out {
+		x := &out[i]
+		switch x.Group {
+		case "listed":
+			x.Groups = groups[x.Coin]
+		case "unlisted":
+			// Half-Life's own last check when it followed the launch, else
+			// the pool money read with the balance, now
+			x.PoolUSD = pools[x.Mint]
+			if l, ok := launches[x.Mint]; ok {
+				x.Pad = l.pad
+				if l.pool != nil {
+					x.PoolUSD, x.Checked = l.pool, l.checked
+				}
+			}
+			if x.PoolUSD != nil {
+				t := *x.PoolUSD >= TradingLine
+				x.Trading = &t
+			}
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i].ValueUSD, out[j].ValueUSD
+		if a == nil || b == nil {
+			return a != nil && b == nil
+		}
+		return *a > *b
+	})
+	return out, nil
 }
 
 // reader names who a wallet check is for: the signed-in wallet, or else the

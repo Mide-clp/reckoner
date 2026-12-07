@@ -359,7 +359,8 @@ func TestBagsAllowanceCacheAndNoStorage(t *testing.T) {
 	ctx := context.Background()
 	b := &Bags{D: d, Salt: "test-salt"}
 	h, _, err := b.Read(ctx, "WalletOne", "203.0.113.1")
-	if err != nil || len(h) != 1 || h[0].Mint != "MINTA" || *h[0].ValueUSD != 12.5 {
+	// SOL itself comes first, then the token
+	if err != nil || len(h) != 2 || !h[0].Native || h[0].CoinID != "solana" || h[1].Mint != "MINTA" || *h[1].ValueUSD != 12.5 {
 		t.Fatalf("holdings = %+v, %v", h, err)
 	}
 	if _, _, err := b.Read(ctx, "WalletOne", "203.0.113.1"); err != nil || f.bags != 1 {

@@ -283,31 +283,61 @@ type Holding struct {
 	Name     string   `json:"name"`
 	ValueUSD *float64 `json:"value_usd"`
 	CoinID   string   `json:"-"` // CoinGecko's coin id, when it has one
+	Native   bool     `json:"-"` // SOL itself, not a token account
+	PoolUSD  *float64 `json:"-"` // the money in its pools now, as GeckoTerminal reads it
 }
 
-// Balances reads a wallet's Solana token balances (Analyst plan). They are
-// handed to the caller and never stored.
-func (k *Caller) Balances(ctx context.Context, wallet string) ([]Holding, *clients.Resp, error) {
-	var b *clients.CGWalletBalances
-	p := *k
-	p.private = true // the URL holds the wallet: never recorded
-	r, err := p.do(ctx, "wallet balances", func(ctx context.Context) (r *clients.Resp, err error) {
-		b, r, err = k.c.g().OnchainWalletBalances(ctx, wallet, []string{sol}, url.Values{"per_page": {"100"}})
-		return r, err
-	})
-	if err != nil {
-		return nil, r, err
-	}
+// SOLCoin is CoinGecko's coin id for SOL.
+const SOLCoin = "solana"
+
+// BalancesPages is the most pages of 100 one wallet read takes.
+const BalancesPages = 5
+
+// Balances reads a wallet's Solana balances, SOL itself first, and how
+// many it holds in all: pages of 100, largest first, until one is short or
+// BalancesPages are read. They are handed to the caller and never stored.
+func (k *Caller) Balances(ctx context.Context, wallet string) ([]Holding, int, *clients.Resp, error) {
 	var out []Holding
-	for _, x := range b.Data.Attributes.Balances {
-		if x.TokenType == "native" || x.Address == "" {
-			continue
+	var r *clients.Resp
+	total := 0
+	for page := 1; page <= BalancesPages; page++ {
+		var b *clients.CGWalletBalances
+		p := *k
+		p.private = true // the URL holds the wallet: never recorded
+		var err error
+		r, err = p.do(ctx, "wallet balances", func(ctx context.Context) (r *clients.Resp, err error) {
+			b, r, err = k.c.g().OnchainWalletBalances(ctx, wallet, []string{sol}, url.Values{"per_page": {"100"}, "page": {strconv.Itoa(page)}})
+			return r, err
+		})
+		if err != nil {
+			if page > 1 {
+				break // what was read stands; the page says how many it holds
+			}
+			return nil, 0, r, err
 		}
-		h := Holding{Mint: x.Address, Symbol: x.Symbol, Name: x.Name, ValueUSD: num(x.ValueUSD)}
-		if x.CoinGeckoCoinID != nil {
-			h.CoinID = *x.CoinGeckoCoinID
+		got := b.Data.Attributes.Balances
+		total = max(total, int(b.Data.Attributes.TotalHoldings))
+		for _, x := range got {
+			h := Holding{Mint: x.Address, Symbol: x.Symbol, Name: x.Name, ValueUSD: num(x.ValueUSD), PoolUSD: num(x.TotalReserveInUSD)}
+			if x.CoinGeckoCoinID != nil {
+				h.CoinID = *x.CoinGeckoCoinID
+			}
+			if x.TokenType == "native" {
+				h.Native, h.Mint, h.CoinID = true, "", SOLCoin
+				if h.Symbol == "" {
+					h.Symbol, h.Name = "SOL", "Solana"
+				}
+				out = append([]Holding{h}, out...)
+				continue
+			}
+			if x.Address == "" {
+				continue
+			}
+			out = append(out, h)
 		}
-		out = append(out, h)
+		if len(got) < 100 || len(out) >= total {
+			break
+		}
 	}
-	return out, r, nil
+	return out, max(total, len(out)), r, nil
 }

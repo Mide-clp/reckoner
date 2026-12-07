@@ -60,7 +60,7 @@ type Hooks struct {
 	// Checks answers the wallet checks a reader has used today and may make; nil when not set.
 	Checks func(ctx context.Context, visitor string) (used, limit int)
 	// Holdings reads a pasted wallet's balances; nil when not set.
-	Holdings func(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error)
+	Holdings func(ctx context.Context, wallet, visitor string) ([]cg.Holding, int, time.Time, error)
 }
 
 // Server is the HTTP side of the core.

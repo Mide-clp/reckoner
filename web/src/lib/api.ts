@@ -134,6 +134,7 @@ export type ListedBuy = {
 export type ListedBuys = {
   trades: number; buys: number; tokens: number; other_buys: number; with_change: number; mean_24h?: number;
   gone: number; gone_of: number; max_trades: number; lists_from?: string; read_at: string; listed: ListedBuy[];
+  others: OtherBuy[];
 };
 /** Thrown with the core's own sentence (a bad address, a used allowance). */
 export class Refused extends Error { constructor(public status: number, msg: string) { super(msg); } }
@@ -145,9 +146,19 @@ export async function listedBuys(w: string): Promise<ListedBuys> {
   throw new Error(`listed-buys: ${r.status}`);
 }
 
+/** A token bought while on no list, every buy of it summed. */
+export type OtherBuy = { mint: string; name: string; symbol: string; coin?: string; launchpad?: { id: string; name: string }; buys: number; paid_usd: number | null; last_bought_at: string };
+
+/** One token a pasted wallet holds: a coin in a named narrative, a listed coin in none, or an unlisted token. */
+export type Holding = {
+  mint?: string; symbol: string; name: string; value_usd: number | null; group: 'named' | 'listed' | 'unlisted'; coin?: string; native?: boolean;
+  calls?: number[]; categories?: string[]; launchpad?: { id: string; name: string }; pool_usd?: number; checked_at?: string; trading?: boolean;
+};
+
 /** The named narratives a pasted wallet's coins are in; the page takes each one's numbers from named(). */
 export type WalletNarratives = {
   tokens: number; coins: number; coins_in: number; coins_out: number; not_coins: number; read_at: string;
+  total: number; worth_usd: number; dust_usd: number; line_usd: number; holdings: Holding[];
   held: { call_id: number; worth_usd: number | null; coins: { coin: string; symbol: string; value_usd: number | null }[] }[];
 };
 export async function walletNarratives(w: string): Promise<WalletNarratives> {

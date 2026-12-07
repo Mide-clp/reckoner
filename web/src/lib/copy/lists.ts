@@ -1,6 +1,6 @@
 // Words for Lists, the first screen.
 import { APP } from './app';
-import { n } from '#lib/format';
+import { n, usd } from '#lib/format';
 
 export const lists = {
   tagline: 'What happened next, on Solana.',
@@ -93,6 +93,28 @@ export const lists = {
       note: "A coin counts when it was one of the narrative's coins on the day it was named. The numbers are the narrative's, not yours.",
       linkLists: 'See your buys of tokens while they were trending',
       linkAll: 'Every narrative',
+      // the whole holding: every token, in three groups
+      whole: (k: number, worth: number) => `This wallet holds ${n(k)} ${k === 1 ? 'token' : 'tokens'}, worth ${usd(worth)} in all.`,
+      split: (a: number, b: number, c: number) =>
+        `${a ? n(a) : 'None'} ${a === 1 ? 'is a coin' : 'are coins'} in a narrative ${APP} named. ${b ? n(b) : 'None'} ${b === 1 ? 'is a listed coin' : 'are listed coins'} in none. ${c ? n(c) : 'None'} ${c === 1 ? 'is a token' : 'are tokens'} not listed on CoinGecko.`,
+      partial: (read: number, all: number) => `${APP} read ${n(read)} of the ${n(all)} it holds.`,
+      namedNone: `No coin in this wallet is in a narrative ${APP} named.`,
+      listedH: `Listed coins in no narrative ${APP} named`,
+      listedMeta: 'largest first',
+      unlistedH: 'Tokens not listed on CoinGecko',
+      unlistedMeta: 'largest first',
+      cols2: { coin: 'Coin', token: 'Token', worth: 'Worth', groups: 'CoinGecko groups', pad: 'Launchpad', pool: 'Money in its pool', state: 'Still trading?' },
+      noGroup: `None that ${APP} reads`,
+      notFollowed: `Not a launch ${APP} checked`,
+      trading: 'Still trading',
+      below: (line: string) => `No: under ${line}`,
+      notKnown: 'Not known',
+      on: (day: string) => `at the last check, ${day}`,
+      now: 'now',
+      dust: (k: number) => `Show ${n(k)} more, each worth under $1 or not known`,
+      dustHide: 'Show fewer',
+      listedNote: `The groups are the CoinGecko categories ${APP} reads each day. A coin in none of them may still belong to others.`,
+      unlistedNote: (line: string) => `A token is still trading when its pool holds ${line} or more. For a launch ${APP} checked, that is at its last check; for the rest, now.`,
     },
     head: (k: number) => `You bought ${n(k)} ${k === 1 ? 'token' : 'tokens'} while ${k === 1 ? 'it was' : 'they were'} on a trending list.`,
     sub: (dir: 'down' | 'up', pct: string) => `A day later you were ${dir} ${pct} on them, on average.`,
@@ -113,6 +135,11 @@ export const lists = {
       gone: (k: number) => `${k === 1 ? 'token' : 'tokens'} bought while trending ${k === 1 ? 'was' : 'were'} gone within a day`,
       others: 'other buys, on no list that day',
     },
+    othersH: 'Your other buys, on no list that day',
+    othersMeta: 'one row a token · newest first',
+    oCols: { token: 'Token', pad: 'Launchpad', buys: 'Buys', paid: 'Paid', last: 'Last bought' },
+    listedCoin: 'Listed on CoinGecko',
+    unknownToken: `Not a launch or coin ${APP} knows`,
     tableH: 'Your buys of tokens that were on a list',
     tableMeta: 'newest first · times are UTC',
     cols: { token: 'Token', bought: 'Bought', paid: 'Paid', list: 'On which list', appeared: 'Appeared on the list', later: 'Price a day after it appeared', outcome: 'Outcome' },

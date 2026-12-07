@@ -42,8 +42,9 @@ type Bags struct {
 }
 
 type bagsEntry struct {
-	at time.Time
-	h  []cg.Holding
+	at    time.Time
+	h     []cg.Holding
+	total int
 }
 
 // allowanceHost counts reads under a salted hash, never the address.
@@ -80,7 +81,7 @@ func (b *Bags) Read(ctx context.Context, wallet, visitor string) ([]cg.Holding, 
 	if quota.Used(ctx, b.D.DB, vh) >= BagsPerVisitor {
 		return nil, now, ErrVisitorAllowance
 	}
-	h, _, err := b.D.CG.For("bags").Balances(ctx, wallet)
+	h, _, _, err := b.D.CG.For("bags").Balances(ctx, wallet)
 	if err != nil {
 		return nil, now, err
 	}
@@ -220,8 +221,9 @@ func (b *Bags) Trades(ctx context.Context, wallet, visitor string) ([]cg.WalletT
 // Counted apart from My bags and from trade look-ups; kept in memory only.
 var ErrHoldingsAllowance = errors.New("this wallet has been looked up 10 times today; try again after 00:00 UTC")
 
-// Holdings answers a pasted wallet's balances for a reader at address visitor.
-func (b *Bags) Holdings(ctx context.Context, wallet, visitor string) ([]cg.Holding, time.Time, error) {
+// Holdings answers a pasted wallet's balances, and how many it holds in
+// all, for a reader at address visitor.
+func (b *Bags) Holdings(ctx context.Context, wallet, visitor string) ([]cg.Holding, int, time.Time, error) {
 	now := b.D.now()
 	b.mu.Lock()
 	if b.held == nil {
@@ -234,22 +236,22 @@ func (b *Bags) Holdings(ctx context.Context, wallet, visitor string) ([]cg.Holdi
 	}
 	if e, ok := b.held[wallet]; ok {
 		b.mu.Unlock()
-		return e.h, e.at, nil
+		return e.h, e.total, e.at, nil
 	}
 	b.mu.Unlock()
 	counts := append([]dayCount{{b.allowanceHost("hw", wallet), BagsPerWallet, ErrHoldingsAllowance}}, b.checks("h", visitor)...)
 	if err := b.room(ctx, counts); err != nil {
-		return nil, now, err
+		return nil, 0, now, err
 	}
-	h, _, err := b.D.CG.For("wallet").Balances(ctx, wallet)
+	h, total, _, err := b.D.CG.For("wallet").Balances(ctx, wallet)
 	if err != nil {
-		return nil, now, err
+		return nil, 0, now, err
 	}
 	if err := b.spend(ctx, counts); err != nil {
-		return nil, now, err
+		return nil, 0, now, err
 	}
 	b.mu.Lock()
-	b.held[wallet] = bagsEntry{at: now, h: h}
+	b.held[wallet] = bagsEntry{at: now, h: h, total: total}
 	b.mu.Unlock()
-	return h, now, nil
+	return h, total, now, nil
 }
