@@ -159,8 +159,13 @@ func (c *core) startLive(ctx context.Context) error {
 	// every day at 00:20: the edition of the day before, its memo sent
 	// when auto anchor is on and the publisher's balance pays for it
 	c.daily(ctx, "edition", 0, int(dayedition.SealAfter/time.Minute), c.anchorDays)
-	// a memo left in flight by a crash or restart is settled from Solana
-	go c.settleMemos(ctx)
+	// at start: a memo left in flight by a crash or restart is settled from
+	// Solana, then any edition still not on Solana gets its one try
+	go func() {
+		if err := c.sendDays(ctx); err != nil {
+			log.Printf("memos at start: %v", err)
+		}
+	}()
 	log.Printf("live: %d loops started", len(c.running))
 	return nil
 }

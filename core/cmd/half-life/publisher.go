@@ -238,9 +238,21 @@ func (c *core) anchorDays(ctx context.Context, now time.Time) error {
 	for _, d := range made {
 		log.Printf("daily record: %s of %s written, SHA-256 %s", d.Kind, d.Day.Format("2006-01-02"), d.SHA256)
 	}
-	if err != nil || !c.cfg.AutoAnchor {
+	if err != nil {
 		return err
 	}
+	return c.sendDays(ctx)
+}
+
+// sendDays sends one memo for each edition not yet on Solana, oldest first,
+// once for each on a pass. A memo left in flight is settled from Solana
+// first, so nothing is sent twice. One day's failure does not hold back the
+// others; it waits for the next pass (each night, and once at start).
+func (c *core) sendDays(ctx context.Context) error {
+	if !c.cfg.AutoAnchor {
+		return nil
+	}
+	c.settleMemos(ctx)
 	pub, err := c.publisher(ctx)
 	if err != nil {
 		return err
@@ -272,6 +284,7 @@ func (c *core) anchorDays(ctx context.Context, now time.Time) error {
 		log.Printf("daily record: the publisher holds %d lamports, too little for a memo; %d days wait unanchored", bal, len(days))
 		return nil
 	}
+	var failed error
 	for i, d := range days {
 		if i >= n {
 			log.Printf("daily record: the balance pays for %d memos; %d days wait for the next pass", n, len(days)-n)
@@ -283,11 +296,13 @@ func (c *core) anchorDays(ctx context.Context, now time.Time) error {
 			continue
 		}
 		if err != nil {
-			return fmt.Errorf("daily record %s %s: %w", d.Kind, d.Day.Format("2006-01-02"), err)
+			log.Printf("daily record %s %s: %v; it waits for the next pass", d.Kind, d.Day.Format("2006-01-02"), err)
+			failed = errors.Join(failed, fmt.Errorf("daily record %s %s: %w", d.Kind, d.Day.Format("2006-01-02"), err))
+			continue
 		}
 		log.Printf("daily record %s %s on Solana: %s", d.Kind, d.Day.Format("2006-01-02"), explorerTx(sig, pub.cluster))
 	}
-	return nil
+	return failed
 }
 
 // explorerTx is a transaction's address on Solana Explorer.
