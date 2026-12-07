@@ -32,7 +32,6 @@ type Settings struct {
 	// page and its routes (HALFLIFE_ADMIN_WALLETS)
 	AdminWallets []string
 	WebDir       string
-	EditionsDir  string
 	RecordsDir   string          // the daily editions and the day's other files
 	Secrets      []string        // values that must never appear in a response
 	SecretsOf    func() []string // the same, read again for each response (key files change)
@@ -54,8 +53,6 @@ type Erratum struct {
 
 // Hooks are what the server asks the rest of the core to do.
 type Hooks struct {
-	Freeze  func(ctx context.Context) (int, error)
-	Anchor  func(ctx context.Context, id int) error
 	Ops     func(ctx context.Context, admin bool) (any, error) // admin: with keys and error text
 	Publish func(ctx context.Context) error                    // recount the tables now
 	// Trades reads a pasted wallet's latest trades; nil when not set.
@@ -144,8 +141,6 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/me/lists/{id}", s.signedIn(s.listHistory))
 	m.HandleFunc("GET /api/me/editions", s.signedIn(s.myEditions))
 	m.HandleFunc("GET /api/me/editions/{day}", s.signedIn(s.myEdition))
-	m.HandleFunc("GET /card/launchpad/{file}", s.ready(s.cardLaunchpad))
-	m.HandleFunc("GET /card/edition/{file}", s.ready(s.cardEdition))
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "There is nothing at this address.")
 	})

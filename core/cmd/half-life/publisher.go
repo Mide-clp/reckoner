@@ -19,7 +19,6 @@ import (
 	"github.com/mide-clp/half-life/core/internal/daybook"
 	"github.com/mide-clp/half-life/core/internal/dayedition"
 	"github.com/mide-clp/half-life/core/internal/detector"
-	"github.com/mide-clp/half-life/core/internal/editions"
 	"github.com/mide-clp/half-life/core/internal/keys"
 	"github.com/mide-clp/half-life/core/internal/proof"
 )
@@ -134,67 +133,18 @@ func (p *publisher) info(ctx context.Context) any {
 	return out
 }
 
-// anchorPending sends the memo of every edition not yet anchored.
-func (c *core) anchorPending(ctx context.Context) {
-	pub, err := c.publisher(ctx)
-	if err != nil {
-		log.Printf("anchor: %v", err)
-		return
-	}
-	if pub == nil {
-		log.Printf("anchor: no publisher key yet; editions wait unanchored")
-		return
-	}
-	ids, err := editions.Unanchored(ctx, c.db)
-	if err != nil {
-		log.Printf("anchor: %v", err)
-		return
-	}
-	if len(ids) == 0 {
-		return
-	}
-	n, bal, err := pub.affordable(ctx)
-	if err != nil {
-		log.Printf("anchor: %v; editions wait unanchored", err)
-		return
-	}
-	for i, id := range ids {
-		if i >= n {
-			log.Printf("anchor: the publisher holds %d lamports, enough for %d memos; %d editions wait unanchored", bal, n, len(ids)-i)
-			return
-		}
-		err := editions.Anchor(ctx, c.db, pub.pub, id)
-		switch {
-		case err == nil, errors.Is(err, editions.ErrAnchored):
-		case errors.Is(err, editions.ErrInFlight):
-			log.Printf("anchor edition %d: memo still in flight; checked again next pass", id)
-		default:
-			log.Printf("anchor edition %d: %v", id, err)
-		}
-	}
-}
-
 // settleMemos brings every edition left sending or sent up to date from
 // Solana: confirmed when its memo landed, unsigned when it never did. It
 // sends nothing.
 func (c *core) settleMemos(ctx context.Context) {
-	days, _ := daybook.Unsettled(ctx, c.db)
-	ids, err := editions.Unsettled(ctx, c.db)
-	if err != nil || len(ids)+len(days) == 0 {
+	days, err := daybook.Unsettled(ctx, c.db)
+	if err != nil || len(days) == 0 {
 		return
 	}
 	pub, err := c.publisher(ctx)
 	if err != nil || pub == nil {
-		log.Printf("memos: %d left in flight; no publisher RPC to settle them (%v)", len(ids)+len(days), err)
+		log.Printf("memos: %d left in flight; no publisher RPC to settle them (%v)", len(days), err)
 		return
-	}
-	for _, id := range ids {
-		st, err := editions.Settle(ctx, c.db, pub.rpc, id)
-		if err != nil {
-			log.Printf("memo of edition %d: %v", id, err)
-			continue
-		}
-		log.Printf("memo of edition %d: %s", id, st)
 	}
 	for _, d := range days {
 		st, err := daybook.Settle(ctx, c.db, pub.rpc, d.Kind, d.Day)

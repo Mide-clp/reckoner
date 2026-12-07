@@ -16,7 +16,6 @@ import (
 	"github.com/mide-clp/half-life/core/internal/api"
 	"github.com/mide-clp/half-life/core/internal/app"
 	"github.com/mide-clp/half-life/core/internal/collect"
-	"github.com/mide-clp/half-life/core/internal/editions"
 	"github.com/mide-clp/half-life/core/internal/model"
 	"github.com/mide-clp/half-life/core/internal/proof"
 	"github.com/mide-clp/half-life/core/internal/publish"
@@ -130,7 +129,7 @@ func runServe(ctx context.Context, cfg Config) error {
 	}
 	c := &core{cfg: cfg, db: db, running: map[string]bool{}, mode: "live", kind: "live"}
 	c.asOf = func() time.Time { return time.Now().UTC() }
-	settings := api.Settings{WebDir: cfg.WebDir, EditionsDir: cfg.EditionsDir, RecordsDir: cfg.RecordsDir, AdminToken: cfg.AdminToken, AdminWallets: cfg.AdminWallets,
+	settings := api.Settings{WebDir: cfg.WebDir, RecordsDir: cfg.RecordsDir, AdminToken: cfg.AdminToken, AdminWallets: cfg.AdminWallets,
 		SolanaRPC: cfg.browserRPC(proof.Mainnet), Cluster: proof.Mainnet, SecretsOf: cfg.secrets,
 		TrustProxy: cfg.TrustProxy, Domain: cfg.Domain, DailyCalls: cfg.DailyCalls}
 	if cfg.PublisherKeyFile != "" {
@@ -151,21 +150,6 @@ func runServe(ctx context.Context, cfg Config) error {
 	hooks := api.Hooks{
 		Ops:     c.ops,
 		Publish: c.publishNow,
-		Freeze: func(ctx context.Context) (int, error) {
-			return editions.Freeze(ctx, db, c.asOf(), c.kind, cfg.EditionsDir)
-		},
-	}
-	if cfg.PublisherKeyFile != "" {
-		hooks.Anchor = func(ctx context.Context, id int) error {
-			p, err := c.publisher(ctx)
-			if err != nil {
-				return err
-			}
-			if p == nil {
-				return errors.New("the publisher key file is empty or missing")
-			}
-			return editions.Anchor(ctx, db, p.pub, id)
-		}
 	}
 	c.srv = api.New(db, settings, hooks)
 	if err := c.startLive(ctx); err != nil {

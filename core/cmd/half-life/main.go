@@ -3,7 +3,6 @@
 //
 //	half-life            serve (the default)
 //	half-life memodrill  send one memo on a local test validator with a key made in memory
-//	half-life anchor ID  the operator's proof run: send edition ID's memo (or "pending")
 //	half-life freeze FROM TO  freeze an edition of Lists and Narratives for the days FROM to TO (YYYY-MM-DD)
 package main
 
@@ -36,8 +35,6 @@ func main() {
 		for err = runServe(ctx, cfg); errors.Is(err, ErrGoLive); err = runServe(ctx, cfg) {
 			cfg = loadConfig()
 		}
-	case "anchor":
-		err = runAnchor(ctx, cfg, args)
 	case "edition":
 		err = runEdition(ctx, cfg, args)
 	case "launchpads":
