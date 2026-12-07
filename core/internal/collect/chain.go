@@ -288,6 +288,9 @@ func (d *Deps) chainBatch(ctx context.Context, rpc *wallet.Client, batch []*chai
 				Address string `json:"address"`
 			} `json:"value"`
 		}
+		if err := solana.wait(ctx); err != nil {
+			return fails, err
+		}
 		if err := rpc.Call(ctx, "getTokenLargestAccounts", []any{t.mint}, &res); err != nil {
 			if ctx.Err() != nil {
 				return fails, ctx.Err()

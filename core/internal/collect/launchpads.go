@@ -294,6 +294,9 @@ func multipleAccounts(ctx context.Context, rpc *wallet.Client, addrs []string) (
 			Data  []string `json:"data"`
 		} `json:"value"`
 	}
+	if err := solana.wait(ctx); err != nil {
+		return nil, err
+	}
 	if err := rpc.Call(ctx, "getMultipleAccounts", []any{addrs, map[string]string{"encoding": "base64"}}, &res); err != nil {
 		return nil, err
 	}
