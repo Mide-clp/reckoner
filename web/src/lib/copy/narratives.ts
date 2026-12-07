@@ -65,7 +65,7 @@ export const narratives = {
   /** A number not ready yet names its day. d: '6 Dec 2026' */
   firstOn: (d: string) => `First number on ${d}`,
   legend: { emerging: 'a first sign', building: 'more coins joining', fading: 'two signs hit, after building', ended: 'two signs hit, after emerging or fading', notHit: 'not hit', hit: 'hit' },
-  legendCoins: 'Its coins are the ones in the group on the day it was named, each counted equally. Above 0% means they did better than Bitcoin.',
+  legendCoins: 'Its coins are the ones in the group on the day it was named, each counted equally. A coin in two narratives counts in each. Above 0% means they did better than Bitcoin.',
   runsH: "Each day's check",
   runsMeta: 'newest first',
   runSay: (c: number, p: number, k: number) =>
