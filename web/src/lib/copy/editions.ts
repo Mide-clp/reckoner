@@ -1,6 +1,6 @@
 // Words for Daily editions and One edition: one verb for proof, verify; sealed defined where it is first met; every
 // number with what it counts; a gap in the day said in plain words.
-import { n, chgSay, longDate } from '#lib/format';
+import { n, chgSay, longDate, pct } from '#lib/format';
 import { APP } from './app';
 
 const WORD = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
@@ -9,6 +9,12 @@ const AGE: Record<string, string> = { '1h': 'an hour', '6h': '6 hours', '24h': '
 
 export const editions = {
   promise: 'Daily editions',
+  /** The day's results first: "Tokens on the trending list were down 50% a day later. 2.1% of new tokens still traded a day after launch." */
+  results: (trending: number | null, trading: number | null, none: boolean) =>
+    [trending != null ? `Tokens on the trending list were ${chgSay(trending)} a day later.` : '',
+     trading != null ? (none ? 'No new token still traded a day after launch.' : `${pct(trading)} of new tokens still traded a day after launch.`) : ''].filter(Boolean).join(' '),
+  listedCard: 'Tokens listed',
+  namedCard: 'Narratives named',
   /** "The edition for 5 December 2026: 4,443 tokens launched, 1,419 tokens listed, 9 narratives named." */
   verdict: (day: string, launches: number | null, listed: number | null, named: number | null) =>
     launches == null ? `The edition for ${longDate(day)}.`

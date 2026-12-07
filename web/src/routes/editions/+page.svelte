@@ -58,7 +58,7 @@
   <section class="hb" aria-labelledby="verdict">
     <div>
       <p class="promise">{W.promise}</p>
-      <h1 id="verdict">{W.verdict(top.day, top.launches, top.listed, top.named)}</h1>
+      <h1 id="verdict">{W.results(top.trending_1d, top.trading_1d?.value ?? null, top.trading_1d?.k === 0) || W.verdict(top.day, top.launches, top.listed, top.named)}</h1>
       <p class="def">{@html W.def} {W.sealedCount(nSealed, list.length)}</p>
       <p class="acts"><a class="btn accent" href={`/editions/${top.day}`}>{W.open}</a></p>
     </div>
@@ -70,6 +70,8 @@
           <dt>{W.day}</dt><dd>{longDate(top.day)}</dd>
           <dt>{W.written}</dt><dd>{time(top.made_at)}</dd>
           {#if top.launches != null}<dt>{W.launched}</dt><dd>{n(top.launches)}</dd>{/if}
+          {#if top.listed != null}<dt>{W.listedCard}</dt><dd>{n(top.listed)}</dd>{/if}
+          {#if top.named != null}<dt>{W.namedCard}</dt><dd>{top.named ? n(top.named) : 'None'}</dd>{/if}
         </dl>
       </div>
       <p class="cfoot">{sealed(top) && top.memo_block_time ? W.cfootSealed(date(top.memo_block_time)) : W.cfootNot} <a href={`/editions/${top.day}`}>{sealed(top) ? W.verifyIt : W.seeIt}</a></p>
