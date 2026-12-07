@@ -96,7 +96,8 @@
   {@render children()}
   <footer class="colophon">
     <span>
-      <Credit inline of={['coingecko', 'geckoterminal']} />{#if meta}<span style="margin-left: 14px">{shell.asRead(time(meta.read_at))}</span>{/if}
+      <!-- How it works credits every source in full where it names them; no second credit at its foot -->
+      {#if page.url.pathname !== '/method'}<Credit inline of={['coingecko', 'geckoterminal']} />{/if}{#if meta}<span style="margin-left: 14px">{shell.asRead(time(meta.read_at))}</span>{/if}
     </span>
     {#if meta?.last_edition}
       <span><a href={`/editions/${meta.last_edition.day}`}>{shell.latestEdition(date(meta.last_edition.day))}</a></span>
