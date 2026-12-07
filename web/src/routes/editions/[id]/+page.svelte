@@ -13,7 +13,7 @@
   import { shell } from '#lib/copy/shell';
   import { lists as LC } from '#lib/copy/lists';
   import { STAGE } from '#lib/copy/narratives';
-  import { sha256Hex, verifyEdition, type Outcome } from '#lib/verify';
+  import { PUBLIC_RPCS, sha256Hex, verifyEdition, type Outcome } from '#lib/verify';
   import Help from '#lib/components/Help.svelte';
   import ShareCard from '#lib/components/ShareCard.svelte';
 
@@ -50,7 +50,7 @@
     // a public Solana RPC; without one, the record cannot be read from this browser
     const rpc = d.rpc_url || (d.cluster === 'mainnet-beta' ? 'https://api.mainnet-beta.solana.com' : `https://api.${d.cluster}.solana.com`);
     try {
-      out = await verifyEdition({ prefix: d.memo_prefix, sha: v.e.sha256, datasetHref: d.files[0].url, signature: v.e.memo_signature!, rpc });
+      out = await verifyEdition({ prefix: d.memo_prefix, sha: v.e.sha256, datasetHref: d.files[0].url, signature: v.e.memo_signature!, rpc, more: (PUBLIC_RPCS[d.cluster] ?? []).filter((x) => x !== rpc) });
     } catch {
       out = { file: '', fileOk: false, memo: null, memoOk: false, blockTime: null, error: 'file' };
     }
