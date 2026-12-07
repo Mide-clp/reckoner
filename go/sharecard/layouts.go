@@ -349,6 +349,20 @@ func (r *Renderer) drawStatement(c Card, s Size) (*image.RGBA, error) {
 		foot.draw(img, x0, fy+foot.baseline(), foot.fit(left, cw-rw-24))
 		fy = ry - sg.footMargin
 	}
+	// The sharer's note, above the source line: their words in quotes, in the base size but in ink, beside a
+	// rule, so it reads as a quotation and not as the app's sentence.
+	if note := strings.Join(strings.Fields(c.Note), " "); note != "" {
+		ns := r.st(r.reg, sg.basePx, p.ink)
+		ns.lineH = sg.baseLH
+		indent := math.Round(sg.basePx * 0.8)
+		lines := ns.wrap("“"+note+"”", cw-indent, 2)
+		top := fy - ns.line()*float64(len(lines))
+		fill(img, [][]pt{{{x0, top + 3}, {x0 + 3, top + 3}, {x0 + 3, fy - 3}, {x0, fy - 3}}}, p.border, false)
+		for i, l := range lines {
+			ns.draw(img, x0+indent, top+ns.line()*float64(i)+ns.baseline(), l)
+		}
+		fy = top - sg.footMargin
+	}
 	if ch := c.Chart; ch != nil {
 		vizH := sg.vizH
 		if ch.Kind == RangesChart && len(ch.Rows) > 2 {
