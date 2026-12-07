@@ -10,6 +10,14 @@ import (
 // WrappedSOL is the mint a trade paid in SOL names.
 const WrappedSOL = "So11111111111111111111111111111111111111112"
 
+// NotBuys are mints whose receipt is a sale, not a buy: SOL and the two
+// dollar tokens a trade is priced in.
+var NotBuys = map[string]bool{
+	WrappedSOL: true,
+	"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": true, // USDC
+	"Es9vMFrzaCERmJfrF4H2FYD4KCoNkY2Lv7VeG2Ys2vT8": true, // USDT
+}
+
 // WalletTrade is one trade by a wallet: the token it received and what it
 // gave for it.
 type WalletTrade struct {

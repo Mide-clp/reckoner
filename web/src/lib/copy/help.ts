@@ -131,7 +131,7 @@ export const help: Record<string, HelpEntry> = {
   'avg-pads': { text: "The dashed line is all launchpads together. Where a launchpad's line sits above it, more of its tokens were still trading at that age." },
   'fol-launchpad': { text: 'Launchpads you follow. A change in their numbers shows on Lists, under Since your last visit.' },
   'fol-narrative': { text: 'Narratives you follow. A change of stage, a warning sign or a check coming due shows on Lists.' },
-  'fol-wallet': { text: 'Wallets you follow, up to 10. Open one to see its trades and what it holds.' },
+  'fol-wallet': { text: 'Wallets you follow, up to 10. What each one buys, and whether it was on a list that day, shows under Since your last visit and in your editions.' },
   'w-listed-h': { text: `Coins with a CoinGecko page that are in no narrative ${APP} named, with the CoinGecko groups it reads that hold them.` },
   'w-unlisted-h': { text: `Tokens with no CoinGecko page, often fresh launches. Where ${APP} checked the launch, it shows the launchpad and its pool.` },
   'w-others-h': { text: 'Tokens you bought that were on no list that day. Their prices a day later are not checked.' },

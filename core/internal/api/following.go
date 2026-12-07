@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/mide-clp/half-life/core/internal/account"
 	"net/http"
 	"sort"
 	"strconv"
@@ -61,6 +62,8 @@ func (s *Server) follow(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusInternalServerError, msgLater)
 			return
 		}
+		// a wallet nobody follows any more keeps nothing
+		_ = account.DropUnfollowed(ctx, s.DB)
 		s.writeJSON(w, 200, map[string]any{"following": false})
 		return
 	}
@@ -203,6 +206,14 @@ func (s *Server) since(w http.ResponseWriter, r *http.Request) {
 			rows.Close()
 		}
 	}
+	for _, fw := range f["wallet"] {
+		bs, err := s.followedBuys(ctx, fw.ID, *before, time.Now().UTC())
+		if err != nil || len(bs) == 0 {
+			continue
+		}
+		say, _ := buysSay(bs, "since then")
+		items = append(items, change{Kind: "wallet", ID: fw.ID, Name: shortWallet(fw.ID), Sentence: say, At: bs[len(bs)-1].At, Href: "/wallet/" + fw.ID})
+	}
 	var eds int
 	var edAt *time.Time
 	_ = s.DB.QueryRow(ctx, `select count(*), max(made_at) from day_records where kind = 'edition' and made_at > $1`, *before).Scan(&eds, &edAt)
@@ -254,6 +265,16 @@ func (s *Server) mineOn(r *http.Request, f map[string][]followed, day time.Time)
 		var days int
 		if s.DB.QueryRow(ctx, `select o.days from narrative_outcomes o join narrative_calls c on c.id = o.call_id where o.call_id = $1 and c.day + o.days = $2::date limit 1`, id, day).Scan(&days) == nil {
 			items = append(items, change{Kind: "narrative", ID: c.ID, Name: c.Name, Sentence: "Its " + strconv.Itoa(days) + "-day check came due.", At: day, Href: href})
+		}
+	}
+	// a followed wallet's day counts when something it bought was on a list
+	for _, fw := range f["wallet"] {
+		bs, err := s.followedBuys(ctx, fw.ID, day, end)
+		if err != nil || len(bs) == 0 {
+			continue
+		}
+		if say, listed := buysSay(bs, "that day"); listed > 0 {
+			items = append(items, change{Kind: "wallet", ID: fw.ID, Name: shortWallet(fw.ID), Sentence: say, At: day, Href: "/wallet/" + fw.ID})
 		}
 	}
 	return items

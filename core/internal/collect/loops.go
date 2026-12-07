@@ -46,7 +46,8 @@ var Loops = []Loop{
 	{"usage", "Usage reading", "Every 15 minutes", 100, "CoinGecko connection and call meter"},
 	{"bags", "My bags", "When a signed-in reader asks", 2000, "My bags (10 reads a wallet a day)"},
 	{"wallet", "Wallet look-ups", "When a reader pastes a wallet", 500, "a pasted wallet's last 100 trades for the lists, and its balances for the narratives. Each is read 10 times a wallet a day at most"},
-	{"retention", "Retention", "Daily, 00:40 UTC", 0, "Early buys older than 45 days are deleted"},
+	{"follows", "Buys of wallets readers follow", "Every 30 minutes, each wallet every 6 hours", 1000, "The latest trades of each wallet a reader follows: what it bought, and whether the token was on a list"},
+	{"retention", "Retention", "Daily, 00:40 UTC", 0, "Buys of wallets readers follow, older than 45 days, are deleted"},
 }
 
 // Ceiling is a loop's daily ceiling.

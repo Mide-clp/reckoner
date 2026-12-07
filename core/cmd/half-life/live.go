@@ -142,6 +142,7 @@ func (c *core) startLive(ctx context.Context) error {
 		return err
 	})
 	c.every(ctx, "panel", 30*time.Minute, d.Panel)
+	c.every(ctx, "follows", 30*time.Minute, d.FollowedBuys)
 	// early buys are parked: d.Buys is not run
 	// cause of death is parked too: no page
 	// shows it, and it took its whole 1,000 calls a day

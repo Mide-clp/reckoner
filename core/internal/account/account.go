@@ -185,6 +185,11 @@ func (s *Store) DeleteData(ctx context.Context, wallet string) error {
 		`delete from following where wallet = $1`,
 		`delete from reader_visits where wallet = $1`,
 		`delete from wallet_sessions where wallet = $1`,
+		`delete from followed_buys where wallet = $1`,
+		`delete from followed_reads where wallet = $1`,
+		// the wallets only this reader followed
+		`delete from followed_buys b where not exists (select 1 from following f where f.kind = 'wallet' and f.target = b.wallet and f.wallet <> $1)`,
+		`delete from followed_reads r where not exists (select 1 from following f where f.kind = 'wallet' and f.target = r.wallet and f.wallet <> $1)`,
 	} {
 		if _, err := tx.Exec(ctx, q, wallet); err != nil {
 			return err
@@ -196,12 +201,28 @@ func (s *Store) DeleteData(ctx context.Context, wallet string) error {
 	return tx.Commit(ctx)
 }
 
+// DropUnfollowed deletes the buys and read times of wallets no reader
+// follows any more.
+func DropUnfollowed(ctx context.Context, db *pgxpool.Pool) error {
+	if _, err := db.Exec(ctx, `delete from followed_buys b where not exists (select 1 from following f where f.kind = 'wallet' and f.target = b.wallet)`); err != nil {
+		return err
+	}
+	_, err := db.Exec(ctx, `delete from followed_reads r where not exists (select 1 from following f where f.kind = 'wallet' and f.target = r.wallet)`)
+	return err
+}
+
 // Retention deletes raw early buys older than keep, spent nonces and
 // ended sessions. It answers the early buys deleted.
 func (s *Store) Retention(ctx context.Context, keep time.Duration) (int64, error) {
 	now := s.now()
 	tag, err := s.DB.Exec(ctx, `delete from early_buys where at < $1`, now.Add(-keep))
 	if err != nil {
+		return 0, err
+	}
+	if _, err := s.DB.Exec(ctx, `delete from followed_buys where at < $1`, now.Add(-keep)); err != nil {
+		return 0, err
+	}
+	if err := DropUnfollowed(ctx, s.DB); err != nil {
 		return 0, err
 	}
 	if _, err := s.DB.Exec(ctx, `delete from auth_nonces where expires_at < $1`, now.Add(-time.Hour)); err != nil {

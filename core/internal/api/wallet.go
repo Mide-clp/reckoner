@@ -25,11 +25,7 @@ import (
 // price would cost a call per token.
 
 // notBuys are mints whose receipt is a sale, not a buy.
-var notBuys = map[string]bool{
-	cg.WrappedSOL: true,
-	"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": true, // USDC
-	"Es9vMFrzaCERmJfrF4H2FYD4KCoNkY2Lv7VeG2Ys2vT8": true, // USDT
-}
+var notBuys = cg.NotBuys
 
 type listedBuy struct {
 	Mint      string    `json:"mint"`
