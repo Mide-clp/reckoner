@@ -88,7 +88,7 @@ export async function weekPair(): Promise<Pair> {
 }
 
 // The report card: GET /api/lists/card
-export type CardHorizon = { n: number; mean: number; too_few: boolean };
+export type CardHorizon = { n: number; mean: number; median?: number; too_few: boolean };
 export type CardPart = { tokens: number; at: Record<'1h' | '6h' | '24h', CardHorizon>; gone: { n: number; of: number; share: number }; range_24h?: { lo: number; hi: number } };
 export type CardRow = CardPart & { id: string; comparison: CardPart; draws: Record<string, number>; diff_24h?: number };
 export type ListsCard = { from: string | null; to: string; min_tokens: number; gone_rule: string; rows: CardRow[]; records?: { made: number; on_solana: number; latest?: { day: string; signature: string } }; cluster?: string };
@@ -158,7 +158,7 @@ export type Holding = {
 /** The named narratives a pasted wallet's coins are in; the page takes each one's numbers from named(). */
 export type WalletNarratives = {
   tokens: number; coins: number; coins_in: number; coins_out: number; not_coins: number; read_at: string;
-  total: number; worth_usd: number; dust_usd: number; line_usd: number; holdings: Holding[];
+  total: number; worth_usd: number; dust_usd: number; line_usd: number; holdings: Holding[]; launches_from?: string;
   held: { call_id: number; worth_usd: number | null; coins: { coin: string; symbol: string; value_usd: number | null }[] }[];
 };
 export async function walletNarratives(w: string): Promise<WalletNarratives> {
@@ -179,7 +179,7 @@ export type PadPage = {
   trading: Record<string, PadShare[]>; trading_all: Record<string, PadShare[]>;
   moved?: { share: Share; minutes_hist: number[]; timed: number };
   trending?: { k: number; total: number; after: { horizon: string; mine: PadAfter; all: PadAfter }[] };
-  facts?: { id: string; share: Share }[];
+  facts?: { id: string; share: Share; all?: Share }[];
   creators?: { launches: number; wallets: number; repeat: number; busiest: number; split: number[]; from: string };
   latest: PadLatest[];
 };

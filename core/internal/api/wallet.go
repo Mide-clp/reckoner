@@ -319,6 +319,11 @@ func (s *Server) walletNarratives(w http.ResponseWriter, r *http.Request) {
 	}
 	out["read_at"] = at
 	out["total"] = max(total, len(hs))
+	// the first launch Half-Life checked, for "launched before"
+	var from *time.Time
+	if err := s.DB.QueryRow(r.Context(), `select min(born_at) from launches`).Scan(&from); err == nil && from != nil {
+		out["launches_from"] = from.UTC().Format("2006-01-02")
+	}
 	s.writeJSON(w, 200, out)
 }
 

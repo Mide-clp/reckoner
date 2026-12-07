@@ -48,6 +48,11 @@
   const dusty = (h: Holding, line: number) => h.value_usd == null || h.value_usd < line;
   const worth = (h: Holding) => (h.value_usd == null ? N.notKnown : h.value_usd < 1 ? `$${h.value_usd.toFixed(2)}` : money(h.value_usd));
   let showDust = $state({ listed: false, unlisted: false });
+  // long groups show 25 rows on a desk and 10 on a phone, then a button for the rest worth $1 or more
+  let open = $state({ listed: false, unlisted: false });
+  let show = $state(25);
+  $effect(() => { const m = window.matchMedia('(min-width: 768px)'); const set = () => (show = m.matches ? 25 : 10); set(); m.addEventListener('change', set); return () => m.removeEventListener('change', set); });
+  const own = $derived(!!me.wallet && me.wallet === addr);
   const hm = (s: string) => new Date(s).toISOString().slice(11, 16);
   const day = (s: string) => date(new Date(s).toISOString().slice(0, 10));
   const sol = (v: number) => `${v.toFixed(v < 1 ? 3 : 2)} SOL`;
@@ -67,7 +72,7 @@
 {#snippet tabs()}
   <nav class="tabs2" aria-label={T.tabs.aria}>
     <a href={`/wallet/${addr}`} aria-current={view === 'lists' ? 'page' : undefined}>{T.tabs.lists}</a>
-    <a href={`/wallet/${addr}?view=narratives`} aria-current={view === 'narratives' ? 'page' : undefined}>{T.tabs.narratives}</a>
+    <a href={`/wallet/${addr}?view=narratives`} aria-current={view === 'narratives' ? 'page' : undefined}>{T.tabs.narratives(own)}</a>
   </nav>
 {/snippet}
 
@@ -87,12 +92,20 @@
   <section class="hb solo" aria-busy="true"><p role="status" class="note2">{view === 'narratives' ? N.loading : L.wallet.loading}</p><div class="sk sk-h"></div><div class="sk sk-t"></div></section>
 {:else if view === 'narratives' && nd}
   {@const w = nd.w}
-  {@const named = w.coins_in}
+  {@const sum = (g: string) => w.holdings.filter((h) => h.group === g).reduce((a, h) => a + (h.value_usd ?? 0), 0)}
+  {@const parts = [['g1', 'nh-h', N.bar.named, sum('named')], ['g2', 'ls-h', N.bar.listed, sum('listed')], ['g3', 'ul-h', N.bar.unlisted, sum('unlisted')]] as [string, string, string, number][]}
   <section class="hb solo lh" aria-labelledby="verdict">
-    <h1 id="verdict">{N.whole(w.tokens, w.worth_usd)} <span>{N.split(named, w.coins_out, w.not_coins)}{w.total > w.tokens ? ' ' + N.partial(w.tokens, w.total) : ''}{held.length ? ' ' + N.fading(fading) : ''}</span></h1>
+    <h1 id="verdict">{N.whole(own, w.tokens, w.worth_usd)} <span>{N.split(w.coins_in, w.coins_out, w.not_coins)}{held.length ? ' ' + N.fading(fading) : ''}</span></h1>
     {@render addrLine()}
   </section>
   {@render tabs()}
+  {#if w.worth_usd > 0}
+    <figure class="whole" aria-label={N.bar.aria}>
+      <div class="wbar" aria-hidden="true">{#each parts as [c, , lab, v] (c)}{#if v > 0}<i class={c} style="width: {(100 * v / w.worth_usd).toFixed(2)}%" title="{lab}: {money(v)}"></i>{/if}{/each}</div>
+      <figcaption class="wkey">{#each parts as [c, id, lab, v] (c)}<span><i class={c}></i><a href="#{id}">{lab}</a> <b>{money(v)}</b></span>{/each}</figcaption>
+    </figure>
+    {#if w.total > w.tokens}<p class="note2 partial">{N.partial(own, w.tokens, w.total)}</p>{/if}
+  {/if}
   <section class="blk" aria-labelledby="nh-h">
     <div class="bh"><h2 id="nh-h">{N.tableH}<Help key="w-narr-h" label={N.tableH} /></h2>{#if held.length}<span class="meta">{N.meta(date(w.read_at.slice(0, 10)), w.coins_out)}</span>{/if}</div>
     {#if !held.length}
@@ -132,6 +145,7 @@
   {#if listed.length}
     {@const big = listed.filter((h) => !dusty(h, w.dust_usd))}
     {@const small = listed.filter((h) => dusty(h, w.dust_usd))}
+    {@const rows = [...(open.listed ? big : big.slice(0, show)), ...(showDust.listed ? small : [])]}
     <section class="blk" aria-labelledby="ls-h">
       <div class="bh"><h2 id="ls-h">{N.listedH}<Help key="w-listed-h" label={N.listedH} /></h2><span class="meta">{N.listedMeta}</span></div>
       <div class="scrollx">
@@ -142,16 +156,17 @@
             <th scope="col">{N.cols2.groups}<Help key="col-coin-groups" label={N.cols2.groups} tabbable={false} /></th>
           </tr></thead>
           <tbody>
-            {#each showDust.listed ? [...big, ...small] : big as h, i (h.coin + ':' + i)}
+            {#each rows as h, i (h.coin + ':' + i)}
               <tr>
                 <td><a class="nm" href={`https://www.coingecko.com/en/coins/${h.coin}`} rel="noopener" target="_blank">{h.symbol || h.coin}</a>{#if h.name && h.name !== h.symbol}<small>{h.name}</small>{/if}</td>
                 <td class="r" data-label={N.cols2.worth}>{worth(h)}</td>
-                <td data-label={N.cols2.groups}>{h.categories?.length ? h.categories.join(', ') : N.noGroup}</td>
+                <td data-label={N.cols2.groups}>{#if h.categories?.length}{h.categories.join(', ')}{:else}<span class="soft">{N.noGroup}</span>{/if}</td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
+      {#if !open.listed && big.length > show}<p class="fold"><button type="button" class="linkb" onclick={() => (open.listed = true)}>{N.more(big.length - show)}</button></p>{/if}
       {#if small.length}<p class="fold"><button type="button" class="linkb" onclick={() => (showDust.listed = !showDust.listed)}>{showDust.listed ? N.dustHide : N.dust(small.length)}</button></p>{/if}
       <p class="note2">{N.listedNote}</p>
     </section>
@@ -159,32 +174,36 @@
   {#if unlisted.length}
     {@const big = unlisted.filter((h) => !dusty(h, w.dust_usd))}
     {@const small = unlisted.filter((h) => dusty(h, w.dust_usd))}
+    {@const rows = [...(open.unlisted ? big : big.slice(0, show)), ...(showDust.unlisted ? small : [])]}
+    {@const anyPad = unlisted.some((h) => h.launchpad)}
     <section class="blk" aria-labelledby="ul-h">
       <div class="bh"><h2 id="ul-h">{N.unlistedH}<Help key="w-unlisted-h" label={N.unlistedH} /></h2><span class="meta">{N.unlistedMeta}</span></div>
+      {#if !anyPad}<p class="note2 above">{w.launches_from ? N.noneChecked(longDate(w.launches_from)) : N.noneCheckedNoDate}</p>{/if}
       <div class="scrollx">
         <table class="t">
           <thead><tr>
             <th scope="col">{N.cols2.token}</th>
             <th scope="col" class="r">{N.cols2.worth}<Help key="col-worth" label={N.cols2.worth} tabbable={false} /></th>
-            <th scope="col">{N.cols2.pad}<Help key="col-pad-from" label={N.cols2.pad} tabbable={false} /></th>
+            {#if anyPad}<th scope="col">{N.cols2.pad}<Help key="col-pad-from" label={N.cols2.pad} tabbable={false} /></th>{/if}
             <th scope="col" class="r">{N.cols2.pool}<Help key="col-pool-last" label={N.cols2.pool} tabbable={false} /></th>
             <th scope="col">{N.cols2.state}<Help key="col-trading" label={N.cols2.state} tabbable={false} /></th>
           </tr></thead>
           <tbody>
-            {#each showDust.unlisted ? [...big, ...small] : big as h, i (h.mint + ':' + i)}
+            {#each rows as h, i (h.mint + ':' + i)}
               <tr>
                 <td><b>{h.symbol || `${(h.mint ?? '').slice(0, 4)}…`}</b>{#if h.name && h.name !== h.symbol}<small>{h.name}</small>{/if}</td>
                 <td class="r" data-label={N.cols2.worth}>{worth(h)}</td>
-                <td data-label={N.cols2.pad}>{#if h.launchpad}<a href={`/launchpad/${h.launchpad.id}`}>{h.launchpad.name}</a>{:else}<span class="soft">{N.notFollowed}</span>{/if}</td>
+                {#if anyPad}<td data-label={N.cols2.pad}>{#if h.launchpad}<a href={`/launchpad/${h.launchpad.id}`}>{h.launchpad.name}</a>{:else}<span class="soft">{N.notChecked}</span>{/if}</td>{/if}
                 <td class="r" data-label={N.cols2.pool}>{#if h.pool_usd != null}{money(h.pool_usd)}<small>{h.checked_at ? N.on(day(h.checked_at)) : N.now}</small>{:else}<span class="soft">{N.notKnown}</span>{/if}</td>
-                <td data-label={N.cols2.state}>{#if h.trading === true}{N.trading}{:else if h.trading === false}<span class="soft">{N.below(money(w.line_usd))}</span>{:else}<span class="soft">{N.notKnown}</span>{/if}</td>
+                <td data-label={N.cols2.state}>{#if h.trading === true}<span class="og kept"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5 5 9l4.5-6" /></svg>{N.trading}</span>{:else if h.trading === false}<span class="og gone"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3 3 9" /></svg>{N.below(money(w.line_usd))}</span>{:else}<span class="soft">{N.notKnown}</span>{/if}</td>
               </tr>
             {/each}
           </tbody>
         </table>
       </div>
+      {#if !open.unlisted && big.length > show}<p class="fold"><button type="button" class="linkb" onclick={() => (open.unlisted = true)}>{N.more(big.length - show)}</button></p>{/if}
       {#if small.length}<p class="fold"><button type="button" class="linkb" onclick={() => (showDust.unlisted = !showDust.unlisted)}>{showDust.unlisted ? N.dustHide : N.dust(small.length)}</button></p>{/if}
-      <p class="note2">{N.unlistedNote(money(w.line_usd))}</p>
+      <p class="note2">{N.unlistedNote(money(w.line_usd), anyPad, own)}</p>
     </section>
   {/if}
   <p class="links"><a href={`/wallet/${addr}`}>{N.linkLists}</a><a href="/narratives">{N.linkAll}</a></p>
@@ -271,7 +290,7 @@
       </div>
     </section>
   {/if}
-  <p class="links"><a href={`/wallet/${addr}?view=narratives`}>{T.linkNarr}</a><a href="/">{T.linkLists}</a></p>
+  <p class="links"><a href={`/wallet/${addr}?view=narratives`}>{T.linkNarr(own)}</a><a href="/">{T.linkLists}</a></p>
 {/if}
 <MyWallet wallet={addr} />
 
@@ -301,6 +320,17 @@
   .note2 { font: 400 13px/20px var(--sans); color: var(--soft); margin: 10px 0 0; max-width: 60em; }
   .sk-t { height: 300px; }
   .fold { margin: 10px 0 0; }
+  .whole { margin: 0 0 28px; }
+  .partial { margin: -18px 0 28px; }
+  .wbar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--surface-2); gap: 2px; }
+  .wbar i { display: block; min-width: 3px; }
+  .g1 { background: var(--ink); } .g2 { background: var(--soft); } .g3 { background: repeating-linear-gradient(135deg, var(--accent) 0 3px, var(--accent-soft) 3px 6px); }
+  .wkey { display: flex; gap: 6px 22px; flex-wrap: wrap; margin: 10px 0 0; font: 400 14px/20px var(--sans); color: var(--soft); }
+  .wkey span { display: inline-flex; gap: 7px; align-items: center; }
+  .wkey i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .wkey b { color: var(--ink); font-weight: 600; } .wkey a { color: var(--soft); }
+  .og.kept svg, .og.gone svg { width: 12px; height: 12px; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .note2.above { margin: 0 0 10px; }
   .linkb { background: none; border: 0; padding: 0; font: 500 14px/20px var(--sans); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   @media (max-width: 1023px) { .lh h1 { font-size: 25px; line-height: 32px; } .cmp2 { grid-template-columns: 1fr; } }
 </style>
