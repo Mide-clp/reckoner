@@ -205,6 +205,7 @@
             {/if}
           </div>
         </div>
+        {#if (m.share.value ?? 0) > 0.5 && m.timed >= d.min && m.minutes_hist[0] * 2 >= m.timed}<p class="why"><b>{W.movedSec.whyH}</b> {W.movedSec.why(d.name, m.minutes_hist[0], m.timed)}</p>{/if}
         <Credit of={['geckoterminal']} />
       </section>
     {/if}
@@ -359,4 +360,5 @@
     .two { grid-template-columns: 1fr; }
     .bars li { grid-template-columns: 1fr; gap: 2px; } .bars .r { text-align: left; color: var(--soft); }
   }
+  .why { margin: 14px 0 0; padding: 10px 14px; background: var(--accent-soft); border-radius: var(--r); font: 400 14px/20px var(--sans); max-width: 46em; }
 </style>

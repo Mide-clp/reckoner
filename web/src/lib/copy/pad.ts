@@ -58,6 +58,8 @@ export const pad = {
     lead: (name: string, to: string[]) => (to.length ? `A token on ${name} starts on the launchpad's own curve. When the curve is bought out it moves to an open pool on ${to.join(' or ')}.` : `A token on ${name} starts on the launchpad's own curve, and moves to an open pool when the curve is bought out.`),
     of: (s: Share) => `${kOfN(s)} tokens at least a day old`,
     histH: 'How long it took',
+    whyH: 'Why so many?',
+    why: (name: string, k: number, of: number) => `On ${name} most tokens get an open pool within minutes of launch: ${n(k)} of the ${n(of)} that moved did so in under 10 minutes. A move here says less than it does on a launchpad where few tokens ever move.`,
     bins: ['Under 10 minutes', '10 minutes to 1 hour', '1 to 6 hours', '6 hours to a day', 'Over a day'],
     few: (k: number) => `Too few to say (${n(k)} so far; ${APP} needs ${MIN})`,
     tokens: (k: number) => `${n(k)} ${k === 1 ? 'token' : 'tokens'}`,

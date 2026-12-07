@@ -44,7 +44,12 @@ var padWhat = map[string][2]string{
 // handChecked names the launchpads whose moves to an open pool were opened
 // by hand and found to be real moves. Until a launchpad with an unusual
 // rate is checked, its moves are not shown.
-var handChecked = map[string]bool{}
+//
+// Meteora DBC and Bags, 7 December 2026: for 20 moved tokens of each, both
+// accounts were read from Solana. Every one had its curve pool under the
+// DBC program and a separate open pool under Meteora's DAMM v2 program,
+// each holding the token's mint.
+var handChecked = map[string]bool{"meteora-dbc": true, "bags-fm": true}
 
 // unusualMoved is the share of moved tokens above which a launchpad's
 // moves wait for a hand check.
