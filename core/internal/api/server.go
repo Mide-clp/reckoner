@@ -114,6 +114,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/narratives/solana", s.solanaView)
 	m.HandleFunc("GET /api/wallet/{w}/listed-buys", s.listedBuys)
 	m.HandleFunc("GET /api/wallet/{w}/narratives", s.walletNarratives)
+	m.HandleFunc("GET /api/cards/note", s.checkNote)
 	m.HandleFunc("GET /api/cards/{kind}/{id}", s.cardPNG)
 	m.HandleFunc("GET /s/{kind}/{id}", s.sharePage)
 	m.HandleFunc("GET /api/editions", s.editions)

@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -53,5 +55,37 @@ func TestNarrativeShareCard(t *testing.T) {
 	b := rec.Body.String()
 	if !strings.Contains(b, `og:image`) || !strings.Contains(b, "/api/cards/narrative/1.png?size=wide") || !strings.Contains(b, "url=/narratives/1") {
 		t.Errorf("share page:\n%s", b)
+	}
+	// a reader's note: drawn on the picture and named in its description; one the card can't take is
+	// refused on the picture and left off the link
+	note := func(path, kind, id string, h func(http.ResponseWriter, *http.Request)) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("GET", path, nil)
+		req.SetPathValue("kind", kind)
+		req.SetPathValue("id", id)
+		rec := httptest.NewRecorder()
+		h(rec, req)
+		return rec
+	}
+	if rec := note("/api/cards/narrative/1.png?note=Called+it+early", "narrative", "1.png", s.cardPNG); rec.Code != 200 || rec.Body.Len() < 1000 {
+		t.Errorf("note png %d", rec.Code)
+	}
+	if b := note("/s/narrative/1?note=Called+it+early", "narrative", "1", s.sharePage).Body.String(); !strings.Contains(b, "note=Called+it+early") || !strings.Contains(b, "added: \u201cCalled it early\u201d") {
+		t.Errorf("share page with a note:\n%s", b)
+	}
+	if b := note("/s/narrative/1?note=see+pump.fun", "narrative", "1", s.sharePage).Body.String(); strings.Contains(b, "note=") || strings.Contains(b, "pump.fun") {
+		t.Errorf("a link in the note reached the share page:\n%s", b)
+	}
+	for q, want := range map[string]string{
+		strings.Repeat("a", 121):                      "up to 120 characters. This one has 121.",
+		"see pump.fun":                                "link",
+		"So11111111111111111111111111111111111111112": "address",
+	} {
+		rec := note("/api/cards/note?note="+url.QueryEscape(q), "", "", s.checkNote)
+		if rec.Code != 422 || !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%q: %d %s", q, rec.Code, rec.Body.String())
+		}
+	}
+	if rec := note("/api/cards/note?note=Called+it", "", "", s.checkNote); rec.Code != 200 {
+		t.Errorf("a plain note: %d", rec.Code)
 	}
 }

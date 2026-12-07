@@ -41,6 +41,12 @@ export const shell = {
   shareCopy: 'Copy the share link',
   shareCopied: 'Link copied',
   shareDownload: 'Download the picture',
+  // the reader's own note on the picture: drawn in quotes, as their words
+  noteLabel: 'Your note on the picture',
+  noteOptional: '(optional)',
+  noteHint: 'Shown in quotes as your words, not ours. Up to 120 characters, with no links or addresses.',
+  noteLeft: (n: number) => (n === 1 ? '1 character left' : `${n} characters left`),
+  noteCheckFailed: 'The note could not be checked. The picture is shown without it.',
 
 };
 

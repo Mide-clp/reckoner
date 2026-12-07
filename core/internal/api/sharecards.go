@@ -7,9 +7,11 @@ import (
 	"html"
 	"math"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/mide-clp/half-life/core/internal/app"
 	"github.com/mide-clp/half-life/core/internal/reportcard"
@@ -276,11 +278,17 @@ func (s *Server) cardFor(ctx context.Context, kind, id string) (sharecard.Card, 
 // cardPNG serves GET /api/cards/{kind}/{id}.png?size=wide|square.
 func (s *Server) cardPNG(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSuffix(r.PathValue("id"), ".png")
+	note, bad := noteOf(r)
+	if bad != "" {
+		writeErr(w, http.StatusUnprocessableEntity, bad)
+		return
+	}
 	c, _, _, err := s.cardFor(r.Context(), r.PathValue("kind"), id)
 	if err != nil {
 		writeErr(w, 404, "There is no card for this yet.")
 		return
 	}
+	withNote(&c, note)
 	rd, err := s.renderer()
 	if err != nil {
 		writeErr(w, 500, "The share image could not be drawn.")
@@ -298,6 +306,17 @@ func (s *Server) sharePage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusFound)
 		return
 	}
+	// a note the card can't take is left off, never shown as an error to
+	// whoever opens the link
+	note, bad := noteOf(r)
+	if bad != "" {
+		note = ""
+	}
+	withNote(&c, note)
+	img := fmt.Sprintf("/api/cards/%s/%s.png?size=wide", kind, id)
+	if note != "" {
+		img += "&note=" + url.QueryEscape(note)
+	}
 	host := s.S.Domain
 	if host == "" {
 		host = r.Host
@@ -308,7 +327,7 @@ func (s *Server) sharePage(w http.ResponseWriter, r *http.Request) {
 	}
 	base := scheme + "://" + host
 	m := sharecard.Meta{SiteName: app.Name, Title: name + " · " + app.Name, Description: c.Headline + " " + c.Sub,
-		PageURL: base + r.URL.Path, ImageURL: fmt.Sprintf("%s/api/cards/%s/%s.png?size=wide", base, kind, id), ImageAlt: c.Alt}
+		PageURL: base + r.URL.Path, ImageURL: base + img, ImageAlt: c.Alt}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	// short, so a shared picture never lags the page it came from
 	w.Header().Set("Cache-Control", "public, max-age=60")
@@ -334,4 +353,44 @@ func listSource(card map[string]any) string {
 		return "Each day's list written to Solana · " + credit
 	}
 	return credit
+}
+
+// noteOf is the reader's own note for a card (?note=), and, when the card
+// can't take it, the sentence that says why.
+func noteOf(r *http.Request) (string, string) {
+	note := strings.Join(strings.Fields(r.URL.Query().Get("note")), " ")
+	if note == "" {
+		return "", ""
+	}
+	if sharecard.CheckNote(note) == nil {
+		return note, ""
+	}
+	switch {
+	case utf8.RuneCountInString(note) > sharecard.NoteMax:
+		return "", fmt.Sprintf("A note can be up to %d characters. This one has %d.", sharecard.NoteMax, utf8.RuneCountInString(note))
+	case sharecard.HasAddress(note):
+		return "", "A note can't hold a wallet or token address."
+	default:
+		return "", "A note can't hold a link or a web address."
+	}
+}
+
+// withNote puts the reader's note on the card, and says so in its
+// description for people who can't see the picture.
+func withNote(c *sharecard.Card, note string) {
+	if note == "" {
+		return
+	}
+	c.Note = note
+	c.Alt += " The person who shared it added: \u201c" + note + "\u201d"
+}
+
+// checkNote answers GET /api/cards/note?note=: whether a note can go on a
+// card, so the page says so before drawing it.
+func (s *Server) checkNote(w http.ResponseWriter, r *http.Request) {
+	if _, bad := noteOf(r); bad != "" {
+		writeErr(w, http.StatusUnprocessableEntity, bad)
+		return
+	}
+	s.writeJSON(w, 200, map[string]bool{"ok": true})
 }
