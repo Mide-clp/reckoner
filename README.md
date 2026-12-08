@@ -1,152 +1,158 @@
 # Reckoner
 
-What happened next, on Solana.
+Reckoner records what happened after a Solana token was listed, launched or named, so you can see which signals held up.
 
-Reckoner keeps the count of what happened after something was listed, launched or named on Solana:
+## What it does
 
-- **Lists.** It saves CoinGecko's and GeckoTerminal's trending, most-searched, gainers, losers and new-pool lists every 15 minutes. It checks each token's price 1 hour, 6 hours and a day after it first appeared, beside random tokens of the same kind for comparison. Each day's lists get a fingerprint at 00:20 UTC the next day, written to Solana once the publisher is funded.
-- **Launchpads.** Of the new tokens made on each Solana launchpad, how many are still trading after an hour, a day, 3 days and a week? Every new token is read, so the ones that die are counted too. "Still trading" means the token's pool still holds $5,000 or more at a check. Every launchpad is followed: new ones are added by themselves from CoinGecko's daily list of Solana venues, and launchpads that share one venue are told apart on Solana (see How it works, `/method#found`).
-- **Narratives.** Once a day it names groups of coins (CoinGecko categories) that start beating Bitcoin together. Their coins and 3 to 5 warning signs are frozen on the day, and every narrative stays in the record, the ones that did badly too.
+- **Lists.** It saves CoinGecko's and GeckoTerminal's trending, most-searched, gainers, losers and new-pool lists every 15 minutes. It checks each token's price 1 hour, 6 hours and a day after it first appeared, beside random tokens of the same kind.
+- **Launchpads.** For each Solana launchpad, it counts how many new tokens are still trading after an hour, a day, 3 days and a week. Every new token is read, so the ones that die are counted too. "Still trading" means the pool still holds $5,000 or more.
+- **Narratives.** Once a day it names groups of coins (CoinGecko categories) that start beating Bitcoin together. Their coins and warning signs are frozen on that day, and every narrative stays in the record.
+- **Daily editions.** Each night it seals the day before into one file. The file's fingerprint is written to Solana, so anyone can check that it was not changed later.
+- **Your wallet.** Paste a Solana wallet address to see which of its buys were on a list, and which narratives its coins are in. Nothing is signed, and the address is not kept.
 
-Paste any Solana wallet address to see which of its buys were on a list, and which named narratives its coins are in. Nothing is signed, and the address is not kept.
+## What you need
 
-## Pages
+- Docker, and Docker Compose 2.24.4 or later. The compose files use `env_file` with `required` and `!override`, which need that version.
+- A CoinGecko API key (the Analyst plan or higher). Required to collect. Get it at https://www.coingecko.com/en/api/pricing.
+- A Solana mainnet RPC address, from any RPC provider. Optional for collecting. Without it Reckoner uses Solana's public node, which may refuse the calls the publisher needs. To send memos, use your own.
+- A little SOL for the edition publisher. Optional. Without it, editions are still written, but no fingerprint goes to Solana.
 
-Lists (`/`, and `/list/<id>` for one list), Launchpads (`/launchpads`, `/launchpad/<id>`), Narratives (`/narratives`, `/narratives/<id>`, and `?view=solana` for GeckoTerminal's Solana token groups), a pasted wallet (`/wallet/<address>`), Daily editions (`/editions`, `/editions/<day>`, where your browser can verify a sealed edition against Solana), How it works (`/method`) and a tour (`/guide`). The HTTP API answers under `/api/`.
+Reckoner reads each key from a one-line file in the keys folder (`./data/keys` by default):
+
+| File | What goes in it | Who makes it |
+| --- | --- | --- |
+| `coingecko_api_key` | Your CoinGecko API key. | You |
+| `solana_rpc_url` | Your Solana RPC address. | You (optional) |
+| `half_life_publisher.json` | The key that signs each edition's memo. Its address is in the log. Send it a little SOL. | Reckoner, once it collects and its Solana node answers |
+| `halflife_admin_token` | The token for the operator controls. | Reckoner, on first start |
+
+Reckoner reads a file again before each use, so you can add or change a key while it runs. A file wins over the same key set in `.env`. An empty file counts as missing. Until the CoinGecko key is there, Reckoner shows one setup page that names it and calls nothing. It starts collecting by itself within a minute of the key arriving.
 
 ## Run it
 
-You need Docker with Compose.
-
-```
-cp .env.example .env
-docker compose up
-```
-
-Open `http://localhost:8802` in a browser for the reader's pages; the HTTP API answers on the same address under `/api/` (set `HALFLIFE_PORT` to change the port). Only this machine can reach it, and Postgres is never published.
-
-With no CoinGecko key, Reckoner shows one setup page naming the keys it needs, and calls nothing. Add the key and it starts collecting by itself within a minute; the report card fills in as lists age.
-
-To collect live, put a CoinGecko Pro key (Analyst plan or above) in the keys folder:
-
-```
-echo '<YOUR_API_KEY>' > data/keys/coingecko_api_key
-```
-
-The running copy notices the key within a minute and switches to live collection. No rebuild or restart is needed.
-
-Everything scheduled runs inside the containers. That covers reading new tokens, their later checks, the daily edition and its memo, and database dumps. No script or `make` target is needed to run the app.
-
-## Keys
-
-Keys live in the keys folder, `KEYS_DIR` (default `./data/keys`). Each file holds one value and is named after the key. A key may also be set in `.env`; a file wins. An empty file counts as no key. Files are read again before each use, so a key can be added or changed while the app runs.
-
-| File | What it is | Who makes it |
-| --- | --- | --- |
-| `coingecko_api_key` | CoinGecko Pro key; turns on live collection | You |
-| `solana_rpc_url` | Solana RPC for account reads and memos (default: public mainnet). It may carry its own key; it is never served or logged | You (optional) |
-| `half_life_publisher.json` | The key that signs each edition's memo | Reckoner, on first live start. Its address is in the log; send it a little SOL to pay for memos |
-| `halflife_admin_token` | The operator's token for the operator controls below | Reckoner, on first start |
-
-## Operator controls
-
-The operator controls are API only; no page shows them. Each needs the token from the keys folder, and answers 404 without it.
+With the bundled Postgres, which keeps its data in `./data`:
 
 ```sh
-T="Authorization: Bearer $(cat data/keys/halflife_admin_token)"
-curl -s -H "$T" http://localhost:8802/api/ops                # loops, CoinGecko calls today, keys in place, publisher balance
-curl -s -H "$T" http://localhost:8802/api/pipeline           # what each part has collected
-curl -s -H "$T" -X POST http://localhost:8802/api/collect/pause    # pause collecting
-curl -s -H "$T" -X POST http://localhost:8802/api/collect/resume   # resume collecting
+git clone <this repo> reckoner && cd reckoner
+cp .env.example .env                 # then set POSTGRES_PASSWORD in .env
+mkdir -p data/keys
+printf '%s' 'YOUR_COINGECKO_KEY' > data/keys/coingecko_api_key
+docker compose up --build -d
 ```
 
-Readers never see or give a key. The wallet paste takes a public address only: nothing is signed, and the address is not stored.
+Open http://127.0.0.1:8802. On first start Reckoner makes its database tables itself. Everything scheduled runs inside the containers: collecting, the daily edition, its memo and the nightly database dump. There is nothing to run by hand.
 
-Settings in `.env` you may want:
+With your own Postgres, uncomment these two lines in `.env` and fill in your database, then run the same `docker compose up --build -d`:
 
-- `HALFLIFE_DAILY_CALLS`: CoinGecko calls a day for the whole app (default 12500). Lower it if your key is shared.
-- `HALFLIFE_DOMAIN`: the public name the app is served under. Wallet sign-in works under that name, or on localhost when it is unset.
-- `HALFLIFE_AUTO_ANCHOR=false`: write editions but do not send their memos.
-- `HALFLIFE_CLUSTER`: the cluster memos are written to (default `mainnet-beta`; the RPC must serve it).
+```sh
+COMPOSE_FILE=compose.yaml:compose.db-external.yaml
+DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
+```
 
-## Data
+No Postgres container starts. The database user must be able to create tables. A database on the same machine is reached as `host.docker.internal`.
 
-Everything that matters is in `DATA_DIR` (default `./data`, ignored by git). It survives `docker compose down -v` and rebuilds, and two clones never share it.
+Everything Reckoner keeps is in `./data`:
 
 | Folder | What it holds |
 | --- | --- |
-| `postgres/` | The database (bundled mode only) |
-| `keys/` | The keys above (mode 700) |
-| `editions/` | Each edition's files |
-| `backups/` | A `pg_dump` each night at `BACKUP_AT` (UTC, default 03:15); the newest `BACKUP_KEEP` (default 7) are kept. It holds wallet addresses from early buys, so keep it private |
+| `postgres/` | The database (bundled Postgres only). |
+| `keys/` | The keys above. |
+| `editions/` | Each edition's files. |
+| `records/` | The daily list and narrative files whose fingerprints go to Solana. |
+| `backups/` | A database dump each night. It holds wallet addresses, so keep it private. |
 
-### Two database modes
+To back up, copy `./data`, or keep the nightly dumps. To restore a dump into a fresh copy with the bundled Postgres:
 
-- **Bundled (the default).** Postgres runs in Docker with its data in `DATA_DIR/postgres`. Set `POSTGRES_PASSWORD` in `.env`.
-- **Your own Postgres.** Set `COMPOSE_FILE=compose.yaml:compose.db-external.yaml` and `DATABASE_URL` in `.env`. No Postgres container runs and no `postgres/` folder is made; the backup dumps that database.
-
-In both, the app waits up to `DATABASE_WAIT` (default 2m) for the database, applies its migrations, then starts collecting. There is nothing to run by hand.
-
-To back up, copy `DATA_DIR`, or keep the dumps. To restore a dump into a fresh bundled copy (with your own Postgres, run `pg_restore --clean --if-exists -d "$DATABASE_URL" <dump file>`):
-
-```
+```sh
 docker compose up -d db
 docker compose exec -T db pg_restore -U halflife -d halflife --clean --if-exists < data/backups/<dump file>
 docker compose up -d
 ```
 
-## How Solana is used
+With your own Postgres, run `pg_restore --clean --if-exists -d "$DATABASE_URL" <dump file>`.
 
-- **The data is Solana's.** Every list, pool, launch and wallet is a Solana one, read through CoinGecko's on-chain API.
-- **The record is on Solana.** Each day's edition gets a SHA-256 fingerprint written in a Solana memo, and the edition holds the fingerprints of the day's lists and narratives files, so nobody can change them later without it showing. Memos are signed by the app's own publisher key and need a little SOL; until it is funded, records are kept with status "unsigned" and the pages say none is on Solana yet.
-- **Your browser checks it.** One edition's page reads the memo from a public Solana RPC and compares it with the file, with no account and nothing sent to the app.
-- **Launchpads are told apart on Solana.** Some launchpads share one venue (Meteora DBC, Raydium LaunchLab). For each new pool there, Reckoner reads the pool's account and the config or platform account it names; a LaunchLab platform's own account carries its name and website. A key that cannot be named counts under "Other on" that venue. At most 3,000 account reads a day.
-- **Every new token is read on Solana.** Within three hours of its launch Reckoner reads the token's mint account (mint and freeze rights, risky Token-2022 extensions), its launch pool's account (which names the creator on pump.fun, Meteora DBC and Raydium LaunchLab) and its largest token accounts with their owners. From these come the ten largest wallets' share and the creator's share; accounts owned by a program, such as the launchpad's own pool, are not counted as wallets. About 1.5 RPC calls a token, at most 120,000 a day, and no CoinGecko calls. The creator's address is stored to count repeat creators and is never shown.
-- **Holder counts** are read from CoinGecko for every token whose pool holds $5,000 or more at its 1-hour check. That is every such token, not a random pick; tokens below it have all but stopped trading.
-- **Wallets are only read.** A pasted address is used to read its trades and balances. Nothing is signed and no transaction is made.
+## Settings
 
-## Editions and proof on Solana
+Put these in `.env`. Docker Compose reads the ones marked *compose*. The app reads the rest.
 
-Each night at 00:20 UTC, Reckoner writes the edition of the UTC day that just ended: one JSON file, `edition-<day>.json`, holding what was recorded for that day by then.
+| Variable | What it does | Default | Required |
+| --- | --- | --- | --- |
+| `POSTGRES_PASSWORD` | Password of the bundled Postgres. *compose* | `halflife-local-only` | No, but set your own |
+| `DATA_DIR` | Folder for the database, keys, editions, records and dumps. | `./data` | No |
+| `KEYS_DIR` | Folder of the key files. | `./data/keys` | No |
+| `HALFLIFE_PORT` | Port on 127.0.0.1 that Reckoner answers on. *compose* | `8802` | No |
+| `COMPOSE_PROJECT_NAME` | Compose project name. Change it, and the port, to run a second copy. *compose* | `half-life` | No |
+| `COMPOSE_FILE` | Set to `compose.yaml:compose.db-external.yaml` to use your own Postgres. *compose* | bundled Postgres | No |
+| `DATABASE_URL` | Your own Postgres. Used with the line above. With the bundled Postgres, compose sets it. | set by compose | With your own Postgres |
+| `DATABASE_WAIT` | How long Reckoner waits for the database at start. | `2m` | No |
+| `BACKUP_AT` | Time of the nightly database dump, in UTC. *compose* | `03:15` | No |
+| `BACKUP_KEEP` | How many nightly dumps are kept. *compose* | `7` | No |
+| `BACKUP_NOW` | Set to `1` to make one dump as soon as the backup container starts. *compose* | empty | No |
+| `COINGECKO_API_KEY` | CoinGecko key, instead of the key file. | the key file | No |
+| `SOLANA_RPC_URL` | Solana RPC address, instead of the key file. | `https://api.mainnet-beta.solana.com` | No |
+| `HALFLIFE_ADMIN_TOKEN` | Admin token, instead of the key file. | made on first start | No |
+| `HALFLIFE_DAILY_CALLS` | CoinGecko calls a day for the whole app. Lower it if your key is shared. | `12500` | No |
+| `HALFLIFE_CLUSTER` | The Solana cluster memos are written to. The RPC must serve it. | `mainnet-beta` | No |
+| `HALFLIFE_AUTO_ANCHOR` | Set `false` to write editions without sending their memos. | `true` | No |
+| `HALFLIFE_BROWSER_RPC` | The public RPC the browser reads to verify an edition. | the cluster's public RPC | No |
+| `PUBLISHER_KEY_FILE` | Where the publisher key is kept. | `half_life_publisher.json` in the keys folder | No |
+| `HALFLIFE_DOMAIN` | The public name Reckoner is served under. Wallet sign-in works under that name, or on localhost when it is empty. | empty | No |
+| `HALFLIFE_TRUST_PROXY` | Set `true` behind a reverse proxy. The visitor's address is then the last `X-Forwarded-For` entry. | `false` | No |
+| `HALFLIFE_RECORDS` | Folder of the daily record files. | `records` in the data folder | No |
 
-- **Lists:** how many tokens first appeared on each list that day and their average price change 1 hour and 6 hours later, and for the day before, the change a day later and how many were gone.
-- **Launchpads:** each launchpad's launches that day, whether every launch was read, and how many tokens were still trading at each age reached that night (an hour and 6 hours for that day's launches, a day for the day before's, then 3, 7 and 30 days as they come due).
-- **Narratives:** the narratives named that day, each named narrative's stage, any warning sign hit that day, and any result that came due.
-- **Gaps:** any part of the day that was not recorded is named in the file. A gap is never filled in afterwards.
+Inside the container the image also sets `HALFLIFE_ADDR` (`:8802`) and `HALFLIFE_WEB` (`/app/web/build`). You do not need to change these.
 
-Beside it are `lists-<day>.tsv` (every list as saved, each time it was read) and `narratives-<day>.tsv` (the day's narrative check). The edition holds their fingerprints, so one memo a day covers all three. The seal waits until 00:20 because the day's last half hour of launches is read ten minutes after it ends. `half-life edition <day>` prints a day's edition without writing or sending anything.
+## Operator controls
 
-The fingerprint goes to Solana in a memo signed by the publisher key. Anyone can download the data file, recompute its SHA-256 and compare it with the memo. `GET /api/editions/{day}/memo` gives the signature and the signer. If you run a public copy, publish the publisher's address somewhere other than the app (your project page, for example), so readers can check the signer against something the server does not serve.
+Reckoner has no admin pages. The operator controls are API only. On first start Reckoner writes a random token to `data/keys/halflife_admin_token`, which turns them on. Send it as a bearer token. Without it, every control answers 404.
 
-## How it uses CoinGecko
+```sh
+T="Authorization: Bearer $(cat data/keys/halflife_admin_token)"
+curl -H "$T" http://127.0.0.1:8802/api/ops                         # loops, CoinGecko calls today, keys in place, publisher balance
+curl -H "$T" http://127.0.0.1:8802/api/pipeline                    # what each part has collected
+curl -H "$T" -X POST http://127.0.0.1:8802/api/collect/pause       # pause collecting
+curl -H "$T" -X POST http://127.0.0.1:8802/api/collect/resume      # start again
+```
 
-All market and pool data comes from the CoinGecko API.
+## Daily limits
 
-| What Reckoner needs | CoinGecko call |
-| --- | --- |
-| Lists | `/onchain/networks/solana/trending_pools`, `/onchain/pools/trending_search`, `/search/trending`, `/coins/top_gainers_losers`, `/onchain/networks/solana/new_pools`, `/coins/list` |
-| Prices after a token was listed, and the comparison group | `/onchain/networks/solana/pools/multi/{addresses}` |
-| New pools by time of launch | `/onchain/pools/megafilter` |
-| A pool's liquidity and trading at each age | `/onchain/networks/solana/pools/multi/{addresses}` |
-| Holder counts at 1 hour, and name, listing and groups | `/onchain/networks/solana/tokens/{address}/info` |
-| Liquidity added and removed (cause of death) | `/onchain/networks/solana/pools/{address}/liquidity_events` |
-| Launchpad venues, and which had new pools in the last day | `/onchain/networks/solana/dexes`, `/onchain/pools/megafilter` |
-| Narratives: groups, their coins and the market | `/coins/categories`, `/coins/markets?category=`, `/coins/{id}/market_chart`, `/global`, `/global/market_cap_chart` |
-| The Solana view | `/onchain/categories`, `/onchain/categories/{id}/pools` |
-| A pasted wallet | `/onchain/networks/solana/wallets/{address}/trades`, `/onchain/wallets/{address}/balances` |
-| SOL price and market mood | `/coins/solana/market_chart`, `/global/fear_and_greed_chart` |
-| Calls used | `/key` |
+Reading Reckoner's pages never calls CoinGecko or Solana. The limits are on wallet checks, which do.
 
-Each table and chart carries its credit: **Data provided by CoinGecko** for prices, coins and coin groups, **On-chain data provided by GeckoTerminal** for pools, trades and holders, and **From Solana** for what is read from Solana itself.
+- **Signed out:** 3 wallet checks a day. Every browser on one network address shares 5.
+- **Signed in:** 25 wallet checks a day. You also see each list's whole history, not only the newest 7 days, and you can follow lists and keep notes.
+- **One wallet:** its trades and its holdings can each be read 10 times a day, by everyone together.
+- A check counts only when it answers. Opening a wallet read in the last 10 minutes costs nothing.
+- The limits reset at 00:00 UTC.
 
-## Developing
+## Data sources
 
-`make check` runs gofmt, vet, every test against a throwaway Postgres, and a scan for secrets in what git would publish. `make drill` runs the memo path on a local Solana test validator. Tests make their own made-up data in memory (`core/internal/testdb`). The Go code is in `core/`; the reader's pages are a SvelteKit app in `web/` (`npm run dev` on port 18803 against a core on 18802; `npm run check`, `npm test`), built into the image; `platform/` is a shared kit taken as a git subtree.
-
-## Credits and licence
-
-- Data provided by [CoinGecko](https://www.coingecko.com). On-chain data provided by [GeckoTerminal](https://www.geckoterminal.com).
-- Apache License 2.0; see `LICENSE`.
-- Fonts: Source Serif 4, Inter and JetBrains Mono, each under the SIL Open Font License 1.1 (`web/static/fonts/OFL-*.txt`).
+- **CoinGecko and GeckoTerminal.** All market and pool data comes from the CoinGecko API: the lists, prices after a listing, new pools, liquidity, holder counts, launchpad venues, coin categories and a pasted wallet's trades and balances. Each table and chart carries its credit: "Data provided by CoinGecko" for prices, coins and coin groups, and "On-chain data provided by GeckoTerminal" for pools, trades and holders.
+- **Solana.** Reckoner reads each new token's mint account, launch pool and largest holders from a Solana node. That gives the top-10 wallets' share and the creator's share, and tells apart launchpads that share one venue. What it reads there is credited "From Solana".
+- **Proof on Solana.** Each day's edition gets a SHA-256 fingerprint in a Solana memo, signed by Reckoner's own publisher key. An edition's page checks the memo against the file in your browser. `GET /api/editions/<day>/memo` gives the signature and the signer.
 
 Reckoner is a record of what happened. It is not advice.
+
+## Development
+
+Go 1.26 and Node 22.17 or later.
+
+```sh
+make check    # gofmt, go vet, every test against a throwaway Postgres, and a scan for secrets
+make test     # the tests only
+make drill    # the memo path on a local Solana test validator
+```
+
+`make test` starts a throwaway Postgres on 127.0.0.1:5542 and removes it after. `make drill` sends memos to a local test validator. To run the drill against another node, set `HALFLIFE_DRILL_RPC` (default `http://127.0.0.1:5892`). `HALFLIFE_DRILL_WAIT` sets how long it waits for the key to be funded when an airdrop fails (default 15m).
+
+The web pages are a SvelteKit app in `web/`. Its dev server runs on http://127.0.0.1:18803 and sends `/api` to a core on 127.0.0.1:18802 (`HALFLIFE_DEV_CORE` changes that address):
+
+```sh
+cd web && npm ci && npm run dev
+cd web && npm run check && npm test
+```
+
+## Licence
+
+Apache License 2.0. See [LICENSE](LICENSE).
+
+Fonts: Source Serif 4, Inter and JetBrains Mono, each under the SIL Open Font License 1.1 (`web/static/fonts/OFL-*.txt`).
