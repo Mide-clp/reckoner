@@ -2,6 +2,47 @@
 
 Reckoner records what happened after a Solana token was listed, launched or named, so you can see which signals held up.
 
+## Run it
+
+1. Copy the settings file:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+2. Put your keys in `.env`, after each equals sign:
+
+   | Key | What it is | Where to get it | Needed? |
+   | --- | --- | --- | --- |
+   | `COINGECKO_API_KEY` | CoinGecko API key, Analyst plan or higher. | https://www.coingecko.com/en/api/pricing | Yes, to collect |
+   | `SOLANA_RPC_URL` | Solana mainnet RPC address. | Any Solana RPC provider. | Optional, but recommended. Without it Reckoner uses Solana's public node, which may refuse the calls that send each edition's memo. |
+   | `RECKONER_ADMIN_TOKEN` | Token for the operator controls. | Any long random string, for example from `openssl rand -hex 32`. | Optional. Empty: Reckoner makes one on first start. |
+
+3. Start Reckoner:
+
+   ```sh
+   docker compose up -d
+   ```
+
+   Open http://127.0.0.1:8802.
+
+The first start builds the image, which takes a few minutes, and makes the database tables. Postgres runs in Docker beside Reckoner and keeps its data in `./data`. Without the CoinGecko key, Reckoner shows one setup page that names it and calls nothing. Everything scheduled runs inside the containers: collecting, the daily edition, its memo and the nightly database dump. If you change a key in `.env` later, run `docker compose up -d` again.
+
+**Your own Postgres.** Uncomment these two lines in `.env`, fill in your database, and run `docker compose up -d`. No Postgres container starts. The database user must be able to create tables. A database on the same machine is reached as `host.docker.internal`.
+
+```sh
+COMPOSE_FILE=compose.yaml:compose.db-external.yaml
+DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
+```
+
+**Keys as files.** You can leave a key empty in `.env` and put it in a one-line file in `./data/keys` instead: `coingecko_api_key`, `solana_rpc_url` or `halflife_admin_token`. A value in `.env` wins over its file. Reckoner reads a file again before each use, so a key added while it runs is picked up within a minute.
+
+**The edition publisher.** Reckoner makes its own key, `half_life_publisher.json` in `./data/keys`, once it collects and its Solana node answers. It signs each edition's memo. Its address is in the log. Send it a little SOL. Without SOL, editions are still written, but no fingerprint goes to Solana.
+
+**After an update.** Run `docker compose up -d --build` to rebuild the image.
+
+**A second copy.** Set another `RECKONER_PORT` and `COMPOSE_PROJECT_NAME` in its `.env`.
+
 ## What it does
 
 - **Lists.** It saves CoinGecko's and GeckoTerminal's trending, most-searched, gainers, losers and new-pool lists every 15 minutes. It checks each token's price 1 hour, 6 hours and a day after it first appeared, beside random tokens of the same kind.
@@ -23,50 +64,17 @@ The live pages on 8 December 2026, signed out.
 ## What you need
 
 - Docker, and Docker Compose 2.24.4 or later. The compose files use `env_file` with `required` and `!override`, which need that version.
-- A CoinGecko API key (the Analyst plan or higher). Required to collect. Get it at https://www.coingecko.com/en/api/pricing.
-- A Solana mainnet RPC address, from any RPC provider. Optional for collecting. Without it Reckoner uses Solana's public node, which may refuse the calls the publisher needs. To send memos, use your own.
-- A little SOL for the edition publisher. Optional. Without it, editions are still written, but no fingerprint goes to Solana.
+- The keys listed in Run it.
+- A little SOL for the edition publisher, if you want each edition's fingerprint on Solana.
 
-Reckoner reads each key from a one-line file in the keys folder (`./data/keys` by default):
-
-| File | What goes in it | Who makes it |
-| --- | --- | --- |
-| `coingecko_api_key` | Your CoinGecko API key. | You |
-| `solana_rpc_url` | Your Solana RPC address. | You (optional) |
-| `half_life_publisher.json` | The key that signs each edition's memo. Its address is in the log. Send it a little SOL. | Reckoner, once it collects and its Solana node answers |
-| `halflife_admin_token` | The token for the operator controls. | Reckoner, on first start |
-
-Reckoner reads a file again before each use, so you can add or change a key while it runs. A file wins over the same key set in `.env`. An empty file counts as missing. Until the CoinGecko key is there, Reckoner shows one setup page that names it and calls nothing. It starts collecting by itself within a minute of the key arriving.
-
-## Run it
-
-With the bundled Postgres, which keeps its data in `./data`:
-
-```sh
-git clone <this repo> reckoner && cd reckoner
-cp .env.example .env                 # then set POSTGRES_PASSWORD in .env
-mkdir -p data/keys
-printf '%s' 'YOUR_COINGECKO_KEY' > data/keys/coingecko_api_key
-docker compose up --build -d
-```
-
-Open http://127.0.0.1:8802. On first start Reckoner makes its database tables itself. Everything scheduled runs inside the containers: collecting, the daily edition, its memo and the nightly database dump. There is nothing to run by hand.
-
-With your own Postgres, uncomment these two lines in `.env` and fill in your database, then run the same `docker compose up --build -d`:
-
-```sh
-COMPOSE_FILE=compose.yaml:compose.db-external.yaml
-DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
-```
-
-No Postgres container starts. The database user must be able to create tables. A database on the same machine is reached as `host.docker.internal`.
+## Keeping data
 
 Everything Reckoner keeps is in `./data`:
 
 | Folder | What it holds |
 | --- | --- |
 | `postgres/` | The database (bundled Postgres only). |
-| `keys/` | The keys above. |
+| `keys/` | Key files, and the keys Reckoner makes. |
 | `editions/` | Each edition's files. |
 | `records/` | The daily list and narrative files whose fingerprints go to Solana. |
 | `backups/` | A database dump each night. It holds wallet addresses, so keep it private. |
@@ -87,7 +95,10 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. The app rea
 
 | Variable | What it does | Default | Required |
 | --- | --- | --- | --- |
-| `POSTGRES_PASSWORD` | Password of the bundled Postgres. *compose* | `halflife-local-only` | No, but set your own |
+| `COINGECKO_API_KEY` | CoinGecko API key. Empty: the file `coingecko_api_key` in the keys folder. | none | Yes, to collect |
+| `SOLANA_RPC_URL` | Solana mainnet RPC address. Empty: the file `solana_rpc_url`, else Solana's public node. | `https://api.mainnet-beta.solana.com` | No |
+| `RECKONER_ADMIN_TOKEN` | Token for the operator controls. Empty: the file `halflife_admin_token`, which Reckoner makes on first start. | made on first start | No |
+| `POSTGRES_PASSWORD` | Password of the bundled Postgres. `.env.example` sets one that works. *compose* | `halflife-local-only` | No |
 | `DATA_DIR` | Folder for the database, keys, editions, records and dumps. | `./data` | No |
 | `KEYS_DIR` | Folder of the key files. | `./data/keys` | No |
 | `RECKONER_PORT` | Port on 127.0.0.1 that Reckoner answers on. *compose* | `8802` | No |
@@ -98,9 +109,6 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. The app rea
 | `BACKUP_AT` | Time of the nightly database dump, in UTC. *compose* | `03:15` | No |
 | `BACKUP_KEEP` | How many nightly dumps are kept. *compose* | `7` | No |
 | `BACKUP_NOW` | Set to `1` to make one dump as soon as the backup container starts. *compose* | empty | No |
-| `COINGECKO_API_KEY` | CoinGecko key, instead of the key file. | the key file | No |
-| `SOLANA_RPC_URL` | Solana RPC address, instead of the key file. | `https://api.mainnet-beta.solana.com` | No |
-| `RECKONER_ADMIN_TOKEN` | Admin token, instead of the key file. | made on first start | No |
 | `RECKONER_DAILY_CALLS` | CoinGecko calls a day for the whole app. Lower it if your key is shared. | `12500` | No |
 | `RECKONER_CLUSTER` | The Solana cluster memos are written to. The RPC must serve it. | `mainnet-beta` | No |
 | `RECKONER_AUTO_ANCHOR` | Set `false` to write editions without sending their memos. | `true` | No |
@@ -116,10 +124,10 @@ Reckoner was first called Half-Life. Settings that start with `HALFLIFE_` still 
 
 ## Operator controls
 
-Reckoner has no admin pages. The operator controls are API only. On first start Reckoner writes a random token to `data/keys/halflife_admin_token`, which turns them on. Send it as a bearer token. Without it, every control answers 404.
+Reckoner has no admin pages. The operator controls are API only. They use `RECKONER_ADMIN_TOKEN` from `.env`. When that is empty, Reckoner writes a random token to `data/keys/halflife_admin_token` on first start and uses that. Send the token as a bearer token. Without it, every control answers 404.
 
 ```sh
-T="Authorization: Bearer $(cat data/keys/halflife_admin_token)"
+T="Authorization: Bearer $(cat data/keys/halflife_admin_token)"   # or the value of RECKONER_ADMIN_TOKEN
 curl -H "$T" http://127.0.0.1:8802/api/ops                         # loops, CoinGecko calls today, keys in place, publisher balance
 curl -H "$T" http://127.0.0.1:8802/api/pipeline                    # what each part has collected
 curl -H "$T" -X POST http://127.0.0.1:8802/api/collect/pause       # pause collecting
