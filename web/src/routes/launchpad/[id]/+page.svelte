@@ -257,7 +257,7 @@
               <tbody>
                 {#each allBig ? b.tokens : b.tokens.slice(0, few) as t (t.url)}
                   <tr>
-                    <td><a href={t.url} target="_blank" rel="noopener noreferrer">{t.symbol || t.name}<span class="sr-only"> (opens in a new tab)</span></a>{#if t.mint}<span class="addr">{t.mint}</span>{/if}</td>
+                    <td><a href={t.url} target="_blank" rel="noopener noreferrer">{t.symbol || t.name}<span class="sr-only"> (opens in a new tab)</span></a><span class="addr">{t.name && t.name !== t.symbol ? `${t.name} · ` : ''}{t.mint ?? ''}</span></td>
                     <td class="r" data-label={W.big.cols.now}>{usd(t.worth)}</td>
                     <td class="r" data-label={W.big.cols.high}>{usd(t.highest)}</td>
                     <td data-label={W.big.cols.on}>{longDate(t.highest_on)}</td>
