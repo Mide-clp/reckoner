@@ -39,10 +39,6 @@ func AgeByKey(k string) (Age, bool) {
 	return Age{}, false
 }
 
-// Window is how far either side of its due time a reading may be taken
-// and still count: 10% of the age.
-func Window(a Age) time.Duration { return a.Dur / 10 }
-
 // Reading statuses.
 const (
 	StatusDue     = "due"
@@ -316,15 +312,4 @@ func (t Table) RowAt(age string) (Row, bool) {
 		}
 	}
 	return Row{}, false
-}
-
-// OldestPrinted is the oldest age with a printed share, or "".
-func (t Table) OldestPrinted() string {
-	k := ""
-	for _, r := range t.Rows {
-		if r.Survival != nil {
-			k = r.Age
-		}
-	}
-	return k
 }

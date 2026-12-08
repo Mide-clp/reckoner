@@ -5,12 +5,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"github.com/mide-clp/half-life/core/internal/app"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/mide-clp/half-life/core/internal/app"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
 

@@ -1,11 +1,12 @@
 package api
 
 import (
-	"github.com/mide-clp/half-life/core/internal/account"
 	"net/http"
 	"sort"
 	"strconv"
 	"time"
+
+	"github.com/mide-clp/half-life/core/internal/account"
 )
 
 // What a signed-in reader follows. Nothing here is shown to anyone else.

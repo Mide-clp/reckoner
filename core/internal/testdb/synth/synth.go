@@ -108,8 +108,6 @@ func (g *gen) resp(url string, at time.Time, bytes int) string {
 
 func (g *gen) norm() float64 { return g.r.NormFloat64() }
 
-func ptr[T any](v T) *T { return &v }
-
 func round(x float64, d int) float64 {
 	p := math.Pow(10, float64(d))
 	return math.Round(x*p) / p

@@ -2,12 +2,13 @@ package api
 
 import (
 	"encoding/json"
-	"github.com/mide-clp/half-life/core/internal/app"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/mide-clp/half-life/core/internal/app"
 
 	"github.com/mide-clp/half-life/core/internal/daybook"
 	"github.com/mide-clp/half-life/core/internal/dayedition"

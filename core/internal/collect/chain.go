@@ -188,7 +188,6 @@ type chainTodo struct {
 	mint, pool string
 	creator    string
 	m          *Mint
-	held       []Held
 	holders    bool
 	accounts   []string // token accounts to read: the largest, then the creator's own
 }

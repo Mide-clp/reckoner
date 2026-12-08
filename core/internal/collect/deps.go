@@ -3,7 +3,6 @@ package collect
 import (
 	"context"
 	"errors"
-	"hash/fnv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -73,14 +72,6 @@ func (d *Deps) now() time.Time {
 		return d.Now().UTC()
 	}
 	return time.Now().UTC()
-}
-
-// InSubsample is the fixed subsample a launch belongs to: pct of every
-// launch, chosen by its mint so the choice never depends on how it fares.
-func InSubsample(mint string, pct int) bool {
-	h := fnv.New32a()
-	_, _ = h.Write([]byte(mint))
-	return int(h.Sum32()%100) < pct
 }
 
 // hashOf is r's fingerprint, or nil.

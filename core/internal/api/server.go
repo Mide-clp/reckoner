@@ -38,15 +38,6 @@ type Settings struct {
 	DailyCalls int             // the app's CoinGecko calls a UTC day, for the meter
 }
 
-// Erratum says a source failed.
-type Erratum struct {
-	Source      string    `json:"source"`
-	FailedAt    time.Time `json:"failed_at"`
-	FiguresAsOf time.Time `json:"figures_as_of"`
-	Text        string    `json:"text"`
-	StillWorks  string    `json:"still_works"`
-}
-
 // Hooks are what the server asks the rest of the core to do.
 type Hooks struct {
 	Ops     func(ctx context.Context, admin bool) (any, error) // admin: with keys and error text
@@ -68,10 +59,9 @@ type Server struct {
 	lim   *Limiter
 	acct  *account.Store
 
-	mu      sync.RWMutex
-	res     *publish.Result
-	mctx    *model.Context
-	erratum *Erratum
+	mu   sync.RWMutex
+	res  *publish.Result
+	mctx *model.Context
 }
 
 // New makes a server.
@@ -83,13 +73,6 @@ func New(db *pgxpool.Pool, s Settings, h Hooks) *Server {
 func (s *Server) SetResult(r *publish.Result, c *model.Context) {
 	s.mu.Lock()
 	s.res, s.mctx = r, c
-	s.mu.Unlock()
-}
-
-// SetErratum records (or clears, with nil) a failed source.
-func (s *Server) SetErratum(e *Erratum) {
-	s.mu.Lock()
-	s.erratum = e
 	s.mu.Unlock()
 }
 

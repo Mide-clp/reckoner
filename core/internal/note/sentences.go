@@ -212,51 +212,10 @@ func halfLine(h string, _ lifetable.Definition) string {
 	}
 }
 
-// Runners is the sentence under the runners figure.
-func Runners(scope string, s lifetable.Share, asOf time.Time, kind string, ids []string) Sentence {
-	var text string
-	if s.Value == nil {
-		text = join(fmt.Sprintf("Only %s %s %s enough checks to tell a runner.", Thousands(int64(s.N)), scope, wasWere(s.N, "token has", "tokens have")), TooFew(s.N))
-	} else {
-		text = join(
-			fmt.Sprintf("%s of %s %s tokens went up tenfold and held it for two checks in a row.", Pct(*s.Value), Thousands(int64(s.N)), scope),
-			fmt.Sprintf("The likely range is %s.", Range(*s.Lo, *s.Hi)),
-		)
-	}
-	return Sentence{Text: text, SourceLine: SourceLine(asOf, kind), FigureIDs: ids}
-}
-
 // Funnel is the launch-to-listing sentence.
 func Funnel(scope string, launched, graduated, listed int, asOf time.Time, kind string, ids []string) Sentence {
 	text := join(fmt.Sprintf("Of %s %s tokens, %s graduated to an open pool and %s %s listed on CoinGecko.",
 		Thousands(int64(launched)), scope, Thousands(int64(graduated)), Thousands(int64(listed)), wasWere(listed, "was", "were")))
-	return Sentence{Text: text, SourceLine: SourceLine(asOf, kind), FigureIDs: ids}
-}
-
-// Sector is one narratives line.
-type Sector struct {
-	Name      string
-	ChangePts *float64
-	Share     float64
-}
-
-// Narratives is the week's sentence on the narratives page.
-func Narratives(up, down *Sector, asOf time.Time, kind string, ids []string, starts *time.Time) Sentence {
-	var text string
-	switch {
-	case starts != nil || up == nil || up.ChangePts == nil:
-		when := ""
-		if starts != nil {
-			when = " The first change is printed on " + DayMonth(*starts) + "."
-		}
-		text = "A theme's change needs two weekly readings, and there is only one so far." + when
-	default:
-		parts := []string{fmt.Sprintf("%s gained the most share this week, %s to %s of the tracked themes' value.", up.Name, Points(*up.ChangePts), Pct(up.Share))}
-		if down != nil && down.ChangePts != nil && *down.ChangePts < 0 {
-			parts = append(parts, fmt.Sprintf("%s lost the most, %s.", down.Name, Points(*down.ChangePts)))
-		}
-		text = join(parts...)
-	}
 	return Sentence{Text: text, SourceLine: SourceLine(asOf, kind), FigureIDs: ids}
 }
 

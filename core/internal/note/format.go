@@ -118,30 +118,6 @@ func FormatDuration(d time.Duration) string {
 // Clock prints hh:mm UTC.
 func Clock(t time.Time) string { return t.UTC().Format("15:04") + " UTC" }
 
-// ClockOrDate prints "14:02 UTC" when t is on the same UTC day as now,
-// else "Wed 8 Oct 14:02 UTC".
-func ClockOrDate(t, now time.Time) string {
-	t, now = t.UTC(), now.UTC()
-	if t.Year() == now.Year() && t.YearDay() == now.YearDay() {
-		return Clock(t)
-	}
-	return fmt.Sprintf("%s %d %s %s", t.Format("Mon"), t.Day(), t.Format("Jan"), Clock(t))
-}
-
-// FormatRelative: "Now" under a minute, then "4 min ago", "2 h ago", "3 d ago".
-func FormatRelative(d time.Duration) string {
-	if d < time.Minute {
-		return "Now"
-	}
-	if d < time.Hour {
-		return fmt.Sprintf("%d min ago", int(d/time.Minute))
-	}
-	if d < 48*time.Hour {
-		return fmt.Sprintf("%d h ago", int(d/time.Hour))
-	}
-	return fmt.Sprintf("%d d ago", int(d/(24*time.Hour)))
-}
-
 // Date prints "9 December 2026".
 func Date(t time.Time) string { return t.UTC().Format("2 January 2006") }
 
@@ -150,23 +126,6 @@ func DayMonth(t time.Time) string { return t.UTC().Format("2 January") }
 
 // Short prints "11 Dec".
 func Short(t time.Time) string { return t.UTC().Format("2 Jan") }
-
-// countWord spells counts under ten; ten and above stay digits.
-func countWord(n int) string {
-	words := []string{"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"}
-	if n >= 0 && n < len(words) {
-		return words[n]
-	}
-	return Thousands(int64(n))
-}
-
-// plural appends s unless n is 1.
-func plural(n int, noun string) string {
-	if n == 1 {
-		return fmt.Sprintf("%s %s", Thousands(int64(n)), noun)
-	}
-	return fmt.Sprintf("%s %ss", Thousands(int64(n)), noun)
-}
 
 // trimFloat prints a float with at most prec decimals and no trailing zeros.
 func trimFloat(x float64, prec int) string {

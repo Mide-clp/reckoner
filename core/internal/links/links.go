@@ -56,15 +56,6 @@ func TxLink(sig, cluster string) string {
 	return u
 }
 
-// CoinLinks are the CoinGecko coin page for a listed token.
-func CoinLinks(id string) []Link {
-	id = strings.TrimSpace(id)
-	if id == "" {
-		return nil
-	}
-	return keep([]Link{{Kind: "data", Label: "CoinGecko: listed", URL: "https://www.coingecko.com/en/coins/" + url.PathEscape(strings.ToLower(id))}})
-}
-
 func keep(ls []Link) []Link {
 	var out []Link
 	for _, l := range ls {

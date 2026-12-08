@@ -143,13 +143,6 @@ func (s *Server) fairUse(h http.Handler) http.Handler {
 // SetLimiterClock replaces l's clock (tests).
 func SetLimiterClock(l *Limiter, now func() time.Time) { l.now = now }
 
-func seconds(n int) string {
-	if n == 1 {
-		return "1 second"
-	}
-	return strconv.Itoa(n) + " seconds"
-}
-
 // What a visitor is told at a limit: one short neutral line, never a
 // budget, a count or a provider. The limits themselves stay here.
 const (

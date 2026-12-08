@@ -58,14 +58,6 @@ func (s *Server) strip(p paused) string {
 	return ""
 }
 
-func longDate(day string) string {
-	t, err := time.Parse("2006-01-02", day)
-	if err != nil {
-		return day
-	}
-	return note.Date(t)
-}
-
 func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 	res, _ := s.result()
 	p := s.pausedState(r.Context())
@@ -74,9 +66,6 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 	if err := s.DB.QueryRow(r.Context(), `select max(day)::text from day_records where kind = 'edition' having max(day) is not null`).Scan(&day); err == nil {
 		last = map[string]any{"day": day}
 	}
-	s.mu.RLock()
-	e := s.erratum
-	s.mu.RUnlock()
 	// the first half hour whose launches were all read
 	var every *time.Time
 	_ = s.DB.QueryRow(r.Context(), `select full_read_from from collect_state`).Scan(&every)
@@ -94,7 +83,7 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 		"sampled_share": res.SampledShare, "born_estimate": res.BornEstimate,
 		"followed_since_start": len(res.Data.Launches),
 		"attribution":          app.Attribution, "attribution_url": app.AttributionURL,
-		"last_edition": last, "erratum": e, "strip": strip,
+		"last_edition": last, "strip": strip,
 		"method_version": app.MethodVersion,
 		"definitions":    lifetable.Definitions, "ages": agesOut(res),
 		"first_figure": firstFigures(res),
@@ -137,27 +126,6 @@ func firstFigures(res *publish.Result) map[string]*time.Time {
 		}
 		at := born[lifetable.MinSample-1].Add(a.Dur)
 		out[a.Key] = &at
-	}
-	return out
-}
-
-type padJSON struct {
-	publish.PadInfo
-	HalfLife      string                     `json:"half_life"`
-	HalfLifeHours *float64                   `json:"half_life_hours"`
-	Survival      map[string]lifetable.Share `json:"survival"`
-	Runners       lifetable.Share            `json:"runners"`
-	RunnersID     string                     `json:"runners_figure_id"`
-	FigureID      string                     `json:"figure_id"`
-}
-
-func padOut(res *publish.Result, p publish.PadInfo, def string) padJSON {
-	t := res.Tables[publish.TableKey(p.ID, def, res.Cohort.Key())]
-	out := padJSON{PadInfo: p, HalfLife: t.HalfLife, HalfLifeHours: t.HalfLifeHours, Survival: map[string]lifetable.Share{},
-		Runners: res.Runners[p.ID+"|"+res.Cohort.Key()], RunnersID: publish.RunnersID(p.ID, res.Cohort.Key()),
-		FigureID: publish.SurvivalID(p.ID, def, res.Cohort.Key(), publish.HeadlineAge)}
-	for _, row := range t.Rows {
-		out.Survival[row.Age] = lifetable.Share{K: row.Alive, N: row.AtRisk, Value: row.Survival, Lo: row.Lo, Hi: row.Hi, Reason: row.Reason}
 	}
 	return out
 }

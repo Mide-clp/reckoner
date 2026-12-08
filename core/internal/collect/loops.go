@@ -28,7 +28,6 @@ var Loops = []Loop{
 	{"birth", "Holder counts for tokens with $5,000 or more in their pool at 1 hour; token info again at 7 days for tokens still trading", "Every 10 minutes", 1800, "Holders (about 1,500 tokens a day)"},
 	{"narratives", "Themes", "Daily, 00:20 UTC", 10, "Narratives"},
 	{"mood", "Market mood", "Daily, 00:25 UTC", 5, "Market mood"},
-	{"buyers", "Early buys", "Parked", 0, "Who buys the survivors (parked)"},
 	{"deaths", "Liquidity events", "Parked", 0, "Cause of death (parked: no page shows it)"},
 	{"lists", "CoinGecko's trending and new lists", "Every 15 minutes; top gainers and losers hourly", 1400, "List recorder (9 calls a run, 10 on the hour; about 890 a day)"},
 	{"lists.coins", "Which coins are on Solana", "Daily, 00:03 UTC", 3, "trending coins and top gainers and losers are counted for Solana ones only (1 call)"},
@@ -67,16 +66,6 @@ const AppHost = "coingecko-app"
 
 // QuotaHost is the api_calls host a loop's CoinGecko calls are counted under.
 func QuotaHost(loop string) string { return "coingecko-" + loop }
-
-// TotalCeiling is the sum of the loops' daily ceilings; the app's own
-// ceiling (HALFLIFE_DAILY_CALLS) is lower and binds first.
-func TotalCeiling() int {
-	n := 0
-	for _, l := range Loops {
-		n += l.Ceiling
-	}
-	return n
-}
 
 // State is one loop as the collection page shows it.
 type State struct {
