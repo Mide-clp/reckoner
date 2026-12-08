@@ -38,7 +38,7 @@
 svg text.hero-endlab { font-size: 14px; font-weight: 650; fill: var(--accent-ink); }
 .based { font: 400 14px/20px var(--sans); color: var(--soft); margin: 10px 0 0; max-width: 36em; }
 
-/* ---- first read, verdict and a card under a promise (Weekly editions, One edition, Launchpads) ---- */
+/* ---- first read, verdict and a card under a promise (Editions, one edition, Launchpads) ---- */
 .hb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: 48px; align-items: center; padding: 44px 0 32px; }
 .hb.solo { display: block; max-width: 46em; padding-bottom: 28px; }
 .hcard .top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
