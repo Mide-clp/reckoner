@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
 // A token's worth counts from a pool with $10,000 or more, and only up to

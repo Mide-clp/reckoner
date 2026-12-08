@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/cg"
 )
 
 // SOLPrice stores SOL's daily price for the last 90 days.

@@ -42,7 +42,7 @@ function lowContrast() {
 for (const theme of ['paper', 'night'])
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const p = await b.newPage({ viewport: { width: w, height: h } });
-  await p.addInitScript((t) => localStorage.setItem('halflife.theme', t), theme);
+  await p.addInitScript((t) => localStorage.setItem('reckoner.theme', t), theme);
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => m.type() === 'error' && !/status of 404/.test(m.text()) && errs.push(m.text())); // a 404 is the not-found page's own answer

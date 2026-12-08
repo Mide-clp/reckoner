@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/lifetable"
-	"github.com/mide-clp/half-life/core/internal/publish"
-	"github.com/mide-clp/half-life/core/internal/reportcard"
+	"github.com/mide-clp/reckoner/core/internal/lifetable"
+	"github.com/mide-clp/reckoner/core/internal/publish"
+	"github.com/mide-clp/reckoner/core/internal/reportcard"
 )
 
 // Launchpads compared, and one launchpad in depth. Every share is sent as

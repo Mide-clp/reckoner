@@ -17,11 +17,11 @@ import (
 	"github.com/mide-clp/longtail-platform/go/auth"
 	"github.com/mide-clp/longtail-platform/go/clients"
 
-	"github.com/mide-clp/half-life/core/internal/account"
-	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/lifetable"
-	"github.com/mide-clp/half-life/core/internal/model"
-	"github.com/mide-clp/half-life/core/internal/publish"
+	"github.com/mide-clp/reckoner/core/internal/account"
+	"github.com/mide-clp/reckoner/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/lifetable"
+	"github.com/mide-clp/reckoner/core/internal/model"
+	"github.com/mide-clp/reckoner/core/internal/publish"
 )
 
 // Settings are fixed at start.

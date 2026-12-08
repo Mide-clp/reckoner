@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/mide-clp/half-life/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/cg"
 )
 
 // Pad is one launchpad as configured: its birth venue comes first in

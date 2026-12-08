@@ -9,9 +9,9 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/clients"
 
-	"github.com/mide-clp/half-life/core/internal/app"
-	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/collect"
+	"github.com/mide-clp/reckoner/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/collect"
 )
 
 // runProbeOld checks, before a backfill is built on it: does
@@ -20,7 +20,7 @@ import (
 // age on every venue and prints counts only (about 50 calls).
 // Result: a pump.fun half-hour from 7 days earlier gives 184 pools. A live
 // half-hour gives 650 to 2,400. Other venues give fewer. At 30 days, almost
-// no pools come back. Thus the backfill is off. Run `half-life probe old`
+// no pools come back. Thus the backfill is off. Run `reckoner probe old`
 // to check again.
 func runProbeOld(ctx context.Context, cfg Config) error {
 	if cfg.CGKey() == "" {

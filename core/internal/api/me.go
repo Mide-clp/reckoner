@@ -11,20 +11,20 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/app"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
-	"github.com/mide-clp/half-life/core/internal/account"
-	"github.com/mide-clp/half-life/core/internal/publish"
+	"github.com/mide-clp/reckoner/core/internal/account"
+	"github.com/mide-clp/reckoner/core/internal/publish"
 )
 
 type walletKey struct{}
 
-// domain is the site named in the sign-in message: HALFLIFE_DOMAIN, or,
+// domain is the site named in the sign-in message: RECKONER_DOMAIN, or,
 // when it is not set, the request's Host only if that names this machine
 // (localhost, 127.0.0.1, ::1). A copy served under any other name without
-// HALFLIFE_DOMAIN has no sign-in: a Host header is the caller's to choose,
+// RECKONER_DOMAIN has no sign-in: a Host header is the caller's to choose,
 // and a message signed for another site must never be accepted here.
 func (s *Server) domain(r *http.Request) (string, bool) {
 	if s.S.Domain != "" {
@@ -50,7 +50,7 @@ func loopback(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-const noDomain = "Sign-in is off on this copy: it is served under a public name, and HALFLIFE_DOMAIN does not name it."
+const noDomain = "Sign-in is off on this copy: it is served under a public name, and RECKONER_DOMAIN does not name it."
 
 // user guards a reader's own change: JSON only, and from this site (the
 // cookie is SameSite=Strict as well).

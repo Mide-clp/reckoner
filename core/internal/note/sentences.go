@@ -6,8 +6,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/mide-clp/half-life/core/internal/app"
-	"github.com/mide-clp/half-life/core/internal/lifetable"
+	"github.com/mide-clp/reckoner/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/lifetable"
 )
 
 // Sentence is the text under a chart. It holds:

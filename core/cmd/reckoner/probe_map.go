@@ -15,9 +15,9 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/clients"
 
-	"github.com/mide-clp/half-life/core/internal/app"
-	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/store"
+	"github.com/mide-clp/reckoner/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/store"
 )
 
 // runProbeMap maps what the CoinGecko key can do for Solana: one or a few

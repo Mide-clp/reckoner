@@ -13,13 +13,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/clients"
 
-	"github.com/mide-clp/half-life/core/internal/api"
-	"github.com/mide-clp/half-life/core/internal/app"
-	"github.com/mide-clp/half-life/core/internal/collect"
-	"github.com/mide-clp/half-life/core/internal/model"
-	"github.com/mide-clp/half-life/core/internal/proof"
-	"github.com/mide-clp/half-life/core/internal/publish"
-	"github.com/mide-clp/half-life/core/internal/store"
+	"github.com/mide-clp/reckoner/core/internal/api"
+	"github.com/mide-clp/reckoner/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/collect"
+	"github.com/mide-clp/reckoner/core/internal/model"
+	"github.com/mide-clp/reckoner/core/internal/proof"
+	"github.com/mide-clp/reckoner/core/internal/publish"
+	"github.com/mide-clp/reckoner/core/internal/store"
 )
 
 // core is the running service.
@@ -138,7 +138,7 @@ func runServe(ctx context.Context, cfg Config) error {
 		case proof.Localnet, proof.Devnet, proof.Mainnet:
 			settings.Cluster, settings.SolanaRPC = cfg.Cluster, cfg.browserRPC(cfg.Cluster)
 		default:
-			return fmt.Errorf("PUBLISHER_KEY_FILE is set but HALFLIFE_CLUSTER is %q; set localnet, devnet or mainnet-beta", cfg.Cluster)
+			return fmt.Errorf("PUBLISHER_KEY_FILE is set but RECKONER_CLUSTER is %q; set localnet, devnet or mainnet-beta", cfg.Cluster)
 		}
 		if p, err := c.publisher(ctx); err != nil {
 			log.Printf("publisher: %v (it is tried again before each memo)", err)

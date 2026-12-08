@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/account"
+	"github.com/mide-clp/reckoner/core/internal/account"
 )
 
 // What a signed-in reader follows. Nothing here is shown to anyone else.

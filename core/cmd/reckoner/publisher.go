@@ -16,11 +16,11 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
-	"github.com/mide-clp/half-life/core/internal/daybook"
-	"github.com/mide-clp/half-life/core/internal/dayedition"
-	"github.com/mide-clp/half-life/core/internal/detector"
-	"github.com/mide-clp/half-life/core/internal/keys"
-	"github.com/mide-clp/half-life/core/internal/proof"
+	"github.com/mide-clp/reckoner/core/internal/daybook"
+	"github.com/mide-clp/reckoner/core/internal/dayedition"
+	"github.com/mide-clp/reckoner/core/internal/detector"
+	"github.com/mide-clp/reckoner/core/internal/keys"
+	"github.com/mide-clp/reckoner/core/internal/proof"
 )
 
 // publisher is the loaded memo signer, or nil.
@@ -46,7 +46,7 @@ func genesisCluster(ctx context.Context, rpc *wallet.Client, rpcURL string) (str
 }
 
 // loadPublisher loads the operator's key file. It refuses unless
-// HALFLIFE_CLUSTER names the cluster and the RPC's genesis hash agrees, so
+// RECKONER_CLUSTER names the cluster and the RPC's genesis hash agrees, so
 // a key meant for devnet never signs on mainnet by a wrong URL. A missing
 // key file is made on first start (one log line with the address to fund);
 // an empty one is no key (nil, nil): someone is about to fill it in.
@@ -60,7 +60,7 @@ func loadPublisher(ctx context.Context, cfg Config) (*publisher, error) {
 	switch cfg.Cluster {
 	case proof.Localnet, proof.Devnet, proof.Mainnet:
 	default:
-		return nil, fmt.Errorf("PUBLISHER_KEY_FILE is set but HALFLIFE_CLUSTER is %q; set localnet, devnet or mainnet-beta", cfg.Cluster)
+		return nil, fmt.Errorf("PUBLISHER_KEY_FILE is set but RECKONER_CLUSTER is %q; set localnet, devnet or mainnet-beta", cfg.Cluster)
 	}
 	url := cfg.RPC()
 	rpc := wallet.NewClient(url, nil)
@@ -71,7 +71,7 @@ func loadPublisher(ctx context.Context, cfg Config) (*publisher, error) {
 		return nil, fmt.Errorf("publisher: %s", clients.RedactText(err.Error()))
 	}
 	if got != cfg.Cluster {
-		return nil, fmt.Errorf("publisher: HALFLIFE_CLUSTER is %s but the RPC serves %s", cfg.Cluster, got)
+		return nil, fmt.Errorf("publisher: RECKONER_CLUSTER is %s but the RPC serves %s", cfg.Cluster, got)
 	}
 	key, _, err := hotkey.Ensure(cfg.PublisherKeyFile, slog.Default())
 	if errors.Is(err, datadir.ErrEmptyKeyFile) {

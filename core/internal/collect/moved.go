@@ -3,7 +3,7 @@ package collect
 import (
 	"context"
 
-	"github.com/mide-clp/half-life/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/cg"
 )
 
 // MovedBatches is how many calls a run spends on open pools' own creation

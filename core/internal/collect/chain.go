@@ -9,7 +9,7 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
-	"github.com/mide-clp/half-life/core/internal/quota"
+	"github.com/mide-clp/reckoner/core/internal/quota"
 )
 
 // Chain read settings. Every launch is read once from Solana, within three

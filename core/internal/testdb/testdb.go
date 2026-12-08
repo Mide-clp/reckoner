@@ -1,5 +1,5 @@
 // Package testdb gives a test its own migrated database on the test
-// Postgres named by HALFLIFE_TEST_DATABASE_URL (make test-db starts one on
+// Postgres named by RECKONER_TEST_DATABASE_URL (make test-db starts one on
 // 127.0.0.1:5542). Tests that need it skip when the variable is unset.
 package testdb
 
@@ -14,16 +14,19 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mide-clp/half-life/core/internal/store"
+	"github.com/mide-clp/reckoner/core/internal/store"
 )
 
 // Env names the admin connection string.
-const Env = "HALFLIFE_TEST_DATABASE_URL"
+const Env = "RECKONER_TEST_DATABASE_URL"
 
 // Open makes a fresh database, migrates it and drops it when the test ends.
 func Open(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	admin := os.Getenv(Env)
+	if admin == "" {
+		admin = os.Getenv("HALFLIFE_TEST_DATABASE_URL") // the setting's first name
+	}
 	if admin == "" {
 		t.Skipf("%s is not set; run make test-db", Env)
 	}

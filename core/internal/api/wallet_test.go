@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
 // Hand-worked, 5 Dec: pool token A first on Trending on Solana at 10:00

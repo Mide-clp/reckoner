@@ -1,9 +1,9 @@
-// Command half-life is the whole service: migrations on start, the
+// Command reckoner is the whole service: migrations on start, the
 // background loops, the read API and the static web app. Subcommands:
 //
-//	half-life            serve (the default)
-//	half-life memodrill  send one memo on a local test validator with a key made in memory
-//	half-life freeze FROM TO  freeze an edition of Lists and Narratives for the days FROM to TO (YYYY-MM-DD)
+//	reckoner            serve (the default)
+//	reckoner memodrill  send one memo on a local test validator with a key made in memory
+//	reckoner freeze FROM TO  freeze an edition of Lists and Narratives for the days FROM to TO (YYYY-MM-DD)
 package main
 
 import (

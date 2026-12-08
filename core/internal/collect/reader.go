@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/lifetable"
+	"github.com/mide-clp/reckoner/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/lifetable"
 )
 
 // Reader settings.

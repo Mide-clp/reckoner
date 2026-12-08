@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
 // Hand-worked: Bitcoin 100 on 5 Dec and 110 on 7 Dec. Group "a" has 10

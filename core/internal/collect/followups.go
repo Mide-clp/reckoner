@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/cg"
 )
 
 // followLoop takes the readings after a first appearance on a list.

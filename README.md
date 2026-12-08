@@ -80,7 +80,7 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. The app rea
 | `POSTGRES_PASSWORD` | Password of the bundled Postgres. *compose* | `halflife-local-only` | No, but set your own |
 | `DATA_DIR` | Folder for the database, keys, editions, records and dumps. | `./data` | No |
 | `KEYS_DIR` | Folder of the key files. | `./data/keys` | No |
-| `HALFLIFE_PORT` | Port on 127.0.0.1 that Reckoner answers on. *compose* | `8802` | No |
+| `RECKONER_PORT` | Port on 127.0.0.1 that Reckoner answers on. *compose* | `8802` | No |
 | `COMPOSE_PROJECT_NAME` | Compose project name. Change it, and the port, to run a second copy. *compose* | `half-life` | No |
 | `COMPOSE_FILE` | Set to `compose.yaml:compose.db-external.yaml` to use your own Postgres. *compose* | bundled Postgres | No |
 | `DATABASE_URL` | Your own Postgres. Used with the line above. With the bundled Postgres, compose sets it. | set by compose | With your own Postgres |
@@ -90,17 +90,19 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. The app rea
 | `BACKUP_NOW` | Set to `1` to make one dump as soon as the backup container starts. *compose* | empty | No |
 | `COINGECKO_API_KEY` | CoinGecko key, instead of the key file. | the key file | No |
 | `SOLANA_RPC_URL` | Solana RPC address, instead of the key file. | `https://api.mainnet-beta.solana.com` | No |
-| `HALFLIFE_ADMIN_TOKEN` | Admin token, instead of the key file. | made on first start | No |
-| `HALFLIFE_DAILY_CALLS` | CoinGecko calls a day for the whole app. Lower it if your key is shared. | `12500` | No |
-| `HALFLIFE_CLUSTER` | The Solana cluster memos are written to. The RPC must serve it. | `mainnet-beta` | No |
-| `HALFLIFE_AUTO_ANCHOR` | Set `false` to write editions without sending their memos. | `true` | No |
-| `HALFLIFE_BROWSER_RPC` | The public RPC the browser reads to verify an edition. | the cluster's public RPC | No |
+| `RECKONER_ADMIN_TOKEN` | Admin token, instead of the key file. | made on first start | No |
+| `RECKONER_DAILY_CALLS` | CoinGecko calls a day for the whole app. Lower it if your key is shared. | `12500` | No |
+| `RECKONER_CLUSTER` | The Solana cluster memos are written to. The RPC must serve it. | `mainnet-beta` | No |
+| `RECKONER_AUTO_ANCHOR` | Set `false` to write editions without sending their memos. | `true` | No |
+| `RECKONER_BROWSER_RPC` | The public RPC the browser reads to verify an edition. | the cluster's public RPC | No |
 | `PUBLISHER_KEY_FILE` | Where the publisher key is kept. | `half_life_publisher.json` in the keys folder | No |
-| `HALFLIFE_DOMAIN` | The public name Reckoner is served under. Wallet sign-in works under that name, or on localhost when it is empty. | empty | No |
-| `HALFLIFE_TRUST_PROXY` | Set `true` behind a reverse proxy. The visitor's address is then the last `X-Forwarded-For` entry. | `false` | No |
-| `HALFLIFE_RECORDS` | Folder of the daily record files. | `records` in the data folder | No |
+| `RECKONER_DOMAIN` | The public name Reckoner is served under. Wallet sign-in works under that name, or on localhost when it is empty. | empty | No |
+| `RECKONER_TRUST_PROXY` | Set `true` behind a reverse proxy. The visitor's address is then the last `X-Forwarded-For` entry. | `false` | No |
+| `RECKONER_RECORDS` | Folder of the daily record files. | `records` in the data folder | No |
 
-Inside the container the image also sets `HALFLIFE_ADDR` (`:8802`) and `HALFLIFE_WEB` (`/app/web/build`). You do not need to change these.
+Inside the container the image also sets `RECKONER_ADDR` (`:8802`) and `RECKONER_WEB` (`/app/web/build`). You do not need to change these.
+
+Reckoner was first called Half-Life. Settings that start with `HALFLIFE_` still work, and the database, its user and the key files keep their first names.
 
 ## Operator controls
 
@@ -142,9 +144,9 @@ make test     # the tests only
 make drill    # the memo path on a local Solana test validator
 ```
 
-`make test` starts a throwaway Postgres on 127.0.0.1:5542 and removes it after. `make drill` sends memos to a local test validator. To run the drill against another node, set `HALFLIFE_DRILL_RPC` (default `http://127.0.0.1:5892`). `HALFLIFE_DRILL_WAIT` sets how long it waits for the key to be funded when an airdrop fails (default 15m).
+`make test` starts a throwaway Postgres on 127.0.0.1:5542 and removes it after. `make drill` sends memos to a local test validator. To run the drill against another node, set `RECKONER_DRILL_RPC` (default `http://127.0.0.1:5892`). `RECKONER_DRILL_WAIT` sets how long it waits for the key to be funded when an airdrop fails (default 15m).
 
-The web pages are a SvelteKit app in `web/`. Its dev server runs on http://127.0.0.1:18803 and sends `/api` to a core on 127.0.0.1:18802 (`HALFLIFE_DEV_CORE` changes that address):
+The web pages are a SvelteKit app in `web/`. Its dev server runs on http://127.0.0.1:18803 and sends `/api` to a core on 127.0.0.1:18802 (`RECKONER_DEV_CORE` changes that address):
 
 ```sh
 cd web && npm ci && npm run dev

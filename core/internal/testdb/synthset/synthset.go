@@ -13,8 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mide-clp/half-life/core/internal/testdb/synth"
-	"github.com/mide-clp/half-life/core/internal/testdb/tableset"
+	"github.com/mide-clp/reckoner/core/internal/testdb/synth"
+	"github.com/mide-clp/reckoner/core/internal/testdb/tableset"
 )
 
 // Set is the generated set: its folder and manifest.

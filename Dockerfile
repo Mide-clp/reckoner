@@ -2,7 +2,7 @@
 ARG GO_VERSION=1.26
 ARG NODE_VERSION=22
 
-# the reader app: a static build the core serves (HALFLIFE_WEB)
+# the reader app: a static build the core serves (RECKONER_WEB)
 FROM node:${NODE_VERSION}-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json web/.npmrc ./
@@ -18,7 +18,7 @@ COPY core/go.mod core/go.sum core/
 RUN cd core && go mod download
 COPY platform/ platform/
 COPY core/ core/
-ARG BINARY=half-life
+ARG BINARY=reckoner
 RUN cd core && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/${BINARY}
 
 FROM alpine:3.21
@@ -29,7 +29,7 @@ COPY --from=web /src/web/build/ /app/web/build/
 USER app
 # everything the app writes goes under DATA_DIR (bind-mounted by compose);
 # no key is ever baked into the image
-ENV HALFLIFE_ADDR=:8802 HALFLIFE_WEB=/app/web/build DATA_DIR=/data KEYS_DIR=/data/keys
+ENV RECKONER_ADDR=:8802 RECKONER_WEB=/app/web/build DATA_DIR=/data KEYS_DIR=/data/keys
 EXPOSE 8802
 HEALTHCHECK --interval=15s --timeout=3s --start-period=60s CMD wget -qO- http://127.0.0.1:8802/healthz >/dev/null || exit 1
 ENTRYPOINT ["/app/core/app"]

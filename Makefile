@@ -1,8 +1,8 @@
 # Reckoner. A rename is one change: the display name lives in
 # core/internal/app/app.go; these are the build names.
-BINARY  ?= half-life
+BINARY  ?= reckoner
 PROJECT ?= half-life
-MODULE  ?= github.com/mide-clp/half-life/core
+MODULE  ?= github.com/mide-clp/reckoner/core
 TEST_PG_PORT ?= 5542
 TEST_PG ?= $(PROJECT)-test-pg
 SOLANA_PORT ?= 5892
@@ -39,7 +39,7 @@ test-db-stop:
 
 test: ## unit and database tests; the test database is removed after
 	$(MAKE) test-db
-	cd core && HALFLIFE_TEST_DATABASE_URL=postgres://postgres:test-only@127.0.0.1:$(TEST_PG_PORT)/postgres?sslmode=disable go test ./... ; s=$$?; cd .. && $(MAKE) test-db-stop; exit $$s
+	cd core && RECKONER_TEST_DATABASE_URL=postgres://postgres:test-only@127.0.0.1:$(TEST_PG_PORT)/postgres?sslmode=disable go test ./... ; s=$$?; cd .. && $(MAKE) test-db-stop; exit $$s
 
 check: vet test scan
 
@@ -55,7 +55,7 @@ solana-down:
 drill: ## the memo path on a local validator with a key made in memory, then editions anchored end to end
 	$(MAKE) solana-up
 	$(MAKE) test-db
-	cd core && go run ./cmd/$(BINARY) memodrill && HALFLIFE_TEST_SOLANA_RPC=http://127.0.0.1:$(SOLANA_PORT) HALFLIFE_TEST_DATABASE_URL=postgres://postgres:test-only@127.0.0.1:$(TEST_PG_PORT)/postgres?sslmode=disable go test -run TestAnchorOnLocalValidator -count=1 ./internal/editions/ ./internal/daybook/ ; s=$$?; cd .. && $(MAKE) solana-down test-db-stop; exit $$s
+	cd core && go run ./cmd/$(BINARY) memodrill && RECKONER_TEST_SOLANA_RPC=http://127.0.0.1:$(SOLANA_PORT) RECKONER_TEST_DATABASE_URL=postgres://postgres:test-only@127.0.0.1:$(TEST_PG_PORT)/postgres?sslmode=disable go test -run TestAnchorOnLocalValidator -count=1 ./internal/daybook/ ; s=$$?; cd .. && $(MAKE) solana-down test-db-stop; exit $$s
 
 scan: ## no keys, tokens or private files in what git would publish
 	python3 scripts/check-no-secrets.py

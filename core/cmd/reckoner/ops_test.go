@@ -13,8 +13,8 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
-	"github.com/mide-clp/half-life/core/internal/proof"
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/proof"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
 // TestPublicStatusCallsOutAtMostOnce checks live mode: the status page shows the publisher's balance, but

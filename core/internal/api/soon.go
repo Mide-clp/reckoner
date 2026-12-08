@@ -5,7 +5,7 @@ import (
 	"html"
 	"net/http"
 
-	"github.com/mide-clp/half-life/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/app"
 )
 
 // The web app is built into the image. When a copy runs without it (a core

@@ -11,9 +11,9 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
-	"github.com/mide-clp/half-life/core/internal/app"
-	"github.com/mide-clp/half-life/core/internal/links"
-	"github.com/mide-clp/half-life/core/internal/proof"
+	"github.com/mide-clp/reckoner/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/links"
+	"github.com/mide-clp/reckoner/core/internal/proof"
 )
 
 // DrillRPC is the local test validator make drill starts in Docker.
@@ -24,7 +24,7 @@ const DrillRPC = "http://127.0.0.1:5892"
 // refuses mainnet and testnet by genesis hash; the key is never written
 // anywhere.
 func runMemoDrill(ctx context.Context) error {
-	url := env("HALFLIFE_DRILL_RPC", DrillRPC)
+	url := env("RECKONER_DRILL_RPC", DrillRPC)
 	rpc := wallet.NewClient(url, nil)
 	cluster, err := genesisCluster(ctx, rpc, url)
 	if err != nil {
@@ -60,7 +60,7 @@ func runMemoDrill(ctx context.Context) error {
 		// the public devnet RPC faucet is closed; on devnet a person funds
 		// the key at faucet.solana.com while the drill waits
 		wait = 15 * time.Minute
-		if d, perr := time.ParseDuration(env("HALFLIFE_DRILL_WAIT", "")); perr == nil {
+		if d, perr := time.ParseDuration(env("RECKONER_DRILL_WAIT", "")); perr == nil {
 			wait = d
 		}
 		fmt.Printf("NEEDS OPERATOR: the devnet airdrop failed (%v). Send 0.01 devnet SOL to %s at https://faucet.solana.com within %s.\n", err, me, wait)

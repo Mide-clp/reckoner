@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/mide-clp/half-life/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/app"
 )
 
 // Setup states: no key yet; a key was

@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/app"
 
-	"github.com/mide-clp/half-life/core/internal/reportcard"
+	"github.com/mide-clp/reckoner/core/internal/reportcard"
 )
 
 // listFilter is the SQL that picks a report card row's appearances.

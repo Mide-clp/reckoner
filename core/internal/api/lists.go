@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/reportcard"
+	"github.com/mide-clp/reckoner/core/internal/reportcard"
 )
 
 // listsCard caches the report card for a few minutes: it is read from the

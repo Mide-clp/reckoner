@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/lifetable"
-	"github.com/mide-clp/half-life/core/internal/model"
+	"github.com/mide-clp/reckoner/core/internal/lifetable"
+	"github.com/mide-clp/reckoner/core/internal/model"
 )
 
 // Sampling began again on Wednesday 2 Dec 2026 with nothing before it. On

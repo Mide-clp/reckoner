@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/app"
 
-	"github.com/mide-clp/half-life/core/internal/daybook"
-	"github.com/mide-clp/half-life/core/internal/dayedition"
-	"github.com/mide-clp/half-life/core/internal/lifetable"
-	"github.com/mide-clp/half-life/core/internal/links"
+	"github.com/mide-clp/reckoner/core/internal/daybook"
+	"github.com/mide-clp/reckoner/core/internal/dayedition"
+	"github.com/mide-clp/reckoner/core/internal/lifetable"
+	"github.com/mide-clp/reckoner/core/internal/links"
 )
 
 // One edition a day: the day's file, its fingerprint and its memo.

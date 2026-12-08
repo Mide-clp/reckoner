@@ -11,11 +11,11 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
-	"github.com/mide-clp/half-life/core/internal/api"
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/api"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
-// TestSignInDomain: the message names HALFLIFE_DOMAIN, or this machine's own
+// TestSignInDomain: the message names RECKONER_DOMAIN, or this machine's own
 // name. A Host header that names any other site gets no sign-in.
 func TestSignInDomain(t *testing.T) {
 	db := testdb.Open(t)
@@ -41,7 +41,7 @@ func TestSignInDomain(t *testing.T) {
 	if code, msg := ask("", "localhost:8802"); code != 200 || !strings.HasPrefix(msg, "localhost:8802 ") {
 		t.Errorf("localhost: %d %q", code, msg)
 	}
-	if code, msg := ask("halflife.example", "evil.example"); code != 200 || !strings.HasPrefix(msg, "halflife.example ") {
+	if code, msg := ask("reckoner.example", "evil.example"); code != 200 || !strings.HasPrefix(msg, "reckoner.example ") {
 		t.Errorf("with the domain set: %d %q", code, msg)
 	}
 }

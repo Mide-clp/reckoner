@@ -56,7 +56,7 @@ services:
       DATA_DIR: /data
       KEYS_DIR: /data/keys
     ports:
-      - "127.0.0.1:${HALFLIFE_PORT:-8802}:8802"
+      - "127.0.0.1:${RECKONER_PORT:-${HALFLIFE_PORT:-8802}}:8802"
     volumes:
       - ${DATA_DIR:-./data}:/data
       - ${KEYS_DIR:-./data/keys}:/data/keys

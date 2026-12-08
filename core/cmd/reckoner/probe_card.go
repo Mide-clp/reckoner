@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mide-clp/half-life/core/internal/reportcard"
+	"github.com/mide-clp/reckoner/core/internal/reportcard"
 )
 
 // runProbeCard prints the recorder's measured first-appearance rate since

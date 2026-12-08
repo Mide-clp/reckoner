@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/model"
+	"github.com/mide-clp/reckoner/core/internal/model"
 )
 
 // TestWeekShareCountsGapsAndUsesTheWeek: the share is over the week's own

@@ -9,9 +9,9 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/clients"
 
-	"github.com/mide-clp/half-life/core/internal/app"
-	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/store"
+	"github.com/mide-clp/reckoner/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/store"
 )
 
 // runProbeWide sizes a sweep of Solana pools by money: how many Solana

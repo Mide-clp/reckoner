@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/account"
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/account"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
 // A followed wallet bought MA (on Trending that day, twice), MB (a coin on

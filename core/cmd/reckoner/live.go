@@ -12,12 +12,12 @@ import (
 	"github.com/mide-clp/longtail-platform/go/loops"
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
-	"github.com/mide-clp/half-life/core/internal/account"
-	"github.com/mide-clp/half-life/core/internal/app"
-	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/collect"
-	"github.com/mide-clp/half-life/core/internal/dayedition"
-	"github.com/mide-clp/half-life/core/internal/detector"
+	"github.com/mide-clp/reckoner/core/internal/account"
+	"github.com/mide-clp/reckoner/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/collect"
+	"github.com/mide-clp/reckoner/core/internal/dayedition"
+	"github.com/mide-clp/reckoner/core/internal/detector"
 )
 
 // liveDeps are what live mode holds beyond the database.

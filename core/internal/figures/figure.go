@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/lifetable"
+	"github.com/mide-clp/reckoner/core/internal/lifetable"
 )
 
 // Scope says which launches a figure counts, so the pools behind it can be

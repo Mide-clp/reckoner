@@ -16,11 +16,11 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
-	"github.com/mide-clp/half-life/core/internal/api"
-	"github.com/mide-clp/half-life/core/internal/model"
-	"github.com/mide-clp/half-life/core/internal/publish"
-	"github.com/mide-clp/half-life/core/internal/testdb"
-	"github.com/mide-clp/half-life/core/internal/testdb/synthset"
+	"github.com/mide-clp/reckoner/core/internal/api"
+	"github.com/mide-clp/reckoner/core/internal/model"
+	"github.com/mide-clp/reckoner/core/internal/publish"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/testdb/synthset"
 )
 
 // TestWalletSignInPrivacyAndDelete: a wallet signs in, sees that it is

@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/model"
-	"github.com/mide-clp/half-life/core/internal/publish"
-	"github.com/mide-clp/half-life/core/internal/quota"
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/model"
+	"github.com/mide-clp/reckoner/core/internal/publish"
+	"github.com/mide-clp/reckoner/core/internal/quota"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
 type fakePool struct {

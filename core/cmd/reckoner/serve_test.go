@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
 // TestSetupGoesLiveWhenTheKeyAppears: a copy started with an empty keys
@@ -22,6 +22,7 @@ func TestSetupGoesLiveWhenTheKeyAppears(t *testing.T) {
 	t.Setenv("DATA_DIR", t.TempDir())
 	t.Setenv("COINGECKO_API_KEY", "")
 	t.Setenv("COINGECKO_API_KEY_FILE", "")
+	t.Setenv("RECKONER_ADMIN_TOKEN", "")
 	t.Setenv("HALFLIFE_ADMIN_TOKEN", "")
 	keyWatch = 200 * time.Millisecond
 	tryKey = func(context.Context, string) error { return nil } // makes no call

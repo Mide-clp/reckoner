@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/lifetable"
-	"github.com/mide-clp/half-life/core/internal/testdb/tableset"
+	"github.com/mide-clp/reckoner/core/internal/lifetable"
+	"github.com/mide-clp/reckoner/core/internal/testdb/tableset"
 )
 
 // Config shapes a set.

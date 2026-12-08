@@ -5,7 +5,7 @@ package main
 import "context"
 
 // runProbes runs the one-off checks against CoinGecko used while building.
-// They are in a build with the tools tag only: go run -tags tools ./cmd/half-life probe NAME
+// They are in a build with the tools tag only: go run -tags tools ./cmd/reckoner probe NAME
 func runProbes(ctx context.Context, cfg Config, args []string) error {
 	var err error
 	if len(args) > 0 && args[0] == "old" {

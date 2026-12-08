@@ -16,10 +16,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/mide-clp/half-life/core/internal/app"
-	"github.com/mide-clp/half-life/core/internal/reportcard"
 	"github.com/mide-clp/longtail-platform/go/sharecard"
 	"github.com/mide-clp/longtail-platform/go/sharecard/themes/reckoner"
+	"github.com/mide-clp/reckoner/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/reportcard"
 )
 
 // Share cards: one number as a picture, for a list row or a named narrative.

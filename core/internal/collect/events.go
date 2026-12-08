@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/publish"
+	"github.com/mide-clp/reckoner/core/internal/publish"
 )
 
 // Liquidity event settings.

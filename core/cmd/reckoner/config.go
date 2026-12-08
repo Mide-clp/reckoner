@@ -9,7 +9,7 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/datadir"
 
-	"github.com/mide-clp/half-life/core/internal/keys"
+	"github.com/mide-clp/reckoner/core/internal/keys"
 )
 
 // Config is read from the environment at start. The keys are not: they are
@@ -21,21 +21,34 @@ type Config struct {
 	WebDir           string
 	RecordsDir       string // the daily record files whose hashes go to Solana
 	BrowserRPC       string // the public RPC the browser's Verify reads
-	AutoAnchor       bool   // sends each new edition's memo at 00:20 UTC when the balance pays. Default on (HALFLIFE_AUTO_ANCHOR).
+	AutoAnchor       bool   // sends each new edition's memo at 00:20 UTC when the balance pays. Default on (RECKONER_AUTO_ANCHOR).
 	TrustProxy       bool   // behind our own TLS proxy: read X-Forwarded-For
 	Domain           string // the public host, named in the sign-in message
 	PublisherKeyFile string // made on first start in live mode when missing
 	Cluster          string // the cluster the publisher key signs on (default mainnet-beta)
 	AdminToken       string
-	DailyCalls       int // CoinGecko calls a day for the whole app, across loops (HALFLIFE_DAILY_CALLS)
+	DailyCalls       int // CoinGecko calls a day for the whole app, across loops (RECKONER_DAILY_CALLS)
 }
 
 func env(k, def string) string {
 	if v := strings.TrimSpace(os.Getenv(k)); v != "" {
 		return v
 	}
+	// a setting written under the app's first name still counts
+	if rest, ok := strings.CutPrefix(k, "RECKONER_"); ok {
+		if v := strings.TrimSpace(os.Getenv(formerPrefix + rest)); v != "" {
+			return v
+		}
+	}
 	return def
 }
+
+// formerPrefix is the settings prefix of the app's first name.
+const formerPrefix = "HALFLIFE_"
+
+// adminTokenKey names the admin token's file in the keys folder. The file
+// keeps the name it was first made under, so an existing token still works.
+const adminTokenKey = formerPrefix + "ADMIN_TOKEN"
 
 // CGKey is the CoinGecko key as its file holds it now; "" when absent.
 func (Config) CGKey() string { return keys.Value("COINGECKO_API_KEY") }
@@ -59,17 +72,17 @@ func (c Config) secrets() []string {
 func loadConfig() Config {
 	return Config{
 		DatabaseURL:      env("DATABASE_URL", ""),
-		Addr:             env("HALFLIFE_ADDR", ":8802"),
-		WebDir:           env("HALFLIFE_WEB", "../web/build"),
-		RecordsDir:       env("HALFLIFE_RECORDS", datadir.Path("records")),
-		BrowserRPC:       env("HALFLIFE_BROWSER_RPC", ""),
-		AutoAnchor:       env("HALFLIFE_AUTO_ANCHOR", "true") == "true",
-		TrustProxy:       env("HALFLIFE_TRUST_PROXY", "") == "true",
-		Domain:           env("HALFLIFE_DOMAIN", ""),
+		Addr:             env("RECKONER_ADDR", ":8802"),
+		WebDir:           env("RECKONER_WEB", "../web/build"),
+		RecordsDir:       env("RECKONER_RECORDS", datadir.Path("records")),
+		BrowserRPC:       env("RECKONER_BROWSER_RPC", ""),
+		AutoAnchor:       env("RECKONER_AUTO_ANCHOR", "true") == "true",
+		TrustProxy:       env("RECKONER_TRUST_PROXY", "") == "true",
+		Domain:           env("RECKONER_DOMAIN", ""),
 		PublisherKeyFile: env("PUBLISHER_KEY_FILE", filepath.Join(datadir.KeysDir(), "half_life_publisher.json")),
-		Cluster:          env("HALFLIFE_CLUSTER", "mainnet-beta"),
-		AdminToken:       keys.Value("HALFLIFE_ADMIN_TOKEN"),
-		DailyCalls:       atoi(env("HALFLIFE_DAILY_CALLS", "12500"), 12500),
+		Cluster:          env("RECKONER_CLUSTER", "mainnet-beta"),
+		AdminToken:       keys.Or("RECKONER_ADMIN_TOKEN", keys.Value(adminTokenKey)),
+		DailyCalls:       atoi(env("RECKONER_DAILY_CALLS", "12500"), 12500),
 	}
 }
 
@@ -95,7 +108,7 @@ func (c *Config) ensureAdminToken() error {
 	if c.AdminToken != "" {
 		return nil
 	}
-	path := keys.PathOf("HALFLIFE_ADMIN_TOKEN")
+	path := keys.PathOf(adminTokenKey)
 	if _, _, err := datadir.EnsureSecret(path, 32, slog.Default()); err != nil && err != datadir.ErrEmptyKeyFile {
 		return err
 	}

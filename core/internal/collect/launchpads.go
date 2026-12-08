@@ -14,8 +14,8 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
-	"github.com/mide-clp/half-life/core/internal/cg"
-	"github.com/mide-clp/half-life/core/internal/quota"
+	"github.com/mide-clp/reckoner/core/internal/cg"
+	"github.com/mide-clp/reckoner/core/internal/quota"
 )
 
 // KnownVenues are the Solana venues in CoinGecko's list that are

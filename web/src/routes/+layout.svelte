@@ -36,7 +36,7 @@
   function setTheme(t: 'paper' | 'night') {
     theme = t;
     document.documentElement.dataset.theme = t;
-    try { localStorage.setItem('halflife.theme', t); } catch { /* private mode */ }
+    try { localStorage.setItem('reckoner.theme', t); localStorage.removeItem('halflife.theme'); } catch { /* private mode */ }
   }
   afterNavigate(() => (navOpen = false));
   let menuBtn = $state<HTMLButtonElement | null>(null);

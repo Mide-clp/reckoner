@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
 // A narrative with two days of prices gets a card without a line; its share link carries the

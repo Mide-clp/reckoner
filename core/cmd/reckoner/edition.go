@@ -6,15 +6,15 @@ import (
 	"os"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/dayedition"
-	"github.com/mide-clp/half-life/core/internal/store"
+	"github.com/mide-clp/reckoner/core/internal/dayedition"
+	"github.com/mide-clp/reckoner/core/internal/store"
 )
 
 // runEdition prints one day's edition as it would be sealed, without
 // writing or sending anything.
 func runEdition(ctx context.Context, cfg Config, args []string) error {
 	if len(args) != 1 {
-		return fmt.Errorf("usage: half-life edition DAY (YYYY-MM-DD)")
+		return fmt.Errorf("usage: reckoner edition DAY (YYYY-MM-DD)")
 	}
 	day, err := time.Parse("2006-01-02", args[0])
 	if err != nil {

@@ -3,7 +3,7 @@ import adapter from '@sveltejs/adapter-static';
 import { defineConfig } from 'vitest/config';
 
 // dev: the reader app on 18803, its API from a dev core on 18802 (never the preview on 8802)
-const core = process.env.HALFLIFE_DEV_CORE ?? 'http://127.0.0.1:18802';
+const core = process.env.RECKONER_DEV_CORE ?? process.env.HALFLIFE_DEV_CORE ?? 'http://127.0.0.1:18802';
 
 export default defineConfig({
   plugins: [

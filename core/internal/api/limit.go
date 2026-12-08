@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/collect"
-	"github.com/mide-clp/half-life/core/internal/quota"
+	"github.com/mide-clp/reckoner/core/internal/collect"
+	"github.com/mide-clp/reckoner/core/internal/quota"
 )
 
 // Fair use: per-visitor token buckets. Readers share the service;

@@ -2,14 +2,14 @@ package publish
 
 import (
 	"fmt"
-	"github.com/mide-clp/half-life/core/internal/app"
+	"github.com/mide-clp/reckoner/core/internal/app"
 	"sort"
 	"strings"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/figures"
-	"github.com/mide-clp/half-life/core/internal/lifetable"
-	"github.com/mide-clp/half-life/core/internal/note"
+	"github.com/mide-clp/reckoner/core/internal/figures"
+	"github.com/mide-clp/reckoner/core/internal/lifetable"
+	"github.com/mide-clp/reckoner/core/internal/note"
 )
 
 // CoveredDexes are the venues whose liquidity events CoinGecko reports

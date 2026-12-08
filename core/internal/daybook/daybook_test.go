@@ -14,9 +14,9 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
-	"github.com/mide-clp/half-life/core/internal/daybook"
-	"github.com/mide-clp/half-life/core/internal/proof"
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/daybook"
+	"github.com/mide-clp/reckoner/core/internal/proof"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
 func member(t *testing.T, db *pgxpool.Pool, at time.Time, list, side string, rank int, m string) {
@@ -104,11 +104,11 @@ func TestSettleWithoutSignature(t *testing.T) {
 
 // TestAnchorOnLocalValidator sends one day's memo on a local validator
 // with a key made in memory, reads it back, and finds it is never sent
-// twice. Set HALFLIFE_TEST_SOLANA_RPC (make drill starts the validator).
+// twice. Set RECKONER_TEST_SOLANA_RPC (make drill starts the validator).
 func TestAnchorOnLocalValidator(t *testing.T) {
-	url := os.Getenv("HALFLIFE_TEST_SOLANA_RPC")
+	url := os.Getenv("RECKONER_TEST_SOLANA_RPC")
 	if url == "" {
-		t.Skip("HALFLIFE_TEST_SOLANA_RPC is not set; run make drill")
+		t.Skip("RECKONER_TEST_SOLANA_RPC is not set; run make drill")
 	}
 	ctx := context.Background()
 	rpc := wallet.NewClient(url, nil)

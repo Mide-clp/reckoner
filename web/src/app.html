@@ -7,7 +7,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Reckoner</title>
     <script>
-      try { if (localStorage.getItem('halflife.theme') === 'night') document.documentElement.dataset.theme = 'night'; } catch (e) {}
+      try { if ((localStorage.getItem('reckoner.theme') ?? localStorage.getItem('halflife.theme')) === 'night') document.documentElement.dataset.theme = 'night'; } catch (e) {}
     </script>
     %sveltekit.head%
   </head>

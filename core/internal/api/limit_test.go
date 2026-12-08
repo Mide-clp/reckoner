@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/collect"
+	"github.com/mide-clp/reckoner/core/internal/collect"
 )
 
 // At a limit a reader is told the day's allowance is reached and when more

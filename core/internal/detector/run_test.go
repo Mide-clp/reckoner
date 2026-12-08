@@ -10,9 +10,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mide-clp/half-life/core/internal/daybook"
-	"github.com/mide-clp/half-life/core/internal/detector"
-	"github.com/mide-clp/half-life/core/internal/testdb"
+	"github.com/mide-clp/reckoner/core/internal/daybook"
+	"github.com/mide-clp/reckoner/core/internal/detector"
+	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
 func exec(t *testing.T, db *pgxpool.Pool, sql string, args ...any) {

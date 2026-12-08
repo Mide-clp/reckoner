@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mide-clp/half-life/core/internal/lifetable"
-	"github.com/mide-clp/half-life/core/internal/model"
+	"github.com/mide-clp/reckoner/core/internal/lifetable"
+	"github.com/mide-clp/reckoner/core/internal/model"
 )
 
 // TestCauseNotReadYet covers this: a death on a covered venue

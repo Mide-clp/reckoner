@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	pdb "github.com/mide-clp/longtail-platform/go/db"
 
-	"github.com/mide-clp/half-life/core/migrations"
+	"github.com/mide-clp/reckoner/core/migrations"
 )
 
 // renamed maps the old names of migration files to their new names.
