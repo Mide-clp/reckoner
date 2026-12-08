@@ -1,6 +1,6 @@
-// Package keys reads the service's one-value key files. A key named NAME
-// comes from the file NAME_FILE points at, else from the keys folder,
-// else from NAME itself. The file
+// Package keys reads the service's keys. A key named NAME comes from the
+// variable NAME when it is set (a value pasted into .env), else from the
+// file NAME_FILE points at, else from the keys folder. The file
 // is read again on every call, so a key the operator pastes in (or
 // changes) is picked up without a restart; surrounding whitespace and
 // newlines are trimmed, and an empty or missing file counts as no key.
@@ -14,15 +14,15 @@ import (
 	"github.com/mide-clp/longtail-platform/go/datadir"
 )
 
-// Value is the key's current value, or "" when there is none: NAME_FILE
-// when set, else the file named after the key in the keys folder
-// (KEYS_DIR, default ./data/keys: COINGECKO_API_KEY is read from
-// coingecko_api_key), else NAME itself.
+// Value is the key's current value, or "" when there is none: NAME when
+// it is set, else NAME_FILE, else the file named after the key in the keys
+// folder (KEYS_DIR, default ./data/keys: COINGECKO_API_KEY is read from
+// coingecko_api_key).
 func Value(name string) string {
-	if v := File(PathOf(name)); v != "" {
+	if v := strings.TrimSpace(os.Getenv(name)); v != "" {
 		return v
 	}
-	return strings.TrimSpace(os.Getenv(name))
+	return File(PathOf(name))
 }
 
 // PathOf is where the key's file is looked for.

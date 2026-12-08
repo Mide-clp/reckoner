@@ -45,3 +45,19 @@ func TestValueFromTheKeysFolder(t *testing.T) {
 		t.Fatalf("value = %q", v)
 	}
 }
+
+// A value pasted into .env (the variable) wins over the key file; an empty
+// variable falls back to the file.
+func TestVariableWinsOverFile(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "k")
+	_ = os.WriteFile(p, []byte("from-file\n"), 0o600)
+	t.Setenv("HL_TEST_BOTH_FILE", p)
+	t.Setenv("HL_TEST_BOTH", " from-env ")
+	if v := Value("HL_TEST_BOTH"); v != "from-env" {
+		t.Fatalf("variable set: %q", v)
+	}
+	t.Setenv("HL_TEST_BOTH", "")
+	if v := Value("HL_TEST_BOTH"); v != "from-file" {
+		t.Fatalf("variable empty: %q", v)
+	}
+}
