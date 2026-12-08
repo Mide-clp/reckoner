@@ -115,8 +115,8 @@
       {:else if pstate === 'wait'}<p class="why">{W.why.wait(v.sealedOn)}</p>
       {:else if pstate === 'down'}<p class="why">{W.why.rpc}</p>
       {:else if pstate === 'run'}<p class="why">{W.why.run}</p>
-      {:else if pstate === 'ok'}<p class="why">{W.why.ok(v.sealedOn)} {out?.via === 'relay' ? W.why.viaRelay : W.why.viaDirect}</p>
-      {:else if pstate === 'bad'}<p class="why">{out?.state === 'file' ? W.why.badFile : `${W.why.badMemo(v.sealedOn)}${out?.via === 'relay' ? ` ${W.why.viaRelay}` : ''}`}</p>{/if}
+      {:else if pstate === 'ok'}<p class="why">{out?.via === 'relay' ? W.why.okThrough : W.why.okDirect}</p>
+      {:else if pstate === 'bad'}<p class="why">{out?.state === 'file' ? W.why.badFile : `${W.why.badMemo(v.sealedOn)}${out?.via === 'relay' ? ` ${W.why.through}` : ''}`}</p>{/if}
       <p class="pacts">
         {#if v.sealed}<button type="button" class="btn accent" aria-disabled={phase === 'run'} onclick={run}>{pstate === 'down' ? W.tryAgain : phase === 'done' ? W.again : W.verify}</button>
         {:else}<a class="btn quiet" href="#files">{W.seeFiles}</a>{/if}
