@@ -160,6 +160,7 @@ func runServe(ctx context.Context, cfg Config) error {
 		return fmt.Errorf("first count: %w", err)
 	}
 	log.Printf("tables counted in %s", time.Since(t0).Round(time.Millisecond))
+	go c.srv.KeepPadsWarm(ctx)
 
 	hs := &http.Server{Addr: cfg.Addr, Handler: c.srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {

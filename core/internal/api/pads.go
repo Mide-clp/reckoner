@@ -20,6 +20,8 @@ import (
 
 const (
 	padsTTL = 5 * time.Minute
+	// padsWarm is how often every launchpad's page is counted ahead of readers
+	padsWarm = 15 * time.Minute
 	// BigWorth and HugeWorth are the two lines a token's worth (its price
 	// times every token that exists) is counted against.
 	BigWorth  = 14e6
@@ -108,13 +110,24 @@ type padShare struct {
 	FirstOn  string `json:"first_on,omitempty"`
 }
 
+// padCache keeps each launchpad answer by key. An answer older than
+// padsTTL is still served at once and counted again behind the reader, and
+// KeepPadsWarm counts every launchpad's page ahead of time, so no reader
+// waits for the count.
 type padCache struct {
 	sync.Mutex
-	at   map[string]time.Time
-	body map[string]any
+	at     map[string]time.Time
+	body   map[string]any
+	flight map[string]chan struct{} // the keys being counted now
 }
 
-var padsCache = padCache{at: map[string]time.Time{}, body: map[string]any{}}
+// lock locks the cache and makes its maps on first use.
+func (c *padCache) lock() {
+	c.Lock()
+	if c.body == nil {
+		c.at, c.body, c.flight = map[string]time.Time{}, map[string]any{}, map[string]chan struct{}{}
+	}
+}
 
 type padInfo struct {
 	ID, Name, Venue, Note, Parent string
@@ -161,7 +174,12 @@ func (s *Server) padList(ctx context.Context) ([]padInfo, error) {
 // padWeek is the week the shares are of: the latest whole week, or while it
 // has no tokens the week still running.
 func padWeek(res *publish.Result, r *http.Request) (publish.Week, bool) {
-	if c := r.URL.Query().Get("cohort"); c != "" {
+	return padWeekOf(res, r.URL.Query().Get("cohort"))
+}
+
+// padWeekOf is the week named by cohort, or the newest week with tokens.
+func padWeekOf(res *publish.Result, c string) (publish.Week, bool) {
+	if c != "" {
 		for _, w := range res.Weeks {
 			if w.Key() == c {
 				return w, true
@@ -412,25 +430,119 @@ func sum(m map[string]int, ids []string) int {
 	return t
 }
 
-func (s *Server) cached(key string, w http.ResponseWriter, make func() (any, error)) {
-	padsCache.Lock()
-	if b, ok := padsCache.body[key]; ok && time.Since(padsCache.at[key]) < padsTTL {
-		padsCache.Unlock()
-		s.writeJSON(w, 200, b)
-		return
+// padAnswer is the answer kept under key. A kept answer is returned at
+// once; when it is older than padsTTL it is counted again in the background.
+// With none kept, the caller waits for one count, shared by every caller.
+func (s *Server) padAnswer(ctx context.Context, key string, count func(context.Context) (any, error)) (any, error) {
+	s.pads.lock()
+	if b, ok := s.pads.body[key]; ok {
+		if time.Since(s.pads.at[key]) >= padsTTL {
+			if _, busy := s.pads.flight[key]; !busy {
+				s.pads.flight[key] = make(chan struct{})
+				go func() {
+					bg, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+					defer cancel()
+					if _, err := s.padCount(bg, key, count); err != nil {
+						log.Printf("launchpads: %v", err)
+					}
+				}()
+			}
+		}
+		s.pads.Unlock()
+		return b, nil
 	}
-	padsCache.Unlock()
-	b, err := make()
+	if ch, busy := s.pads.flight[key]; busy {
+		s.pads.Unlock()
+		select {
+		case <-ch:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		s.pads.lock()
+		b, ok := s.pads.body[key]
+		s.pads.Unlock()
+		if ok {
+			return b, nil
+		}
+		return count(ctx)
+	}
+	s.pads.flight[key] = make(chan struct{})
+	s.pads.Unlock()
+	return s.padCount(ctx, key, count)
+}
+
+// padCount counts key's answer, keeps it and frees those waiting for it.
+// The caller has put key in flight.
+func (s *Server) padCount(ctx context.Context, key string, count func(context.Context) (any, error)) (any, error) {
+	b, err := count(ctx)
+	s.pads.lock()
+	if err == nil {
+		s.pads.body[key], s.pads.at[key] = b, time.Now()
+	}
+	close(s.pads.flight[key])
+	delete(s.pads.flight, key)
+	s.pads.Unlock()
+	return b, err
+}
+
+func (s *Server) cached(ctx context.Context, key string, w http.ResponseWriter, count func(context.Context) (any, error)) {
+	b, err := s.padAnswer(ctx, key, count)
 	if err != nil {
 		log.Printf("launchpads: %v", err)
 		writeErr(w, 500, "The launchpads could not be read. Try again later.")
 		return
 	}
-	padsCache.Lock()
-	padsCache.body[key], padsCache.at[key] = b, time.Now()
-	padsCache.Unlock()
 	s.writeJSON(w, 200, b)
 }
+
+// KeepPadsWarm counts the launchpad list and every launchpad's page now and
+// every padsWarm after, until ctx ends, so a first reader gets a kept answer.
+func (s *Server) KeepPadsWarm(ctx context.Context) {
+	t := time.NewTicker(padsWarm)
+	defer t.Stop()
+	for {
+		s.warmPads(ctx)
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+func (s *Server) warmPads(ctx context.Context) {
+	res, _ := s.result()
+	if res == nil {
+		return
+	}
+	wk, _ := padWeekOf(res, "")
+	fresh := func(key string, count func(context.Context) (any, error)) {
+		s.pads.lock()
+		if _, busy := s.pads.flight[key]; busy {
+			s.pads.Unlock()
+			return
+		}
+		s.pads.flight[key] = make(chan struct{})
+		s.pads.Unlock()
+		if _, err := s.padCount(ctx, key, count); err != nil && ctx.Err() == nil {
+			log.Printf("launchpads: %v", err)
+		}
+	}
+	fresh(padsKey(wk), func(ctx context.Context) (any, error) { return s.padRows(ctx, res, wk) })
+	pads, err := s.padList(ctx)
+	if err != nil {
+		return
+	}
+	for _, p := range pads {
+		if ctx.Err() != nil {
+			return
+		}
+		fresh(padKey(p.ID, wk), func(ctx context.Context) (any, error) { return s.padDepth(ctx, res, p, pads, wk) })
+	}
+}
+
+func padsKey(wk publish.Week) string           { return "all|" + wk.Key() }
+func padKey(id string, wk publish.Week) string { return "pad|" + id + "|" + wk.Key() }
 
 // launchpads is GET /api/launchpads: one row a launchpad, all launchpads
 // first.
@@ -441,8 +553,12 @@ func (s *Server) launchpads(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "No tokens launched in that week were checked.")
 		return
 	}
-	ctx := r.Context()
-	s.cached("all|"+wk.Key()+"|"+res.AsOf.Format(time.RFC3339), w, func() (any, error) {
+	s.cached(r.Context(), padsKey(wk), w, func(ctx context.Context) (any, error) { return s.padRows(ctx, res, wk) })
+}
+
+// padRows is the launchpad list: one row a launchpad, all launchpads first.
+func (s *Server) padRows(ctx context.Context, res *publish.Result, wk publish.Week) (any, error) {
+	{
 		now := time.Now().UTC()
 		pads, err := s.padList(ctx)
 		if err != nil {
@@ -510,7 +626,7 @@ func (s *Server) launchpads(w http.ResponseWriter, r *http.Request) {
 		}
 		return map[string]any{"as_of": res.AsOf, "cohort": cohortOf(wk), "every_launch_from": every, "min": lifetable.MinSample,
 			"big_worth": BigWorth, "launchpads": out}, nil
-	})
+	}
 }
 
 type bigToken struct {
@@ -556,7 +672,8 @@ func (s *Server) launchpad(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "There is no launchpad at this address.")
 		return
 	}
-	s.cached("pad|"+id+"|"+wk.Key()+"|"+res.AsOf.Format(time.RFC3339), w, func() (any, error) {
+	s.cached(ctx, padKey(id, wk), w, func(ctx context.Context) (any, error) {
+		res, _ := s.result() // the newest count when this runs behind a reader
 		return s.padDepth(ctx, res, *p, pads, wk)
 	})
 }

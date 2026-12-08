@@ -55,6 +55,7 @@ type Server struct {
 	DB    *pgxpool.Pool
 	S     Settings
 	Hooks Hooks
+	pads  padCache // the launchpad answers kept for readers
 	guard *auth.Guard
 	lim   *Limiter
 	acct  *account.Store
