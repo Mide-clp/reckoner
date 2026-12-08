@@ -43,7 +43,7 @@ func TestSetupGoesLiveWhenTheKeyAppears(t *testing.T) {
 	default:
 	}
 	// the admin token was made quietly in the keys folder
-	if b, err := os.ReadFile(filepath.Join(keysDir, "halflife_admin_token")); err != nil || len(b) < 40 {
+	if b, err := os.ReadFile(filepath.Join(keysDir, "reckoner_admin_token")); err != nil || len(b) < 40 {
 		t.Errorf("admin token: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(keysDir, "coingecko_api_key"), []byte("CG-fake-key-for-the-test\n"), 0o600); err != nil {

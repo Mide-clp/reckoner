@@ -46,9 +46,34 @@ func env(k, def string) string {
 // formerPrefix is the settings prefix of the app's first name.
 const formerPrefix = "HALFLIFE_"
 
-// adminTokenKey names the admin token's file in the keys folder. The file
-// keeps the name it was first made under, so an existing token still works.
-const adminTokenKey = formerPrefix + "ADMIN_TOKEN"
+// adminTokenKey names the admin token and its file in the keys folder.
+const adminTokenKey = "RECKONER_ADMIN_TOKEN"
+
+// keyFile is the path of a file in the keys folder: name, or former when
+// only a file under that earlier name exists.
+func keyFile(name, former string) string {
+	p := filepath.Join(datadir.KeysDir(), name)
+	if _, err := os.Stat(p); err != nil {
+		if old := filepath.Join(datadir.KeysDir(), former); fileExists(old) {
+			return old
+		}
+	}
+	return p
+}
+
+func fileExists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
+}
+
+// adminTokenPath is where the admin token's file is: RECKONER_ADMIN_TOKEN_FILE
+// when set, else reckoner_admin_token (or the file's earlier name).
+func adminTokenPath() string {
+	if p := strings.TrimSpace(os.Getenv(adminTokenKey + "_FILE")); p != "" {
+		return p
+	}
+	return keyFile("reckoner_admin_token", "halflife_admin_token")
+}
 
 // CGKey is the CoinGecko key as its file holds it now; "" when absent.
 func (Config) CGKey() string { return keys.Value("COINGECKO_API_KEY") }
@@ -79,9 +104,9 @@ func loadConfig() Config {
 		AutoAnchor:       env("RECKONER_AUTO_ANCHOR", "true") == "true",
 		TrustProxy:       env("RECKONER_TRUST_PROXY", "") == "true",
 		Domain:           env("RECKONER_DOMAIN", ""),
-		PublisherKeyFile: env("PUBLISHER_KEY_FILE", filepath.Join(datadir.KeysDir(), "half_life_publisher.json")),
+		PublisherKeyFile: env("PUBLISHER_KEY_FILE", keyFile("reckoner_publisher.json", "half_life_publisher.json")),
 		Cluster:          env("RECKONER_CLUSTER", "mainnet-beta"),
-		AdminToken:       keys.Or("RECKONER_ADMIN_TOKEN", keys.Value(adminTokenKey)),
+		AdminToken:       adminToken(),
 		DailyCalls:       atoi(env("RECKONER_DAILY_CALLS", "12500"), 12500),
 	}
 }
@@ -102,18 +127,26 @@ func (c Config) browserRPC(cluster string) string {
 }
 
 // ensureAdminToken makes the operator's admin token on first start when
-// none is set: 32 random bytes in the keys folder (halflife_admin_token),
+// none is set: 32 random bytes in the keys folder (reckoner_admin_token),
 // one log line naming the file, never the value.
 func (c *Config) ensureAdminToken() error {
 	if c.AdminToken != "" {
 		return nil
 	}
-	path := keys.PathOf(adminTokenKey)
+	path := adminTokenPath()
 	if _, _, err := datadir.EnsureSecret(path, 32, slog.Default()); err != nil && err != datadir.ErrEmptyKeyFile {
 		return err
 	}
 	c.AdminToken = keys.File(path)
 	return nil
+}
+
+// adminToken is RECKONER_ADMIN_TOKEN, else its file; "" when neither is set.
+func adminToken() string {
+	if v := env(adminTokenKey, ""); v != "" {
+		return v
+	}
+	return keys.File(adminTokenPath())
 }
 
 func atoi(s string, def int) int {

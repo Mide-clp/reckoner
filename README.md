@@ -35,9 +35,9 @@ COMPOSE_FILE=compose.yaml:compose.db-external.yaml
 DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
 ```
 
-**Keys as files.** You can leave a key empty in `.env` and put it in a one-line file in `./data/keys` instead: `coingecko_api_key`, `solana_rpc_url` or `halflife_admin_token`. A value in `.env` wins over its file. Reckoner reads a file again before each use, so a key added while it runs is picked up within a minute.
+**Keys as files.** You can leave a key empty in `.env` and put it in a one-line file in `./data/keys` instead: `coingecko_api_key`, `solana_rpc_url` or `reckoner_admin_token`. A value in `.env` wins over its file. Reckoner reads a file again before each use, so a key added while it runs is picked up within a minute.
 
-**The edition publisher.** Reckoner makes its own key, `half_life_publisher.json` in `./data/keys`, once it collects and its Solana node answers. It signs each edition's memo. Its address is in the log. Send it a little SOL. Without SOL, editions are still written, but no fingerprint goes to Solana.
+**The edition publisher.** Reckoner makes its own key, `reckoner_publisher.json` in `./data/keys`, once it collects and its Solana node answers. It signs each edition's memo. Its address is in the log. Send it a little SOL. Without SOL, editions are still written, but no fingerprint goes to Solana.
 
 **After an update.** Run `docker compose up -d --build` to rebuild the image.
 
@@ -83,7 +83,7 @@ To back up, copy `./data`, or keep the nightly dumps. To restore a dump into a f
 
 ```sh
 docker compose up -d db
-docker compose exec -T db pg_restore -U halflife -d halflife --clean --if-exists < data/backups/<dump file>
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < data/backups/<dump file>
 docker compose up -d
 ```
 
@@ -97,12 +97,12 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. The app rea
 | --- | --- | --- | --- |
 | `COINGECKO_API_KEY` | CoinGecko API key. Empty: the file `coingecko_api_key` in the keys folder. | none | Yes, to collect |
 | `SOLANA_RPC_URL` | Solana mainnet RPC address. Empty: the file `solana_rpc_url`, else Solana's public node. | `https://api.mainnet-beta.solana.com` | No |
-| `RECKONER_ADMIN_TOKEN` | Token for the operator controls. Empty: the file `halflife_admin_token`, which Reckoner makes on first start. | made on first start | No |
-| `POSTGRES_PASSWORD` | Password of the bundled Postgres. `.env.example` sets one that works. *compose* | `halflife-local-only` | No |
+| `RECKONER_ADMIN_TOKEN` | Token for the operator controls. Empty: the file `reckoner_admin_token`, which Reckoner makes on first start. | made on first start | No |
+| `POSTGRES_PASSWORD` | Password of the bundled Postgres. `.env.example` sets one that works. *compose* | a local-only password | No |
 | `DATA_DIR` | Folder for the database, keys, editions, records and dumps. | `./data` | No |
 | `KEYS_DIR` | Folder of the key files. | `./data/keys` | No |
 | `RECKONER_PORT` | Port on 127.0.0.1 that Reckoner answers on. *compose* | `8802` | No |
-| `COMPOSE_PROJECT_NAME` | Compose project name. Change it, and the port, to run a second copy. *compose* | `half-life` | No |
+| `COMPOSE_PROJECT_NAME` | Compose project name. Change it, and the port, to run a second copy. *compose* | set in `compose.yaml` | No |
 | `COMPOSE_FILE` | Set to `compose.yaml:compose.db-external.yaml` to use your own Postgres. *compose* | bundled Postgres | No |
 | `DATABASE_URL` | Your own Postgres. Used with the line above. With the bundled Postgres, compose sets it. | set by compose | With your own Postgres |
 | `DATABASE_WAIT` | How long Reckoner waits for the database at start. | `2m` | No |
@@ -113,21 +113,19 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. The app rea
 | `RECKONER_CLUSTER` | The Solana cluster memos are written to. The RPC must serve it. | `mainnet-beta` | No |
 | `RECKONER_AUTO_ANCHOR` | Set `false` to write editions without sending their memos. | `true` | No |
 | `RECKONER_BROWSER_RPC` | The public RPC the browser reads to verify an edition. | the cluster's public RPC | No |
-| `PUBLISHER_KEY_FILE` | Where the publisher key is kept. | `half_life_publisher.json` in the keys folder | No |
+| `PUBLISHER_KEY_FILE` | Where the publisher key is kept. | `reckoner_publisher.json` in the keys folder | No |
 | `RECKONER_DOMAIN` | The public name Reckoner is served under. Wallet sign-in works under that name, or on localhost when it is empty. | empty | No |
 | `RECKONER_TRUST_PROXY` | Set `true` behind a reverse proxy. The visitor's address is then the last `X-Forwarded-For` entry. | `false` | No |
 | `RECKONER_RECORDS` | Folder of the daily record files. | `records` in the data folder | No |
 
 Inside the container the image also sets `RECKONER_ADDR` (`:8802`) and `RECKONER_WEB` (`/app/web/build`). You do not need to change these.
 
-Reckoner was first called Half-Life. Settings that start with `HALFLIFE_` still work, and the database, its user and the key files keep their first names.
-
 ## Operator controls
 
-Reckoner has no admin pages. The operator controls are API only. They use `RECKONER_ADMIN_TOKEN` from `.env`. When that is empty, Reckoner writes a random token to `data/keys/halflife_admin_token` on first start and uses that. Send the token as a bearer token. Without it, every control answers 404.
+Reckoner has no admin pages. The operator controls are API only. They use `RECKONER_ADMIN_TOKEN` from `.env`. When that is empty, Reckoner writes a random token to `data/keys/reckoner_admin_token` on first start and uses that. Send the token as a bearer token. Without it, every control answers 404.
 
 ```sh
-T="Authorization: Bearer $(cat data/keys/halflife_admin_token)"   # or the value of RECKONER_ADMIN_TOKEN
+T="Authorization: Bearer $(cat data/keys/reckoner_admin_token)"   # or the value of RECKONER_ADMIN_TOKEN
 curl -H "$T" http://127.0.0.1:8802/api/ops                         # loops, CoinGecko calls today, keys in place, publisher balance
 curl -H "$T" http://127.0.0.1:8802/api/pipeline                    # what each part has collected
 curl -H "$T" -X POST http://127.0.0.1:8802/api/collect/pause       # pause collecting

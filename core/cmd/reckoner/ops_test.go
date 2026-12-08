@@ -53,7 +53,7 @@ func TestReplayStatusMakesNoKey(t *testing.T) {
 	db := testdb.Open(t)
 	dir := t.TempDir()
 	c := &core{mode: "replay", db: db, running: map[string]bool{},
-		cfg: Config{PublisherKeyFile: filepath.Join(dir, "half_life_publisher.json")}}
+		cfg: Config{PublisherKeyFile: filepath.Join(dir, "reckoner_publisher.json")}}
 	out, err := c.ops(context.Background(), true)
 	if err != nil {
 		t.Fatal(err)
