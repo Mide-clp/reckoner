@@ -171,7 +171,7 @@ var reckonerSpan = func() sharecard.Card {
 	return c
 }()
 
-// The DeFi card of 7 Dec: up 5.4% in 3 points on a 30-day span; the line rises through the top-left corner, so
+// A DeFi card: up 5.4% in 3 points on a 30-day span; the line rises through the top-left corner, so
 // the start label goes to the bottom.
 var reckonerRise = sharecard.Card{
 	Layout:   sharecard.Statement,
