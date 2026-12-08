@@ -524,7 +524,7 @@ export function mountGuide(root, data) {
   }
   function trackUI() {
     track.innerHTML = SEGS.map(g2 => { const n = g2.b - g2.a + 1, on = s.step >= g2.a && s.step <= g2.b, fl = s.step > g2.b ? 1 : s.step < g2.a ? 0 : (s.step - g2.a + 1) / n;
-      return `<div class="sg${on ? ' on' : ''}" style="flex:${g2.a === 0 ? 2.4 : n} 1 0" data-a="${g2.a}" data-b="${g2.b}"><span class="fl" style="width:${fl * 100}%"></span><b>${desk() ? esc(g2.name) : on && g2.a ? esc(g2.short || (g2.a === 1 ? 'Build' : g2.name)) : ''}</b>${Array.from({ length: n - 1 }, (_, k) => `<span class="tk" style="left:${(k + 1) / n * 100}%"></span>`).join('')}</div>`; }).join('') + '<span class="kn"></span>';
+      return `<div class="sg${on ? ' on' : ''}" style="flex:${g2.a === 0 ? 2.4 : n} 1 0" data-a="${g2.a}" data-b="${g2.b}"><span class="fl" style="width:${fl * 100}%"></span><b>${desk() ? esc(g2.name) : on ? esc(g2.short || (g2.a <= 1 ? 'Build' : g2.name)) : ''}</b>${Array.from({ length: n - 1 }, (_, k) => `<span class="tk" style="left:${(k + 1) / n * 100}%"></span>`).join('')}</div>`; }).join('') + '<span class="kn"></span>';
     const sg = $$('.sg', track).find(e => s.step >= +e.dataset.a && s.step <= +e.dataset.b), a = +sg.dataset.a, b = +sg.dataset.b;
     $('.kn', track).style.left = (sg.offsetLeft + sg.offsetWidth * (s.step - a + .5) / (b - a + 1)) + 'px';
     track.setAttribute('aria-valuenow', s.step); track.setAttribute('aria-valuetext', STEPS[s.step].name);

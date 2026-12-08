@@ -39,7 +39,9 @@
     const name = (k: string) => LC.rows[k as keyof typeof LC.rows] ?? k;
     const hit = c ? c.narratives.narratives.filter((x) => x.warning_signs.length > 0 || x.changed_from) : [];
     const pads = c ? [...c.launchpads.launchpads].filter((p) => p.launches > 0).sort((a, b) => b.launches - a.launches) : [];
-    return { e, c, sealed, sealedOn, name, hit, quiet: c ? c.narratives.narratives.length - hit.length : 0, pads,
+    // made more than 36 hours after the day began: put together later from what was saved that day
+    const late = Date.parse(e.made_at) - Date.parse(e.day) > 36 * 3600000;
+    return { e, c, sealed, sealedOn, late, name, hit, quiet: c ? c.narratives.narratives.length - hit.length : 0, pads,
       cite: W.cite(e.day, time(e.made_at), e.sha256, sealed ? e.memo_signature : null) };
   });
   const pstate = $derived(!v ? 'none' : v.e.memo_status === 'sent' || v.e.memo_status === 'sending' ? 'sent' : !v.sealed ? 'none' : phase === 'run' ? 'run' : phase === 'done' && out ? (out.fileOk && out.error ? 'wait' : out.fileOk && out.memoOk ? 'ok' : 'bad') : 'wait');
@@ -102,7 +104,7 @@
     <div>
       <p class="promise">{W.promise(v.e.day)}</p>
       <h1 id="verdict">{c ? W.verdict(c.launchpads.all.launches, c.launchpads.every_launch_read) : W.missing}</h1>
-      <p class="def">{@html v.sealed ? W.defSealed(v.sealedOn) : W.defNot}</p>
+      <p class="def">{@html v.sealed ? W.defSealed(v.sealedOn, v.late ? longDate(v.e.made_at) : '') : W.defNot}</p>
       <p class="days">{#if d.previous}<a href={`/editions/${d.previous}`}>‹ {W.older}</a>{/if}{#if d.next}<a href={`/editions/${d.next}`}>{W.newer} ›</a>{/if}</p>
     </div>
     <div class="hcard proof {pstate}" aria-live="polite">
@@ -143,7 +145,7 @@
         <ul>{#each c.lists.rows as r (r.list)}<li>{W.three.row(v.name(r.list), r.after_1h?.mean ?? null, r.after_6h?.mean ?? null, r.tokens)}</li>{/each}</ul>
         {#if c.lists.day_before_rows.length}
           <h3>{W.three.beforeH(c.lists.day_before)}</h3>
-          <ul>{#each c.lists.day_before_rows as r (r.list)}<li>{W.three.before(v.name(r.list), r.after_24h?.mean ?? null, r.after_24h?.lo ?? null, r.after_24h?.hi ?? null, r.gone ?? 0, r.gone_of ?? 0, r.after_24h?.middle_token ? (r.after_24h.median ?? null) : null)}</li>{/each}</ul>
+          <ul>{#each c.lists.day_before_rows as r (r.list)}<li>{W.three.before(v.name(r.list), r.after_24h?.mean ?? null, r.after_24h?.lo ?? null, r.after_24h?.hi ?? null, r.gone ?? 0, r.gone_of ?? 0, r.after_24h?.median ?? null, !!r.after_24h?.middle_token)}</li>{/each}</ul>
         {/if}
         <a class="go" href="/">{W.three.listsGo}</a>
         <Credit of={['coingecko', 'geckoterminal']} />
@@ -153,7 +155,7 @@
         <p class="fig">{c.launchpads.every_launch_read ? W.three.padsEvery : W.three.padsPart}</p>
         <ul>{#each c.launchpads.all.trading as t (t.launched + t.age)}<li>{W.three.trading(t.launched, t.age, t.still_trading, t.of, t.launched === c.day)}</li>{/each}</ul>
         <h3>{W.three.pads}: {n(c.launchpads.all.launches)}</h3>
-        <ul>{#each v.pads.slice(0, 6) as p (p.id)}<li>{W.three.padRow(p.name, p.launches)}</li>{/each}</ul>
+        <ul>{#each v.pads.slice(0, 6) as p (p.id)}<li>{W.three.padRow(p.name, p.launches)}</li>{/each}{#if v.pads.length > 6}<li>{W.three.padRow(W.three.others, v.pads.slice(6).reduce((a, p) => a + p.launches, 0))}</li>{/if}</ul>
         <a class="go" href="/launchpads">{W.three.padsGo}</a>
         <Credit of={['geckoterminal']} />
       </section>
@@ -183,7 +185,7 @@
         <p class="ui acts-row"><button type="button" class="btn quiet" onclick={copy}>{copied ? W.copied : W.copy}</button><button type="button" class="btn quiet" onclick={() => fileInput?.click()}>{W.hold}</button><input type="file" hidden bind:this={fileInput} onchange={hold} /></p>
         {#if held}<p class="held" role="status"><b>{held.ok ? W.holdOk : W.holdBad}</b> {held.ok ? W.holdOkWhy(held.name) : W.holdBadWhy(held.name)}</p>{/if}
         <p>{v.sealed ? W.howSealed : W.howNot}</p>
-        <p class="cmd">shasum -a 256 {v.e.label}-{v.e.file}</p>
+        <p class="cmd">shasum -a 256 {v.e.file}</p>
         {#if v.sealed && v.e.memo_signature}<p class="ui"><a href={explorer(v.e.memo_signature, d.cluster)} target="_blank" rel="noopener">{W.explorer}</a></p>{/if}
       </div>
     </section>

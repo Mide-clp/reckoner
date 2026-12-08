@@ -13,7 +13,7 @@ export const lists = {
   },
   /** "That is the average of 412 tokens that made the list from 4 to 13 December 2026. The true average is probably between 11% down and 3% down." */
   under: (k: number, period: string, lo: string, hi: string) =>
-    `That is the average of the ${n(k)} tokens from ${period} that are a day old. The true average is probably between ${lo} and ${hi}.`,
+    `That is the average of the ${n(k)} tokens from ${period} with a price a day later. The true average is probably between ${lo} and ${hi}.`,
   /** One cell with too few tokens at that age: how many so far, or not yet. */
   cellFew: (k: number) => (k === 0 ? 'Not yet' : `Too few to say (${n(k)} so far)`),
   /** a list of coins that have no one pool to check */
@@ -129,11 +129,12 @@ export const lists = {
     // the other buys are counted, not priced: a day-later price for each would cost a CoinGecko call
     // other buys are counted only (a day-later price for each would cost a call)
     others: (m: number) => `${n(m)} other ${m === 1 ? 'buy was' : 'buys were'} on no list that day.`,
-    othersNote: (m: number) => `Your ${n(m)} other ${m === 1 ? 'buy is' : 'buys are'} counted, but ${APP} does not check ${m === 1 ? 'its price' : 'their prices'} a day later.`,
+    othersNote: (m: number) => `Its ${n(m)} other ${m === 1 ? 'buy is' : 'buys are'} counted, but ${APP} does not check ${m === 1 ? 'its price' : 'their prices'} a day later.`,
     noneH: 'No buy was on a list that day.',
     noTradesH: 'No trades found.',
     noTrades: `${APP} looks at token trades on Solana. This wallet has made none yet.`,
-    none: (since: string) => `${APP} looked at this wallet's last 100 trades. Its lists start on ${since}.`,
+    // the heading above already says when the lists start
+    none: (_since: string) => `${APP} looked at this wallet's last 100 trades.`,
     noneLink: 'See what happened to the tokens on each list',
     checked: (at: string) => `checked ${at}`,
     fig: {
@@ -141,7 +142,7 @@ export const lists = {
       gone: (k: number) => `${k === 1 ? 'token' : 'tokens'} bought while trending ${k === 1 ? 'was' : 'were'} gone within a day`,
       others: 'other buys, on no list that day',
     },
-    othersH: 'Your other buys, on no list that day',
+    othersH: "This wallet's other buys, on no list that day",
     othersMeta: 'one row a token · newest first',
     oCols: { token: 'Token', pad: 'Launchpad', buys: 'Buys', paid: 'Paid', last: 'Last bought' },
     listedCoin: 'Listed on CoinGecko',

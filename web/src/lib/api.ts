@@ -185,7 +185,7 @@ export type PadPage = {
   big?: PadBig; week?: { first_on?: string; up?: PadBigToken[]; down?: PadBigToken[] };
   best?: { n: number; middle?: number | null; top_tenth?: number | null; days: { day: string; n: number; middle: number | null; top_tenth: number | null }[] };
 };
-export type PadBigToken = { name: string; symbol: string; worth: number; highest: number; highest_on: string; born?: string; url: string; change?: number };
+export type PadBigToken = { name: string; symbol: string; worth: number; highest: number; highest_on: string; born?: string; url: string; mint?: string; change?: number };
 export type PadBig = {
   day: string; over_14m: number; over_140m: number; tokens: PadBigToken[]; ever: number[]; lines: number[];
   new_big?: number; launched?: number; counted_from?: string; ratio_on?: string;

@@ -37,7 +37,7 @@
       {@const l = F.limit(me.checks.limit, left)}
       <p class="lim">{l[0]} <b>{l[1]}</b> <button type="button" class="linkb" onclick={() => askSignIn(signin.reasons.checks)}>{F.limitGo}</button></p>
     {:else}
-      <p class="lim full"><b>{F.atLimit}</b> {F.moreAt} <ResetAt />{F.orSignIn(me.checks.limit)} <button type="button" class="btn quiet" onclick={() => askSignIn(signin.reasons.checks)}>{F.atLimitGo}</button></p>
+      <p class="lim full"><b>{F.atLimit}</b> {F.moreAt} <ResetAt />{F.orSignIn} <button type="button" class="btn quiet" onclick={() => askSignIn(signin.reasons.checks)}>{F.atLimitGo}</button></p>
     {/if}
   {/if}
 </section>

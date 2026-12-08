@@ -257,7 +257,7 @@
               <tbody>
                 {#each allBig ? b.tokens : b.tokens.slice(0, few) as t (t.url)}
                   <tr>
-                    <td><a href={t.url} target="_blank" rel="noopener noreferrer">{t.symbol || t.name}<span class="sr-only"> (opens in a new tab)</span></a></td>
+                    <td><a href={t.url} target="_blank" rel="noopener noreferrer">{t.symbol || t.name}<span class="sr-only"> (opens in a new tab)</span></a>{#if t.mint}<span class="addr">{t.mint}</span>{/if}</td>
                     <td class="r" data-label={W.big.cols.now}>{usd(t.worth)}</td>
                     <td class="r" data-label={W.big.cols.high}>{usd(t.highest)}</td>
                     <td data-label={W.big.cols.on}>{longDate(t.highest_on)}</td>
@@ -300,13 +300,14 @@
                     <td>{longDate(x.day)}</td>
                     <td class="r" data-label={W.best.cols.n}>{n(x.n)}</td>
                     {#if x.middle == null || x.top_tenth == null}<td class="r soft" colspan="2">{W.tiles.few}</td>
-                    {:else}<td class="r" data-label={W.best.cols.mid}>{x.middle.toFixed(2)}×</td><td class="r" data-label={W.best.cols.top}>{x.top_tenth.toFixed(2)}×</td>{/if}
+                    {:else}<td class="r" class:soft={x.middle < 1.005} data-label={W.best.cols.mid}>{x.middle < 1.005 ? W.best.never : `${x.middle.toFixed(2)}×`}</td><td class="r" class:soft={x.top_tenth < 1.005} data-label={W.best.cols.top}>{x.top_tenth < 1.005 ? W.best.never : `${x.top_tenth.toFixed(2)}×`}</td>{/if}
                   </tr>
                 {/each}
               </tbody>
             </table>
           </div>
         {/if}
+        {#if d.every_launch_from && bs.days.some((x) => x.day < d!.every_launch_from!.slice(0, 10))}<p class="note">{W.best.partDays(d.every_launch_from)}</p>{/if}
         <Credit of={['geckoterminal']} />
       </section>
     {/if}
@@ -408,7 +409,7 @@
             <tr>
               <td><a href={t.url} target="_blank" rel="noopener noreferrer">{t.symbol || t.name}<span class="sr-only"> (opens in a new tab)</span></a></td>
               <td data-label={W.latest.cols.launched}>{ago(t.launched_at)}</td>
-              <td class="r" class:soft={t.pool_usd == null} data-label={W.latest.cols.holds}>{t.pool_usd == null ? W.latest.notYet : usd(t.pool_usd)}</td>
+              <td class="r" class:soft={t.pool_usd == null} data-label={W.latest.cols.holds}>{t.pool_usd == null ? (Date.now() - Date.parse(t.launched_at) < 3600000 ? W.latest.firstCheck : W.latest.notYet) : usd(t.pool_usd)}</td>
               <td data-label={W.latest.cols.state}><span class="st {t.state}">
                 <svg viewBox="0 0 16 16" aria-hidden="true">{#if t.state === 'open'}<path d="m3 8 3.5 3.5L13 5" />{:else if t.state === 'gone'}<path d="M4 4l8 8M12 4l-8 8" />{:else}<circle cx="8" cy="8" r="4.5" />{/if}</svg>{W.latest.state[t.state] ?? t.state}</span></td>
             </tr>
@@ -450,6 +451,7 @@
   .movers a { font-weight: 600; }
   .mv { font-variant-numeric: tabular-nums; } .mv.dn { color: var(--accent-ink); }
   .soft { color: var(--soft); }
+  .addr { display: block; font: 400 12px/16px var(--mono); color: var(--soft); }
   .links { position: sticky; top: var(--bar-h, 60px); z-index: 2; display: flex; gap: 4px 18px; overflow-x: auto; white-space: nowrap; margin: 20px 0 0; padding: 10px 0; background: var(--bg, var(--surface)); border-bottom: 1px solid var(--border); font: 500 14px/20px var(--sans); }
   .links a { color: var(--soft); text-decoration: none; } .links a:hover { color: var(--ink); text-decoration: underline; }
   .sec { scroll-margin-top: 120px; }
@@ -479,6 +481,7 @@
   .sharebar { max-width: 560px; margin: 0 0 16px; }
   .r { text-align: right; }
   .soft { color: var(--soft); }
+  .addr { display: block; font: 400 12px/16px var(--mono); color: var(--soft); }
   .note { font: 400 13px/18px var(--sans); color: var(--soft); margin: 12px 0 0; }
   table.narrow { max-width: 720px; }
   .st { display: inline-flex; align-items: center; gap: 6px; } .st.gone { color: var(--soft); }

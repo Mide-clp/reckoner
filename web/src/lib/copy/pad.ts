@@ -6,6 +6,9 @@ const MIN = 30;
 const AGE: Record<string, string> = { '1h': '1 hour', '6h': '6 hours', '24h': '1 day', '3d': '3 days', '7d': '7 days', '30d': '30 days' };
 
 /** A share in words: "3.1%", "None", or why there is no number yet. */
+// "6 December 2026, 12:00 UTC": the time only when it is not the start of the day
+const fromSay = (d: string) => { const t = d.slice(11, 16); return longDate(d) + (t && t !== '00:00' ? `, ${t} UTC` : ''); };
+
 export function shareSay(s: Share | null | undefined): string {
   if (!s) return '';
   if (s.value == null) return `Too few to say (${n(s.n)} so far; ${APP} needs ${MIN})`;
@@ -61,15 +64,22 @@ export const pad = {
     showAll: (k: number) => `Show all ${n(k)}`,
     everH: 'How far its new tokens got',
     ever: (line: number) => `ever worth ${usd(line)}`,
-    everFrom: (d: string) => `Of the tokens launched since ${longDate(d)}.`,
-    ratio: (k: number, of: number, d: string) => (k === 0 ? `None of the ${n(of)} launches since ${longDate(d)} is worth $14 million or more today.` : `About 1 in ${n(Math.round(of / k))} launches since ${longDate(d)} is worth $14 million or more today (${n(k)} of ${n(of)}).`),
-    ratioOn: (k: number, of: number, on: string) => `${n(k)} of ${n(of)} launches so far. ${APP} gives this as 1 in so many from ${longDate(on)}.`,
-    note: `Worth is a token's price times its supply, from CoinGecko's daily read of Solana pools. It counts only from a pool holding $10,000 or more, and up to 1,000 times what that pool holds.`,
+    everFrom: (d: string) => `Of the tokens launched since ${fromSay(d)}.`,
+    ratio: (k: number, of: number, d: string) => (k === 0 ? `None of the ${n(of)} launches since ${fromSay(d)} is worth $14 million or more today.` : `1 in ${n(Math.round(of / k))} launches since ${fromSay(d)} is worth $14 million or more today (${n(k)} of ${n(of)}).`),
+    ratioOn: (k: number, of: number, on: string) => `${k === 0 ? 'None' : n(k)} of ${n(of)} launches so far ${k === 1 ? 'is' : 'are'} worth $14 million or more today. From ${longDate(on)} this shows as 1 in so many launches.`,
+    note: `Worth is a token's price times its supply, from CoinGecko's daily read of Solana pools. It counts only from a pool holding $10,000 or more, with 50 or more buyers that day, and up to 1,000 times what that pool holds.`,
     age: (days: number) => (days < 1 ? 'Under a day' : days === 1 ? '1 day' : days < 60 ? `${n(days)} days` : days < 730 ? `${n(Math.round(days / 30))} months` : `${n(Math.round(days / 365))} years`),
   },
   best: {
     h: 'Best price reached',
-    line: (mid: number, top: number) => `The middle token's best price was ${times(mid)} its price at 1 hour. The best 1 in 10 reached ${times(top)}.`,
+    // 1.005 shows as 1.00 times: the token never rose above its 1-hour price
+    line: (mid: number, top: number) =>
+      top < 1.005 ? 'Nine in 10 of its tokens never rose above their price at 1 hour.'
+      : mid < 1.005 ? `Most of its tokens never rose above their price at 1 hour. The best 1 in 10 reached ${times(top)}.`
+      : `The middle token's best price was ${times(mid)} its price at 1 hour. The best 1 in 10 reached ${times(top)}.`,
+    // days before every launch was read: a set number of launches a day was checked
+    partDays: (from: string) => `Before ${fromSay(from)}, a set number of launches was checked each day.`,
+    never: 'Never rose',
     when: 'Prices are checked at 1 hour, 6 hours, 1 day, 3 days and 7 days after launch.',
     few: (k: number) => `Too few to say (${n(k)} so far; ${APP} needs ${MIN}).`,
     cols: { day: 'Launched', n: 'Tokens', mid: 'Middle token', top: 'Best 1 in 10' },
@@ -135,6 +145,8 @@ export const pad = {
     cols: { token: 'Token', launched: 'Launched', holds: 'Pool holds', state: 'State' },
     state: { curve: 'On the curve', open: 'Open pool', gone: 'Gone' } as Record<string, string>,
     notYet: 'Not known yet',
+    // a token under an hour old: its pool is first checked at 1 hour
+    firstCheck: 'First checked at 1 hour',
     showAll: (k: number) => `Show all ${n(k)}`,
     ago: (mins: number) => (mins < 1 ? 'Just now' : mins < 60 ? `${n(mins)} ${mins === 1 ? 'minute' : 'minutes'} ago` : mins < 1440 ? `${n(Math.floor(mins / 60))} ${Math.floor(mins / 60) === 1 ? 'hour' : 'hours'} ago` : `${n(Math.floor(mins / 1440))} ${Math.floor(mins / 1440) === 1 ? 'day' : 'days'} ago`),
   },

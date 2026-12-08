@@ -24,7 +24,7 @@ export function stillLater(r: Row, age: string): string {
 export const verdict = {
   /** A full week names its days; a week still running names its first launch "until today" (bug 1). */
   /** "Reckoner checks every launch from 6 December 2026." */
-  every: (from: string) => `${APP} checks every launch from ${longDate(from)}.`,
+  every: (from: string) => `${APP} checks every launch from ${longDate(from)}${from.slice(11, 16) && from.slice(11, 16) !== '00:00' ? `, ${from.slice(11, 16)} UTC` : ''}.`,
   launched: (p: string, first?: string | null) => (first ? `These tokens launched from ${longDate(first)} until today.` : `These tokens launched ${p}.`),
   later: (r: Row, age: string): string => {
     if (r.survival == null) return '';

@@ -25,11 +25,13 @@
   const d7From = $derived(data.launchpads.some((r) => r.trading_7d?.value != null) ? null : (data.launchpads.map((r) => (r.trading_7d as PadShare | null)?.first_on).find(Boolean) ?? null));
   const colName = (c: Col) => (c === 'd7' && d7From ? W.d7From(d7From) : W.cols[c]);
   let showQuiet = $state(false);
+  // the All row's share of trending: tokens from any launchpad, of every trending token
+  const trendAll = $derived(data.launchpads.reduce((a, r) => a + (r.id === 'all' ? 0 : r.trending_k), 0));
 
   const share = (r: PadRow, c: Col): Share | PadShare | null | undefined => (c === 'moved' ? r.moved : c === 'd1' ? r.trading_1d : c === 'd7' ? r.trading_7d : c === 'held' ? r.creator_over_10 : c === 'power' ? r.kept_power : null);
   function num(r: PadRow, c: Col): number | null {
     if (c === 'day') return r.launches_yesterday;
-    if (c === 'trend') return r.trending_total ? r.trending_k / r.trending_total : null;
+    if (c === 'trend') return r.trending_total ? (r.id === 'all' ? trendAll : r.trending_k) / r.trending_total : null;
     return share(r, c)?.value ?? null;
   }
   const order = (a: PadRow, b: PadRow) => {
@@ -87,7 +89,7 @@
     {#if r.launches_yesterday != null}{r.launches_yesterday === 0 ? 'None' : n(r.launches_yesterday)}
     {:else if r.first_count_on}<span class="soft">{W.from(r.first_count_on)}</span>{/if}
   {:else if c === 'trend'}
-    {#if r.id === 'all'}<span class="soft">{n(r.trending_total)}</span>
+    {#if r.id === 'all'}<span title={W.trendOf(trendAll, r.trending_total)}>{r.trending_total ? pct(trendAll / r.trending_total) : ''}</span>
     {:else if !r.trending_total}<span class="soft"></span>
     {:else}<span title={W.trendOf(r.trending_k, r.trending_total)}>{r.trending_k === 0 ? 'None' : pct(r.trending_k / r.trending_total)}</span>{/if}
   {:else}

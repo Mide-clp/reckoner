@@ -29,7 +29,7 @@
 
 <div class="gpage">
   <p class="crumbs"><a href="/method">How it works</a> › A tour of {APP}</p>
-  <div class="dateline"><span class="lab">Guide</span><span class="lab">A tour of {APP}</span></div>
+  <div class="dateline"><span class="lab">A tour of {APP}</span></div>
   <div class="lede">
     <h1>How {APP} works: <b>something is listed, launched or named on a date</b>, and {APP} counts what happened next.</h1>
     <div class="side">Click any part to see what it means for you and where you meet it in the app.</div>

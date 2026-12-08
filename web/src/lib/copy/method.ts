@@ -21,7 +21,7 @@ export const method = {
       ['Wrong readings', `A pool's price can only rise so far for the money that came into it. A check whose price rose more than ten times that limit is left out, as if it were missing.`],
       ['Compared with', `For each listed token, ${APP} picks a similar token that was not on any list that day, within the hour. It has half to twice the listed token's money and age, and is checked the same way.`],
       ['How sure', 'The true average is inside the likely range 19 times in 20. A list with fewer than 30 tokens shows "Too few to say".'],
-      ['Written to Solana', `Each night at 00:20 UTC, the day's lists are written to Solana, before anyone knows how their tokens did. Nobody can change them later.`],
+      ['Written to Solana', `Each night at 00:20 UTC, the day's lists are written to Solana, before anyone knows how their tokens did. Nobody can change them later. Records before 7 December 2026 start with half-life, ${APP}'s earlier name.`],
     ],
     go: 'See what happened on each list',
   },
@@ -53,7 +53,7 @@ export const method = {
   before: {
     h: `What is rebuilt from CoinGecko's history, and what is ${APP}'s own`,
     lead: `Everything ${APP} shows comes from its own checks since early December 2026, with one exception. A few numbers need a past to compare with, and those are rebuilt from CoinGecko's own price history.`,
-    own: [`${APP}'s own:`, 'every list saved since 4 December 2026, every new token checked since 3 December 2026 and every narrative named since 5 December 2026. Every price checked after that is its own too.'],
+    own: [`${APP}'s own:`, 'every list saved since 4 December 2026 and every narrative named since 5 December 2026. New tokens are checked since 2 December 2026, and every launch since 6 December 2026 at 12:00 UTC. Every price checked after that is its own too.'],
     rebuilt: ['Rebuilt from CoinGecko\'s history:', `each coin's moves against Bitcoin over the 7, 30 and 90 days before a check, which tell ${APP} when a group starts beating it. So is the dotted "looking back" line on a narrative's page. That line uses the coins it had on the day it was named, so it flatters the past, and it is never counted.`],
   },
   src: {
@@ -92,8 +92,9 @@ export const method = {
     cols: { pad: 'Launchpad', how: 'How it was found', since: 'Since', tokens: 'Tokens so far' },
     how: (origin: string, venue: string) =>
       origin === 'venue list' ? "CoinGecko's venue list" : origin === 'on chain' ? `On Solana, built on ${venue}` : 'Followed from the start',
-    tokens: (k: number, active: boolean) =>
-      !active && k === 0 ? 'None yet. It had no new tokens in the last day.' : k < FLOOR_N ? `${n(k)}, too few to say yet` : n(k),
+    // own: other rows are built on this one, and their tokens are not in its count
+    tokens: (k: number, active: boolean, own = false) =>
+      !active && k === 0 ? 'None yet. It had no new tokens in the last day.' : k < FLOOR_N ? `${n(k)}, too few to say yet` : own ? `${n(k)} on its own` : n(k),
     none: 'The list appears after the first daily read.',
     foldShow: (k: number) => `${n(k)} more ${k === 1 ? 'launchpad' : 'launchpads'} had no new tokens in the last day. Show ${k === 1 ? 'it' : 'them'}`,
     foldHide: (k: number) => `Hide the ${n(k)} ${k === 1 ? 'launchpad' : 'launchpads'} with no new tokens in the last day`,

@@ -5,6 +5,8 @@ import { APP } from './app';
 
 const WORD = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 const word = (k: number) => WORD[k] ?? n(k);
+// a day-later range wider than this (5 is 500 points) is too spread for its average
+const WIDE = 5;
 const AGE: Record<string, string> = { '1h': 'an hour', '6h': '6 hours', '24h': 'a day', '3d': '3 days', '7d': '7 days', '30d': '30 days' };
 
 export const editions = {
@@ -50,7 +52,7 @@ export const editions = {
 export const edition = {
   promise: (day: string) => `Daily edition, ${longDate(day)}`,
   verdict: (launches: number, whole: boolean) => (whole ? `${n(launches)} tokens launched on Solana launchpads that day.` : `${n(launches)} tokens launched that day were checked.`),
-  defSealed: (d: string) => `This is the day as ${APP} recorded it by 00:20 UTC the next morning. It will never change. The edition is <b>sealed</b>: a code made from its file was recorded on Solana on ${d}, so you can prove that.`,
+  defSealed: (d: string, madeOn = '') => (madeOn ? `This is the day as ${APP} recorded it from what was saved that day, put together on ${madeOn}.` : `This is the day as ${APP} recorded it by 00:20 UTC the next morning.`) + ` It will never change. The edition is <b>sealed</b>: a code made from its file was recorded on Solana on ${d}, so you can prove that.`,
   defNot: `This is the day as ${APP} recorded it by 00:20 UTC the next morning. It will never change. This edition is not recorded on Solana yet, so that cannot be proved here.`,
   gapsH: 'Not recorded that day',
   gapsFoot: 'A gap is never filled in afterwards. What was not recorded is left out.',
@@ -77,10 +79,11 @@ export const edition = {
     row: (name: string, h1: number | null, h6: number | null, k: number) =>
       `${name}: ` + (h1 == null ? 'too few to say' : `${chgSay(h1)} an hour later` + (h6 == null ? '' : `, ${chgSay(h6)} after 6 hours`)) + ` (${n(k)} ${k === 1 ? 'token' : 'tokens'})`,
     beforeH: (day: string) => `Listed the day before, ${longDate(day)}`,
-    before: (name: string, v: number | null, lo: number | null, hi: number | null, gone: number, of: number, middle: number | null = null) =>
+    before: (name: string, v: number | null, lo: number | null, hi: number | null, gone: number, of: number, middle: number | null = null, wide = false) =>
       `${name}: ` + (v == null ? 'too few to say'
         // a range over 500 points wide: the middle token says it, as on Lists
-        : middle != null ? `the middle token ${chgSay(middle)} a day later (a few tokens' jumps swamp the average)`
+        : middle != null && (wide || (lo != null && hi != null && hi - lo > WIDE)) ? `the middle token ${chgSay(middle)} a day later (a few tokens' jumps swamp the average)`
+        : lo != null && hi != null && hi - lo > WIDE ? `too spread to read a day later (a few tokens' jumps swamp the average)`
         : `${chgSay(v)} a day later` + (lo != null && hi != null ? ` (likely between ${chgSay(lo)} and ${chgSay(hi)})` : '')) + (of > 0 ? `; ${n(gone)} of ${n(of)} gone within a day` : ''),
     listsGo: 'See every list',
     /** "Launched 4 December: 141 of 4,823 still trading after a day." */
@@ -89,6 +92,7 @@ export const edition = {
     padsEvery: 'Every launch of the day was checked.',
     padsPart: 'Not every launch of the day was checked. The counts are of the launches that were.',
     padRow: (name: string, k: number) => `${name}: ${n(k)}`,
+    others: 'Others',
     padsGo: 'Compare launchpads',
     named: (names: string[]) => (names.length === 0 ? `${APP} named no narrative that day.` : names.length === 1 ? `${APP} named one narrative that day: ${names[0]}.` : `${APP} named ${n(names.length)} narratives that day.`),
     notChecked: 'The narratives were not checked that day.',

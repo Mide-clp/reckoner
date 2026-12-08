@@ -70,7 +70,7 @@
 </section>
 
 {#snippet foundRow(p: FoundPad)}
-  <tr><td><b>{p.name}</b></td><td>{M.found.how(p.origin, venueName(p))}</td><td>{p.origin === 'configured' || !p.added_at ? '' : longDate(p.added_at)}</td><td class="num">{M.found.tokens(p.tokens, p.active)}</td></tr>
+  <tr><td><b>{p.name}</b></td><td>{M.found.how(p.origin, venueName(p))}</td><td>{p.origin === 'configured' || !p.added_at ? '' : longDate(p.added_at)}</td><td class="num">{M.found.tokens(p.tokens, p.active, p.origin === 'configured' && !!found?.some((x) => x.id !== p.id && x.venue === p.venue))}</td></tr>
 {/snippet}
 
 <section class="blk" id="found" aria-labelledby="m-found">

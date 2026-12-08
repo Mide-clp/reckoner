@@ -20,11 +20,12 @@ export function latest(t: Table, ages: string[]): { age: string; row: Row } | nu
 
 export const shareOf = (r: Row): Share => ({ k: r.alive, n: r.at_risk, value: r.survival, lo: r.lo, hi: r.hi });
 
-/** When the week's first 7 day figure can be read: a week after its first day, and not before the first token followed is
- *  a week old. */
+/** When the week's first 7 day figure can be read: the day after its first day's tokens are all a week old (the launchpad
+ *  pages' own date), and not before the first token followed is a week old. */
 export function sevenDayDue(from: string, m: Meta): string {
-  const a = new Date(from + 'T00:00:00Z').getTime() + 7 * 864e5;
-  const b = m.first_figure?.['7d'] ? new Date(m.first_figure['7d']).getTime() : 0;
+  const a = new Date(from + 'T00:00:00Z').getTime() + 8 * 864e5;
+  // the day after the first tokens are a week old, as on the launchpad pages
+  const b = m.first_figure?.['7d'] ? Math.floor(new Date(m.first_figure['7d']).getTime() / 864e5 + 1) * 864e5 : 0;
   return new Date(Math.max(a, b)).toISOString();
 }
 

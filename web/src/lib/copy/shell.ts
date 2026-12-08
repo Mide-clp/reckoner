@@ -168,6 +168,7 @@ export const following = {
   atLimit: "You've reached today's limit for wallet checks.",
   // "More at 01:00": the time is the reader's own, with UTC on hover
   moreAt: 'More at',
-  orSignIn: (limit: number) => `, or sign in for more than ${limit} a day.`,
+  // the same sentence as the server's limit card
+  orSignIn: '. Sign in for up to 25 a day.',
   atLimitGo: 'Sign in to check more',
 };
