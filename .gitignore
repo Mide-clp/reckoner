@@ -30,3 +30,8 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# Builder notes kept beside the code
+/requests/
+CLAUDE.md
+AGENTS.md
