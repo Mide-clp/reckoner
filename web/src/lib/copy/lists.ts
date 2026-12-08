@@ -24,6 +24,10 @@ export const lists = {
   goneNone: 'Not counted for this list',
   noChange: 'no change',
   middle: 'the middle token',
+  /** in place of a middle token at a total loss: "50% vanished" */
+  halfLost: (share: string) => `${share} vanished`,
+  halfLostOf: 'of those with a price a day later',
+  halfLostNote: 'When half the tokens with a price a day later had vanished, the middle token is a total loss. The row then says the share that vanished.',
   middleNote: (names: string[]) => `† ${names.join(' and ')} ${names.length === 1 ? 'shows' : 'show'} the middle token's change, not the average: a few tokens' jumps make the average and its range too wide to read. The line runs off the scale.`,
   record: (since: string) => `${APP} has saved these lists every 15 minutes since ${since}.`,
   proof: "Each day's lists are written to Solana that night, so nobody can change them later.",

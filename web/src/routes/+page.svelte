@@ -83,6 +83,10 @@
   const COINS = ['search_trending', 'gainers', 'losers'];
   const stale = (rs: CardPart[]) => rs.reduce((a, r) => a + (r.at['24h'].stale ?? 0), 0);
   const wide = (p: CardPart) => !!p.range_24h && p.range_24h.hi - p.range_24h.lo > 5 && p.at['24h'].median != null;
+  // the share of the tokens counted a day later whose market had vanished by then (counted as total losses)
+  const lostShare = (p: CardPart) => { const d = p.at['24h']; return d.n > 0 && d.still_trading != null ? (d.n - d.still_trading) / d.n : 0; };
+  // a middle token at a total loss is not a price change: about half the tokens counted had vanished, and the cell says that
+  const halfLost = (p: CardPart) => (p.at['24h'].median ?? 0) <= -0.995 && lostShare(p) > 0;
   const day1 = (p: CardPart) => (wide(p) ? p.at['24h'].median! : p.at['24h'].mean);
   // the day-later column's shared scale: every row, the random tokens' band and the axis use one domain,
   // widened in steps of 5 points when a range runs past it
@@ -112,7 +116,7 @@
           {:else if p.range_24h}<line x1={fx(p.range_24h.lo)} x2={fx(p.range_24h.hi)} y1="14" y2="14" class="fp-range" />{/if}
           <circle cx={fx(day1(p))} cy="14" r="4.5" class="fp-dot" />
         </svg>
-        <span class="v">{#if wide(p)}<b>{chg(day1(p))}†</b><small>{W.middle}</small>{:else}<b>{chg(x.mean)}</b>{#if p.range_24h}<small>({chg(p.range_24h.lo)} to {chg(p.range_24h.hi)})</small>{/if}{/if}</span>
+        <span class="v">{#if wide(p) && halfLost(p)}<b>{W.halfLost(pct(lostShare(p)))}†</b><small>{W.halfLostOf}</small>{:else if wide(p)}<b>{chg(day1(p))}†</b><small>{W.middle}</small>{:else}<b>{chg(x.mean)}</b>{#if p.range_24h}<small>({chg(p.range_24h.lo)} to {chg(p.range_24h.hi)})</small>{/if}{/if}</span>
       </div></td>
     {:else}
       <td class="r" data-label={label}>{chg(x.mean)}</td>
@@ -214,7 +218,7 @@
         <p class="how">{W.coinsHow}</p>
         {@render tbl(v.coins, false, W.coinsH)}
       {/if}
-      {#if v.sorted.some((r) => wide(r) && !few(r))}<p class="defs">{W.middleNote(v.sorted.filter((r) => wide(r) && !few(r)).map((r) => NAME[r.id] ?? r.id))}</p>{/if}
+      {#if v.sorted.some((r) => wide(r) && !few(r))}<p class="defs">{W.middleNote(v.sorted.filter((r) => wide(r) && !few(r)).map((r) => NAME[r.id] ?? r.id))}{#if v.sorted.some((r) => wide(r) && !few(r) && halfLost(r))} {W.halfLostNote}{/if}</p>{/if}
       <p class="defs">{W.defs(card.gone_rule)} <a href="/list/trending_pools">{W.rowLink}</a></p>
     {/if}
     <Credit of={['coingecko', 'geckoterminal']} />
