@@ -28,7 +28,7 @@ type dayEdition struct {
 	MemoSlot   *int64     `json:"memo_slot"`
 	MemoTime   *time.Time `json:"memo_block_time"`
 	MemoTxURL  string     `json:"memo_tx_url,omitempty"`
-	// Label is the name the day's files download under and its memo starts
+	// Label is what the day's memo starts
 	// with: half-life for the days sealed before the rename, reckoner after
 	Label     string  `json:"label"`
 	Publisher *string `json:"publisher"`
@@ -208,7 +208,7 @@ func (s *Server) editionFile(w http.ResponseWriter, r *http.Request) {
 	} else {
 		w.Header().Set("Content-Type", "text/tab-separated-values; charset=utf-8")
 	}
-	w.Header().Set("Content-Disposition", `attachment; filename="`+e.Label+`-`+name+`"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	_, _ = w.Write(b)
 }

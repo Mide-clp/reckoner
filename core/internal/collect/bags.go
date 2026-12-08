@@ -39,6 +39,9 @@ type Bags struct {
 	cache  map[string]bagsEntry
 	trades map[string]tradesEntry
 	held   map[string]bagsEntry
+	// seen is when each reader last checked each wallet: a second tab of
+	// the same wallet within BagsCache takes no check of the day
+	seen map[string]time.Time
 }
 
 type bagsEntry struct {
@@ -135,7 +138,36 @@ type dayCount struct {
 	full error
 }
 
-// checks are the day's counters a reader's wallet check is held to.
+// recent says whether visitor checked wallet within BagsCache, and marks
+// it checked now when mark is set.
+func (b *Bags) recent(visitor, wallet string, now time.Time, mark bool) bool {
+	k := visitor + "\x00" + wallet
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.seen == nil {
+		b.seen = map[string]time.Time{}
+	}
+	for x, at := range b.seen {
+		if now.Sub(at) > BagsCache {
+			delete(b.seen, x)
+		}
+	}
+	at, ok := b.seen[k]
+	if mark {
+		b.seen[k] = now
+	}
+	return ok && now.Sub(at) <= BagsCache
+}
+
+// checks are the day's counters a reader's wallet check is held to: none
+// when the reader checked the same wallet within BagsCache.
+func (b *Bags) visitorChecks(kind, visitor, wallet string, now time.Time) []dayCount {
+	if b.recent(visitor, wallet, now, false) {
+		return nil
+	}
+	return b.checks(kind, visitor)
+}
+
 func (b *Bags) checks(kind, visitor string) []dayCount {
 	parts := strings.SplitN(visitor, "\x00", 3)
 	if parts[0] == "in" {
@@ -198,10 +230,11 @@ func (b *Bags) Trades(ctx context.Context, wallet, visitor string) ([]cg.WalletT
 	}
 	if e, ok := b.trades[wallet]; ok {
 		b.mu.Unlock()
+		b.recent(visitor, wallet, now, true)
 		return e.t, e.at, nil
 	}
 	b.mu.Unlock()
-	counts := append([]dayCount{{b.allowanceHost("tw", wallet), BagsPerWallet, ErrTradesAllowance}}, b.checks("t", visitor)...)
+	counts := append([]dayCount{{b.allowanceHost("tw", wallet), BagsPerWallet, ErrTradesAllowance}}, b.visitorChecks("t", visitor, wallet, now)...)
 	if err := b.room(ctx, counts); err != nil {
 		return nil, now, err
 	}
@@ -212,6 +245,7 @@ func (b *Bags) Trades(ctx context.Context, wallet, visitor string) ([]cg.WalletT
 	if err := b.spend(ctx, counts); err != nil {
 		return nil, now, err
 	}
+	b.recent(visitor, wallet, now, true)
 	b.mu.Lock()
 	b.trades[wallet] = tradesEntry{at: now, t: t}
 	b.mu.Unlock()
@@ -237,10 +271,11 @@ func (b *Bags) Holdings(ctx context.Context, wallet, visitor string) ([]cg.Holdi
 	}
 	if e, ok := b.held[wallet]; ok {
 		b.mu.Unlock()
+		b.recent(visitor, wallet, now, true)
 		return e.h, e.total, e.at, nil
 	}
 	b.mu.Unlock()
-	counts := append([]dayCount{{b.allowanceHost("hw", wallet), BagsPerWallet, ErrHoldingsAllowance}}, b.checks("h", visitor)...)
+	counts := append([]dayCount{{b.allowanceHost("hw", wallet), BagsPerWallet, ErrHoldingsAllowance}}, b.visitorChecks("h", visitor, wallet, now)...)
 	if err := b.room(ctx, counts); err != nil {
 		return nil, 0, now, err
 	}
@@ -251,6 +286,7 @@ func (b *Bags) Holdings(ctx context.Context, wallet, visitor string) ([]cg.Holdi
 	if err := b.spend(ctx, counts); err != nil {
 		return nil, 0, now, err
 	}
+	b.recent(visitor, wallet, now, true)
 	b.mu.Lock()
 	b.held[wallet] = bagsEntry{at: now, h: h, total: total}
 	b.mu.Unlock()

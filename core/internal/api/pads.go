@@ -35,16 +35,19 @@ var worthLines = []float64{100e3, 1e6, BigWorth, HugeWorth}
 // A token's worth is counted only from a pool that holds WorthFloor or
 // more, and only when it is at most WorthPerPool times that pool's money:
 // a worth far past what its pool could ever pay out comes from a supply
-// figure no one can sell into, not from the market.
+// figure no one can sell into, not from the market. The pool must also
+// have had WorthBuyers or more buyers that day: a pool no one trades can
+// carry any price.
 const (
 	WorthFloor   = 10000
 	WorthPerPool = 1000
+	WorthBuyers  = 50
 )
 
 // worthPools is the daily census with fdv_usd left empty where the worth
 // does not count.
 var worthPools = fmt.Sprintf(`(select day, pool, base_mint, name, created_at, reserve_usd,
-	case when reserve_usd >= %d and fdv_usd <= %d * reserve_usd then fdv_usd end fdv_usd from panel_pools)`, WorthFloor, WorthPerPool)
+	case when reserve_usd >= %d and fdv_usd <= %d * reserve_usd and buyers_24h >= %d then fdv_usd end fdv_usd from panel_pools)`, WorthFloor, WorthPerPool, WorthBuyers)
 
 // padWhat is one line on what a launchpad is, and its own site, for the
 // launchpads that have a plain answer.
@@ -518,6 +521,7 @@ type bigToken struct {
 	HighestOn string   `json:"highest_on"`
 	Born      *string  `json:"born"`
 	URL       string   `json:"url"`
+	Mint      string   `json:"mint"` // shortened, to tell tokens with one name apart
 	Change    *float64 `json:"change,omitempty"`
 }
 
@@ -660,8 +664,8 @@ func (s *Server) padDepth(ctx context.Context, res *publish.Result, p padInfo, p
 			h as (select distinct on (base_mint) base_mint, fdv_usd, day from `+worthPools+` w0 where base_mint is not null and fdv_usd is not null order by base_mint, fdv_usd desc),
 			w as (select base_mint, max(fdv_usd) fdv from `+worthPools+` w0 where day = $2::date - 7 group by 1)
 			select coalesce(nullif(l.name, ''), ''), coalesce(nullif(l.symbol, ''), x.name), x.fdv_usd::float8, h.fdv_usd::float8, h.day::text,
-				coalesce(l.born_at, x.created_at), x.pool, (x.fdv_usd / nullif(w.fdv, 0) - 1)::float8
-			from x left join launches l on l.base_mint = x.base_mint join h on h.base_mint = x.base_mint left join w on w.base_mint = x.base_mint
+				coalesce(l.born_at, (select min(q.created_at) from panel_pools q where q.base_mint = x.base_mint)), x.pool, (x.fdv_usd / nullif(w.fdv, 0) - 1)::float8, x.base_mint
+			from x left join lateral (select name, symbol, born_at, launchpad_id from launches l where l.base_mint = x.base_mint order by born_at limit 1) l on true join h on h.base_mint = x.base_mint left join w on w.base_mint = x.base_mint
 			where `+in+` and x.fdv_usd is not null order by x.fdv_usd desc`, p.IDs, *last)
 		if err != nil {
 			return nil, err
@@ -671,8 +675,8 @@ func (s *Server) padDepth(ctx context.Context, res *publish.Result, p padInfo, p
 		for brows.Next() {
 			var t bigToken
 			var born *time.Time
-			var pool string
-			if err := brows.Scan(&t.Name, &t.Symbol, &t.Worth, &t.Highest, &t.HighestOn, &born, &pool, &t.Change); err != nil {
+			var pool, mint string
+			if err := brows.Scan(&t.Name, &t.Symbol, &t.Worth, &t.Highest, &t.HighestOn, &born, &pool, &t.Change, &mint); err != nil {
 				brows.Close()
 				return nil, err
 			}
@@ -685,6 +689,7 @@ func (s *Server) padDepth(ctx context.Context, res *publish.Result, p padInfo, p
 				t.Born = &b
 			}
 			t.URL = geckoPool + pool
+			t.Mint = shortWallet(mint)
 			if t.Change != nil {
 				movers = append(movers, t)
 			}

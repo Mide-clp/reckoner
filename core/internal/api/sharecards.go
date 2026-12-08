@@ -206,8 +206,8 @@ func (s *Server) narrativeCard(ctx context.Context, id int64) (sharecard.Card, s
 	}, name, nil
 }
 
-// editionCard is one day's edition as a picture: the day's launches, how
-// the day before's stood a day later, and the lists' hour-later change.
+// editionCard is one day's edition as a picture: how the lists of the day
+// before stood a day later, then the day's launches.
 func (s *Server) editionCard(ctx context.Context, id string) (sharecard.Card, error) {
 	day, err := time.Parse("2006-01-02", id)
 	if err != nil {
@@ -222,21 +222,37 @@ func (s *Server) editionCard(ctx context.Context, id string) (sharecard.Card, er
 		return sharecard.Card{}, errNoCard
 	}
 	all := ed.Launchpads.All
-	say := fmt.Sprintf("%s tokens", commas(all.Launches))
-	headline := fmt.Sprintf("%s launched on Solana launchpads on %s.", say, longDay(day))
-	if !ed.Launchpads.EveryRead {
-		headline = fmt.Sprintf("%s launched on %s were checked.", say, longDay(day))
+	// the lead is the day-later result of the lists of the day before, as
+	// on the Editions page; the lists whose range can be read are drawn below
+	before := longDay(day.AddDate(0, 0, -1))
+	var headline, say, trend string
+	var rows []sharecard.Range
+	for _, r := range ed.Lists.Before {
+		a := r.After24h
+		if a == nil || a.Mean == nil || a.Lo == nil || a.Hi == nil || a.N < reportcard.MinTokens || a.Middle || *a.Hi-*a.Lo > reportcard.WideRange {
+			continue
+		}
+		rows = append(rows, sharecard.Range{Label: listNames[r.List], Value: *a.Mean, Lo: *a.Lo, Hi: *a.Hi})
+		if headline == "" || r.List == "trending_pools" {
+			say, trend = trendSay(*a.Mean)
+			headline = fmt.Sprintf("Tokens that hit %s on %s were %s a day later, on average.", listNames[r.List], before, say)
+		}
 	}
 	var subs []string
+	launched := fmt.Sprintf("%s tokens launched on Solana launchpads that day.", commas(all.Launches))
+	if !ed.Launchpads.EveryRead {
+		launched = fmt.Sprintf("%s tokens launched that day were checked.", commas(all.Launches))
+	}
+	if headline == "" {
+		say = commas(all.Launches) + " tokens"
+		headline, launched = launched, ""
+	}
+	if launched != "" {
+		subs = append(subs, launched)
+	}
 	for _, t := range all.Trading {
 		if t.Age == "24h" && t.Of >= reportcard.MinTokens {
 			subs = append(subs, fmt.Sprintf("Of %s launched the day before, %s were still trading a day later.", commas(t.Of), commas(t.Alive)))
-		}
-	}
-	for _, r := range ed.Lists.Rows {
-		if r.List == "trending_pools" && r.After1h != nil && r.After1h.Mean != nil {
-			t, _ := trendSay(*r.After1h.Mean)
-			subs = append(subs, fmt.Sprintf("Tokens that hit Trending on Solana were %s an hour later.", t))
 		}
 	}
 	if n := len(ed.Narratives.Named); n > 0 {
@@ -247,8 +263,17 @@ func (s *Server) editionCard(ctx context.Context, id string) (sharecard.Card, er
 		source = "Fingerprint written to Solana · " + source
 	}
 	sub := strings.Join(subs, " ")
-	return sharecard.Card{Layout: sharecard.Statement, Promise: cardPromise, Chip: s.chip(), Kicker: "Daily edition, " + longDay(day),
-		Headline: headline, Emphasis: say, Sub: sub, Source: source, Alt: headline + " " + sub}, nil
+	card := sharecard.Card{Layout: sharecard.Statement, Promise: cardPromise, Chip: s.chip(), Kicker: "Daily edition, " + longDay(day),
+		Headline: headline, Emphasis: say, Trend: trend, Sub: sub, Source: source, Alt: headline + " " + sub}
+	if len(rows) > 0 {
+		lo, hi := 0.0, 0.0
+		for _, r := range rows {
+			lo, hi = math.Min(lo, r.Lo), math.Max(hi, r.Hi)
+		}
+		pad := math.Max(0.05, (hi-lo)*0.15)
+		card.Chart = &sharecard.Chart{Kind: sharecard.RangesChart, Min: lo - pad, Max: hi + pad, Zero: "no change", Rows: rows}
+	}
+	return card, nil
 }
 
 // commas prints a count with thousands separators.
