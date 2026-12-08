@@ -73,6 +73,16 @@ type After struct {
 	// is so wide that the middle token, not the average, is what is said
 	Median *float64 `json:"median,omitempty"`
 	Middle bool     `json:"middle_token,omitempty"`
+	// of the N tokens, those whose market was still there: how many, how
+	// many went up and down, their middle change and their typical move
+	// (the middle of the changes' sizes). Stale tokens, whose price did not
+	// move because nobody traded, are not in N.
+	Trading       *int     `json:"still_trading,omitempty"`
+	Up            *int     `json:"went_up,omitempty"`
+	Down          *int     `json:"went_down,omitempty"`
+	MedianTrading *float64 `json:"middle_still_trading,omitempty"`
+	Typical       *float64 `json:"typical_move,omitempty"`
+	Stale         int      `json:"stale,omitempty"`
 }
 
 // ListRow is one list's day.
@@ -145,10 +155,16 @@ var listRows = []string{"trending_pools", "trending_search_pools", "search_trend
 
 func after(c reportcard.Card, h string) *After {
 	x := c.At[h]
-	a := &After{N: x.N}
+	a := &After{N: x.N, Stale: x.Stale}
 	if !x.TooFew && x.N > 0 {
 		m := x.Mean
 		a.Mean = &m
+		tr, up, down := x.Trading, x.Up, x.Down
+		a.Trading, a.Up, a.Down = &tr, &up, &down
+		if x.Trading > 0 {
+			mt, ty := x.MedianTrading, x.Typical
+			a.MedianTrading, a.Typical = &mt, &ty
+		}
 		if h == "24h" && c.HasRange {
 			lo, hi := c.Lo24, c.Hi24
 			a.Lo, a.Hi = &lo, &hi

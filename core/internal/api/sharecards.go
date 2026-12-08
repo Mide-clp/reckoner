@@ -125,10 +125,15 @@ func (s *Server) listCard(ctx context.Context, id string) (sharecard.Card, error
 		headline, say, trend = "A token bought when it hit this list was about level a day later. Some days up, some days down.", "about level", ""
 	}
 	sub := fmt.Sprintf("From %s tokens. The true average is probably between %s and %s.", commas(h.N), sizeSay(c.List.Lo24), sizeSay(c.List.Hi24))
+	made := madeSay(h, c.List.Gone, c.List.GoneOf)
+	sub += made
 	rows := []sharecard.Range{{Label: name, Value: h.Mean, Lo: c.List.Lo24, Hi: c.List.Hi24}}
 	if ch := c.Control.At["24h"]; id != "new_pools" && !ch.TooFew && ch.N >= reportcard.MinTokens && c.Control.HasRange {
 		r, _ := trendSay(ch.Mean)
-		sub += " Random tokens: " + r + "."
+		// the random tokens are drawn below; they are said in words only when there is room
+		if made == "" {
+			sub += " Random tokens: " + r + "."
+		}
 		rows = append(rows, sharecard.Range{Label: "Random tokens", Value: ch.Mean, Lo: c.Control.Lo24, Hi: c.Control.Hi24, Hollow: true})
 	}
 	lo, hi := 0.0, 0.0
@@ -224,7 +229,7 @@ func (s *Server) editionCard(ctx context.Context, id string) (sharecard.Card, er
 	// the lead is the day-later result of the lists of the day before, as
 	// on the Editions page; the lists whose range can be read are drawn below
 	before := longDay(day.AddDate(0, 0, -1))
-	var headline, say, trend string
+	var headline, say, trend, made string
 	var rows []sharecard.Range
 	for _, r := range ed.Lists.Before {
 		a := r.After24h
@@ -235,9 +240,23 @@ func (s *Server) editionCard(ctx context.Context, id string) (sharecard.Card, er
 		if headline == "" || r.List == "trending_pools" {
 			say, trend = trendSay(*a.Mean)
 			headline = fmt.Sprintf("Tokens that hit %s on %s were %s a day later, on average.", listNames[r.List], before, say)
+			made = ""
+			if r.Gone != nil && r.GoneOf != nil && *r.GoneOf > 0 && *r.Gone > 0 {
+				made = fmt.Sprintf("That counts the %s whose market vanished as total losses.", pctSay(float64(*r.Gone)/float64(*r.GoneOf)))
+				if a.MedianTrading != nil {
+					typical := "about flat"
+					if math.Abs(*a.MedianTrading) >= 0.01 {
+						typical, _ = trendSay(*a.MedianTrading)
+					}
+					made += " Of those still trading, the typical token was " + typical + "."
+				}
+			}
 		}
 	}
 	var subs []string
+	if made != "" {
+		subs = append(subs, made)
+	}
 	launched := fmt.Sprintf("%s tokens launched on Solana launchpads that day.", commas(all.Launches))
 	if !ed.Launchpads.EveryRead {
 		launched = fmt.Sprintf("%s tokens launched that day were checked.", commas(all.Launches))
@@ -273,6 +292,25 @@ func (s *Server) editionCard(ctx context.Context, id string) (sharecard.Card, er
 		card.Chart = &sharecard.Chart{Kind: sharecard.RangesChart, Min: lo - pad, Max: hi + pad, Zero: "no change", Rows: rows}
 	}
 	return card, nil
+}
+
+// madeSay says how a day-later average is made, after a space: for a list
+// whose tokens' markets can vanish, the share counted as total losses and
+// the typical token of the rest; for a list of coins, the typical move and
+// how many went up. "" when there is nothing to say.
+func madeSay(h reportcard.Horizon, gone, goneOf int) string {
+	if h.Trading == 0 {
+		return ""
+	}
+	if goneOf > 0 && gone > 0 {
+		typical := "about flat"
+		if math.Abs(h.MedianTrading) >= 0.01 {
+			typical, _ = trendSay(h.MedianTrading)
+		}
+		return fmt.Sprintf(" That counts the %s whose market vanished as total losses. Of those still trading, the typical token was %s.",
+			pctSay(float64(gone)/float64(goneOf)), typical)
+	}
+	return fmt.Sprintf(" The typical move was %s, up or down: %s went up.", pctSay(h.Typical), pctSay(float64(h.Up)/float64(h.Trading)))
 }
 
 // commas prints a count with thousands separators.

@@ -147,7 +147,7 @@
         <ul>{#each c.lists.rows as r (r.list)}<li>{W.three.row(v.name(r.list), r.after_1h?.mean ?? null, r.after_6h?.mean ?? null, r.tokens)}</li>{/each}</ul>
         {#if c.lists.day_before_rows.length}
           <h3>{W.three.beforeH(c.lists.day_before)}</h3>
-          <ul>{#each c.lists.day_before_rows as r (r.list)}<li>{W.three.before(v.name(r.list), r.after_24h?.mean ?? null, r.after_24h?.lo ?? null, r.after_24h?.hi ?? null, r.gone ?? 0, r.gone_of ?? 0, r.after_24h?.median ?? null, !!r.after_24h?.middle_token)}</li>{/each}</ul>
+          <ul>{#each c.lists.day_before_rows as r (r.list)}<li>{W.three.before(v.name(r.list), r.after_24h?.mean ?? null, r.after_24h?.lo ?? null, r.after_24h?.hi ?? null, r.gone ?? 0, r.gone_of ?? 0, r.after_24h?.median ?? null, !!r.after_24h?.middle_token)}{#if r.after_24h?.mean != null && r.after_24h.still_trading && r.after_24h.typical_move != null}{W.three.moves(r.after_24h.typical_move, r.after_24h.went_up ?? 0, r.after_24h.still_trading, r.after_24h.stale ?? 0, (r.gone_of ?? 0) > 0)}{/if}</li>{/each}</ul>
         {/if}
         <a class="go" href="/">{W.three.listsGo}</a>
         <Credit of={['coingecko', 'geckoterminal']} />

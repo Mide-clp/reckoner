@@ -1,6 +1,6 @@
 // Words for Lists, the first screen.
 import { APP } from './app';
-import { n, usd } from '#lib/format';
+import { n, usd, chgSay } from '#lib/format';
 
 export const lists = {
   tagline: 'What happened next, on Solana.',
@@ -10,6 +10,9 @@ export const lists = {
     down: (pct: string) => `If you bought a token when it hit Solana's trending list, you were down ${pct} a day later, on average.`,
     up: (pct: string) => `If you bought a token when it hit Solana's trending list, you were up ${pct} a day later, on average.`,
     level: "If you bought a token when it hit Solana's trending list, you were about level a day later. Some days up, some days down.",
+    /** how the average is made: the vanished markets counted as total losses, and the middle token of the rest */
+    made: (gone: string, mid: number) =>
+      `That counts the ${gone} whose market vanished as total losses. Of those still trading, the typical token was ${Math.abs(mid) < 0.01 ? 'about flat' : chgSay(mid)}.`,
   },
   /** "That is the average of 412 tokens that made the list from 4 to 13 December 2026. The true average is probably between 11% down and 3% down." */
   under: (k: number, period: string, lo: string, hi: string) =>
@@ -28,7 +31,13 @@ export const lists = {
   proofNot: "Each day's lists get a fingerprint that night, to be written to Solana. None is on Solana yet.",
   proofLink: "See yesterday's record",
   tableH: 'What happened to the tokens on each list',
-  cols: { list: 'List', n: 'Tokens that appeared', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later (likely between)', gone: 'Gone within a day' },
+  cols: { list: 'List', n: 'Tokens that appeared', h1: 'Price 1 hour later', h6: 'Price 6 hours later', d1: 'Price a day later (likely between)', typical: 'Typical move', updown: 'Went up / went down', gone: 'Gone within a day' },
+  upDown: (up: string, down: string) => `${up} / ${down}`,
+  poolsH: 'Solana token lists',
+  poolsHow: 'Each token here trades in one pool, and that market can vanish. A token whose pool emptied counts as a total loss, so the average mostly shows how many vanished.',
+  coinsH: 'CoinGecko coin lists',
+  coinsHow: 'These coins trade in many places, so none vanishes in a day. The average is the plain price change. Ups and downs cancel, so read the typical move too.',
+  staleNote: (k: number) => `${n(k)} ${k === 1 ? "token's price" : "tokens' prices"} had not moved a day later because nobody traded. ${k === 1 ? 'It is' : 'They are'} left out, not counted as no change.`,
   /** "−7% (−11% to −3%)" */
   dayCell: (v: string, lo: string, hi: string) => `${v} (${lo} to ${hi})`,
   rows: { trending_pools: 'Trending on Solana', trending_search_pools: 'Most searched', search_trending: 'Trending on CoinGecko', gainers: 'Biggest gainers', losers: 'Biggest losers', new_pools: 'Newly launched', random: 'Random tokens, for comparison' },

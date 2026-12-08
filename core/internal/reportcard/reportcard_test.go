@@ -272,3 +272,27 @@ func TestMedianIgnoresOneJump(t *testing.T) {
 		t.Error("empty median not 0")
 	}
 }
+
+// Hand-worked, five tokens a day later: one's market vanished (-100%), one
+// did not trade (price unchanged: stale, left out), and three still trade
+// at +10%, -20% and -4%. The average counts four tokens: (-100+10-20-4)/4 =
+// -28.5%. Of the three still trading, one went up and two down, the middle
+// change is -4%, and the typical move is the middle of 10, 20 and 4: 10%.
+func TestTypicalMoveUpDownStale(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	tok := func(p, reserve float64) Token {
+		return Token{Price0: f(1), Reserve0: f(50000), Readings: []Reading{{Horizon: "24h", Status: StatusOK, Price: f(p), Reserve: f(reserve)}}}
+	}
+	h := Compute([]Token{tok(5, 200), tok(1, 50000), tok(1.1, 50000), tok(0.8, 50000), tok(0.96, 50000)}, 1).At["24h"]
+	if h.N != 4 || h.Stale != 1 || h.Trading != 3 || h.Up != 1 || h.Down != 2 {
+		t.Fatalf("counts: %+v", h)
+	}
+	near := func(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
+	if !near(h.Mean, -0.285) || !near(h.MedianTrading, -0.04) || !near(h.Typical, 0.10) {
+		t.Errorf("mean %v, middle of those trading %v, typical move %v", h.Mean, h.MedianTrading, h.Typical)
+	}
+	// a stale token has no change of its own
+	if _, ok := tok(1, 50000).Change("24h"); ok {
+		t.Error("a stale price was given as a 0% change")
+	}
+}

@@ -89,6 +89,10 @@ export const edition = {
         : middle != null && (wide || (lo != null && hi != null && hi - lo > WIDE)) ? `the middle token ${chgSay(middle)} a day later (a few tokens' jumps swamp the average)`
         : lo != null && hi != null && hi - lo > WIDE ? `too spread to read a day later (a few tokens' jumps swamp the average)`
         : `${chgSay(v)} a day later` + (lo != null && hi != null ? ` (likely between ${chgSay(lo)} and ${chgSay(hi)})` : '')) + (of > 0 ? `; ${n(gone)} of ${n(of)} gone within a day` : ''),
+    /** how the day-later figure is made, for editions that record it: the typical move and how many went up */
+    moves: (typical: number, up: number, trading: number, stale: number, vanish: boolean) =>
+      ` Of ${vanish ? 'those still trading' : 'these'}, the typical move was ${pct(typical)}, up or down, and ${pct(up / trading)} went up.` +
+      (stale > 0 ? ` ${n(stale)} did not trade and ${stale === 1 ? 'is' : 'are'} left out.` : ''),
     listsGo: 'See every list',
     /** "Launched 4 December: 141 of 4,823 still trading after a day." */
     trading: (launched: string, age: string, alive: number, of: number, same: boolean) =>

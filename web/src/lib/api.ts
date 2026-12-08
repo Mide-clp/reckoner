@@ -33,7 +33,8 @@ export type Edition = {
 };
 export type EditionItem = Edition & { no: number; gaps: EdGap[]; launches: number | null; listed: number | null; named: number | null; trending_1d: number | null; trading_1d: Share | null; has_7d: boolean };
 export type EditionFile = { name: string; what: string; sha256: string; url: string; bytes: number };
-export type EdAfter = { n: number; mean: number | null; lo?: number; hi?: number; median?: number; middle_token?: boolean };
+export type EdAfter = { n: number; mean: number | null; lo?: number; hi?: number; median?: number; middle_token?: boolean;
+  still_trading?: number; went_up?: number; went_down?: number; middle_still_trading?: number; typical_move?: number; stale?: number };
 export type EdListRow = { list: string; tokens: number; after_1h?: EdAfter; after_6h?: EdAfter; after_24h?: EdAfter; gone?: number; gone_of?: number };
 export type EdTrading = { launched: string; age: string; still_trading: number; of: number; not_checked: number };
 export type EdPad = { id: string; name: string; launches: number; every_launch_read: boolean; trading: EdTrading[] };
@@ -88,7 +89,10 @@ export async function weekPair(): Promise<Pair> {
 }
 
 // The report card: GET /api/lists/card
-export type CardHorizon = { n: number; mean: number; median?: number; too_few: boolean };
+export type CardHorizon = { n: number; mean: number; median?: number; too_few: boolean } & CardMoves;
+/** One age of a list. Of its n tokens, still_trading had a market at that check; went_up, went_down, middle_still_trading
+ *  and typical_move (the middle size of their changes) are over those. stale tokens (no trade, price unchanged) are not in n. */
+export type CardMoves = { still_trading?: number; went_up?: number; went_down?: number; middle_still_trading?: number; typical_move?: number; stale?: number };
 export type CardPart = { tokens: number; at: Record<'1h' | '6h' | '24h', CardHorizon>; gone: { n: number; of: number; share: number }; range_24h?: { lo: number; hi: number } };
 export type CardRow = CardPart & { id: string; comparison: CardPart; draws: Record<string, number>; diff_24h?: number };
 export type ListsCard = { from: string | null; to: string; min_tokens: number; gone_rule: string; rows: CardRow[]; records?: { made: number; on_solana: number; latest?: { day: string; signature: string } }; cluster?: string };

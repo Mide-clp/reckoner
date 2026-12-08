@@ -26,6 +26,13 @@ type horizonJSON struct {
 	Mean   float64 `json:"mean"`
 	Median float64 `json:"median"`
 	TooFew bool    `json:"too_few"`
+	// of the n tokens, those whose market was still there at this check
+	Trading       int     `json:"still_trading"`
+	Up            int     `json:"went_up"`
+	Down          int     `json:"went_down"`
+	MedianTrading float64 `json:"middle_still_trading"`
+	Typical       float64 `json:"typical_move"` // the middle of their changes' sizes, up or down
+	Stale         int     `json:"stale"`        // price unchanged because nobody traded: not in n
 }
 
 // listsCardHandler is the report card, with a row for each list since the
@@ -88,7 +95,8 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 			m := map[string]horizonJSON{}
 			for _, h := range reportcard.Horizons {
 				x := c.At[h]
-				m[h] = horizonJSON{N: x.N, Mean: x.Mean, Median: x.Median, TooFew: x.TooFew}
+				m[h] = horizonJSON{N: x.N, Mean: x.Mean, Median: x.Median, TooFew: x.TooFew, Trading: x.Trading, Up: x.Up, Down: x.Down,
+					MedianTrading: x.MedianTrading, Typical: x.Typical, Stale: x.Stale}
 			}
 			return m
 		}

@@ -10,6 +10,7 @@
 package reportcard
 
 import (
+	"math"
 	"math/rand/v2"
 	"sort"
 )
@@ -65,6 +66,17 @@ type Horizon struct {
 	Mean   float64 // plain mean of price_h/price_0 - 1
 	Median float64 // the middle token's change, for a list one token's jump would swamp
 	TooFew bool    // N < MinTokens: do not present Mean
+	// Of the N tokens, the ones whose market was still there at this
+	// reading (not counted as -100%): how many, how many went up and down,
+	// their middle change, and their typical move (the middle of the
+	// changes' sizes, up or down).
+	Trading       int
+	Up, Down      int
+	MedianTrading float64
+	Typical       float64
+	// Stale tokens are not in N: the price is exactly the starting price,
+	// so nobody traded and the reading says nothing.
+	Stale int
 }
 
 // Card is one list's report card.
@@ -108,8 +120,22 @@ func Compute(ts []Token, seed uint64) Card {
 	c := Card{Tokens: len(ts), At: make(map[string]Horizon, len(Horizons))}
 	var changes24 []float64
 	for _, h := range Horizons {
-		ch := changes(ts, h)
-		c.At[h] = Horizon{N: len(ch), Mean: mean(ch), Median: median(ch), TooFew: len(ch) < MinTokens}
+		ch, lost, stale := changes(ts, h)
+		hz := Horizon{N: len(ch), Mean: mean(ch), Median: median(ch), TooFew: len(ch) < MinTokens, Stale: stale}
+		var trading, sizes []float64
+		for i, v := range ch {
+			if lost[i] {
+				continue
+			}
+			trading, sizes = append(trading, v), append(sizes, math.Abs(v))
+			if v > 0 {
+				hz.Up++
+			} else if v < 0 {
+				hz.Down++
+			}
+		}
+		hz.Trading, hz.MedianTrading, hz.Typical = len(trading), median(trading), median(sizes)
+		c.At[h] = hz
 		if h == "24h" {
 			changes24 = ch
 		}
@@ -143,8 +169,12 @@ func Compare(list, control []Token, seed uint64) Comparison {
 // a price that nobody can get. Such pools can read 27,000 times their start
 // one hour later, or a ten-thousandth of it. The reading must exist at h.
 // Thus a token without a reading at h is not counted there.
-func changes(ts []Token, h string) []float64 {
-	var out []float64
+//
+// lost marks the changes that are such -100%s. A pool's price exactly equal
+// to its starting price is stale: nobody traded, so the token is counted in
+// stale and has no change. A coin's price comes from many markets, so an
+// equal one is a real 0%.
+func changes(ts []Token, h string) (out []float64, lost []bool, stale int) {
 	for _, t := range ts {
 		if t.Price0 == nil || *t.Price0 <= 0 {
 			continue
@@ -154,15 +184,19 @@ func changes(ts []Token, h string) []float64 {
 			continue
 		}
 		if t.drainedBy(h) {
-			out = append(out, -1)
+			out, lost = append(out, -1), append(lost, true)
 			continue
 		}
 		if r.Price == nil || *r.Price <= 0 || impossible(t, r) {
 			continue
 		}
-		out = append(out, *r.Price / *t.Price0 - 1)
+		if t.Reserve0 != nil && *r.Price == *t.Price0 {
+			stale++
+			continue
+		}
+		out, lost = append(out, *r.Price / *t.Price0 - 1), append(lost, false)
 	}
-	return out
+	return out, lost, stale
 }
 
 // drainedBy reports whether a usable reading at h or before found the pool
@@ -312,7 +346,7 @@ func Percentile(xs []float64, p float64) float64 {
 
 // Change is the token's price change at horizon h, as the card counts it.
 func (t Token) Change(h string) (float64, bool) {
-	ch := changes([]Token{t}, h)
+	ch, _, _ := changes([]Token{t}, h)
 	if len(ch) == 0 {
 		return 0, false
 	}

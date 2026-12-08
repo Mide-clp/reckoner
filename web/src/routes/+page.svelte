@@ -4,7 +4,7 @@
 <script lang="ts">
   import Since from '#lib/components/Since.svelte';
   import Credit from '#lib/components/Credit.svelte';
-  import { named, listsCard, meta as readMeta, weekPair, type CardPart, type ListsCard } from '#lib/api';
+  import { named, listsCard, meta as readMeta, weekPair, type CardPart, type CardRow, type ListsCard } from '#lib/api';
   import { firstReadAges, latest, sevenDayDue } from '#lib/week';
   import { verdict, front } from '#lib/copy/front';
   import { FLOOR_N , memoUrl } from '#lib/format';
@@ -73,11 +73,15 @@
     const started = card.from ? `${longDate(card.from)} at ${card.from.slice(11, 16)} UTC` : '';
     // the table counts every token since the start, today's too; the headline only those a day old
     const all = from ? period(from, card.to.slice(0, 10), true) : '';
-    return { T, trending, any24, from, span, all, sorted, firstLater, started };
+    // two tables: Solana tokens, where a token's one market can vanish, and CoinGecko's coins, priced across many
+    const coins = sorted.filter((r) => COINS.includes(r.id)), pools = sorted.filter((r) => !COINS.includes(r.id));
+    return { T, trending, any24, from, span, all, sorted, coins, pools, firstLater, started };
   });
 
   // a list whose likely range is wider than 500 points is said by its middle token: one token's jump
   // swamps its average, and its range is drawn to the axis end with an open end
+  const COINS = ['search_trending', 'gainers', 'losers'];
+  const stale = (rs: CardPart[]) => rs.reduce((a, r) => a + (r.at['24h'].stale ?? 0), 0);
   const wide = (p: CardPart) => !!p.range_24h && p.range_24h.hi - p.range_24h.lo > 5 && p.at['24h'].median != null;
   const day1 = (p: CardPart) => (wide(p) ? p.at['24h'].median! : p.at['24h'].mean);
   // the day-later column's shared scale: every row, the random tokens' band and the axis use one domain,
@@ -117,11 +121,56 @@
     <td class="r few" data-label={label}>{W.cellFew(x.n)}</td>
   {/if}
 {/snippet}
-{#snippet cells(p: CardPart, band: { lo: number; hi: number } | null = null)}
+{#snippet cells(p: CardPart, band: { lo: number; hi: number } | null = null, gone = true)}
+  {@const d = p.at['24h']}
   {@render cell(p, '1h', W.cols.h1)}
   {@render cell(p, '6h', W.cols.h6)}
   {@render cell(p, '24h', W.cols.d1, band)}
-  <td class="r" data-label={W.cols.gone}>{p.gone.of >= (card?.min_tokens ?? 30) ? pct(p.gone.share) : !p.gone.of && p.at['1h'].n > 0 ? W.goneNone : W.cellFew(p.gone.of)}</td>
+  {#if d.n >= (card?.min_tokens ?? 30) && d.still_trading && d.typical_move != null}
+    <td class="r" data-label={W.cols.typical}>{pct(d.typical_move)}</td>
+    <td class="r" data-label={W.cols.updown}>{W.upDown(pct((d.went_up ?? 0) / d.still_trading), pct((d.went_down ?? 0) / d.still_trading))}</td>
+  {:else}
+    <td class="r few" data-label={W.cols.typical}>{W.cellFew(d.still_trading ?? 0)}</td><td class="r few" data-label={W.cols.updown}></td>
+  {/if}
+  {#if gone}<td class="r" data-label={W.cols.gone}>{p.gone.of >= (card?.min_tokens ?? 30) ? pct(p.gone.share) : !p.gone.of && p.at['1h'].n > 0 ? W.goneNone : W.cellFew(p.gone.of)}</td>{/if}
+{/snippet}
+
+<!-- one table of lists: Solana tokens (with the gone column and the random comparison) or CoinGecko coins -->
+{#snippet tbl(rows: CardRow[], gone: boolean, caption: string)}
+  <div class="scrollx">
+    <table class="t rc">
+      <caption class="sr-only">{caption}</caption>
+      <thead><tr>
+        <th scope="col">{W.cols.list}<Help key="col-list" label={W.cols.list} tabbable={false} /></th>
+        <th scope="col" class="r">{W.cols.n}<Help key="list-n" label={W.cols.n} tabbable={false} /></th>
+        <th scope="col" class="r">{W.cols.h1}<Help key="list-change" label={W.cols.h1} tabbable={false} /></th>
+        <th scope="col" class="r">{W.cols.h6}<Help key="list-change" label={W.cols.h6} tabbable={false} /></th>
+        <th scope="col" class="axis">{W.cols.d1}<Help key="list-range" label={W.cols.d1} tabbable={false} /><div class="fp ax"><span class="ax-ticks" aria-hidden="true">{#each ticks as t (t)}<span style:left="{(fx(t) / PW * 100).toFixed(2)}%">{t === 0 ? W.noChange : chg(t).replace('.0%', '%')}</span>{/each}</span><span class="v"></span></div></th>
+        <th scope="col" class="r">{W.cols.typical}<Help key="list-typical" label={W.cols.typical} tabbable={false} /></th>
+        <th scope="col" class="r">{W.cols.updown}<Help key="list-updown" label={W.cols.updown} tabbable={false} /></th>
+        {#if gone}<th scope="col" class="r">{W.cols.gone}<Help key="list-gone" label={W.cols.gone} tabbable={false} /></th>{/if}
+      </tr></thead>
+      <tbody>
+        {#each rows as r (r.id)}
+          <tr>
+            <td><a href={`/list/${r.id}`}>{NAME[r.id] ?? r.id}</a>{#if r.id === 'new_pools'}<small>{W.ownRandom}</small>{/if}</td>
+            <td class="r" data-label={W.cols.n}>{n(r.tokens)}</td>
+            {@render cells(r, gone && r.id !== 'new_pools' ? (v?.trending?.comparison.range_24h ?? null) : null, gone)}
+          </tr>
+        {/each}
+        {#if gone && v?.trending}
+          {@const C = v.trending}
+          <!-- the random comparison drawn for Trending on Solana -->
+          <tr class="cmp">
+            <td><b>{W.rows.random}</b><Help key="list-random" label={W.rows.random} tabbable={false} /></td>
+            <td class="r" data-label={W.cols.n}>{n(C.comparison.tokens)}</td>
+            {@render cells(C.comparison)}
+          </tr>
+        {/if}
+      </tbody>
+    </table>
+  </div>
+  {#if stale(rows) > 0}<p class="defs">{W.staleNote(stale(rows))}</p>{/if}
 {/snippet}
 
 {#if failed}
@@ -140,6 +189,7 @@
       {@const m = T.at['24h'].mean}
       {#if T.id === 'trending_pools'}
         <h1 id="verdict">{clear(T) ? (m < 0 ? W.headline.down(said(m)) : W.headline.up(said(m))) : W.headline.level}</h1>
+        {#if T.gone.of > 0 && T.at['24h'].still_trading}<p class="made">{W.headline.made(pct(T.gone.share), T.at['24h'].middle_still_trading ?? 0)}</p>{/if}
       {:else}
         <h1 id="verdict">{W.one.headline(W.one.hit[T.id] ?? T.id, clear(T) ? (m < 0 ? 'down' : 'up') : 'level', said(m))}</h1>
       {/if}
@@ -154,36 +204,16 @@
       <div class="empty1"><b>{card.from ? W.fillsH(card.from) : ''}</b><p>{W.fills}</p></div>
     {:else}
       <div class="bh"><h2 id="rc-h">{W.tableH}<Help key="rc" label={W.tableH} /></h2><span class="meta">{v.all} · {W.worstFirst}</span></div>
-      <div class="scrollx">
-        <table class="t rc">
-          <thead><tr>
-            <th scope="col">{W.cols.list}<Help key="col-list" label={W.cols.list} tabbable={false} /></th>
-            <th scope="col" class="r">{W.cols.n}<Help key="list-n" label={W.cols.n} tabbable={false} /></th>
-            <th scope="col" class="r">{W.cols.h1}<Help key="list-change" label={W.cols.h1} tabbable={false} /></th>
-            <th scope="col" class="r">{W.cols.h6}<Help key="list-change" label={W.cols.h6} tabbable={false} /></th>
-            <th scope="col" class="axis">{W.cols.d1}<Help key="list-range" label={W.cols.d1} tabbable={false} /><div class="fp ax"><span class="ax-ticks" aria-hidden="true">{#each ticks as t (t)}<span style:left="{(fx(t) / PW * 100).toFixed(2)}%">{t === 0 ? W.noChange : chg(t).replace('.0%', '%')}</span>{/each}</span><span class="v"></span></div></th>
-            <th scope="col" class="r">{W.cols.gone}<Help key="list-gone" label={W.cols.gone} tabbable={false} /></th>
-          </tr></thead>
-          <tbody>
-            {#each v.sorted as r (r.id)}
-              <tr>
-                <td><a href={`/list/${r.id}`}>{NAME[r.id] ?? r.id}</a>{#if r.id === 'new_pools'}<small>{W.ownRandom}</small>{/if}</td>
-                <td class="r" data-label={W.cols.n}>{n(r.tokens)}</td>
-                {@render cells(r, r.id === 'new_pools' ? null : (v.trending?.comparison.range_24h ?? null))}
-              </tr>
-            {/each}
-            {#if v.trending}
-              {@const C = v.trending}
-              <!-- the random comparison drawn for Trending on Solana -->
-              <tr class="cmp">
-                <td><b>{W.rows.random}</b><Help key="list-random" label={W.rows.random} tabbable={false} /></td>
-                <td class="r" data-label={W.cols.n}>{n(C.comparison.tokens)}</td>
-                {@render cells(C.comparison)}
-              </tr>
-            {/if}
-          </tbody>
-        </table>
-      </div>
+      {#if v.pools.length}
+        <h3 id="rc-pools">{W.poolsH}<Help key="rc-pools" label={W.poolsH} /></h3>
+        <p class="how">{W.poolsHow}</p>
+        {@render tbl(v.pools, true, W.poolsH)}
+      {/if}
+      {#if v.coins.length}
+        <h3 id="rc-coins">{W.coinsH}<Help key="rc-coins" label={W.coinsH} /></h3>
+        <p class="how">{W.coinsHow}</p>
+        {@render tbl(v.coins, false, W.coinsH)}
+      {/if}
       {#if v.sorted.some((r) => wide(r) && !few(r))}<p class="defs">{W.middleNote(v.sorted.filter((r) => wide(r) && !few(r)).map((r) => NAME[r.id] ?? r.id))}</p>{/if}
       <p class="defs">{W.defs(card.gone_rule)} <a href="/list/trending_pools">{W.rowLink}</a></p>
     {/if}
@@ -212,14 +242,20 @@
 {/if}
 
 <style>
-  table.rc :global(td.fig), table.rc th.axis { width: 38%; min-width: 300px; }
+  table.rc :global(td.fig), table.rc th.axis { width: 34%; min-width: 300px; }
+  /* the number columns' headings wrap, so the day-later scale keeps its width */
+  table.rc :global(td.r:not(.few)) { white-space: nowrap; }
+  table.rc th.r { white-space: normal; min-width: 5.5em; max-width: 8em; line-height: 18px; vertical-align: bottom; }
+  h3 { font: 600 17px/24px var(--serif, var(--sans)); margin: 26px 0 4px; }
+  .how { font: 400 14px/21px var(--sans); color: var(--soft); margin: 0 0 12px; max-width: 62em; }
+  .made { font: 400 19px/28px var(--sans); color: var(--ink); margin: 0 0 12px; max-width: 34em; }
   table.rc :global(.fp) { display: flex; align-items: center; gap: 14px; }
-  table.rc :global(.fp svg) { flex: 1 1 0; min-width: 0; width: 0; height: 28px; display: block; }
+  table.rc :global(.fp svg) { flex: 1 1 0; min-width: 280px; width: 0; height: 28px; display: block; }
   table.rc :global(.fp .v) { flex: none; width: 9.5em; text-align: right; }
   table.rc :global(.fp .v small) { display: block; }
   table.rc :global(.fp .v b), table.rc :global(.fp .v small) { white-space: nowrap; }
   table.rc .fp.ax { margin-top: 4px; }
-  .ax-ticks { flex: 1 1 0; position: relative; height: 16px; display: block; }
+  .ax-ticks { flex: 1 1 0; min-width: 280px; position: relative; height: 16px; display: block; }
   .ax-ticks span { position: absolute; top: 0; transform: translateX(-50%); font: 400 12px/16px var(--sans); color: var(--soft); white-space: nowrap; }
   table.rc :global(.fp-band) { fill: var(--ink); opacity: 0.07; }
   table.rc :global(.fp-zero) { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
