@@ -45,7 +45,7 @@ func (r *Renderer) glyph(img *image.RGBA, shapes []Shape, x, y, s float64, c col
 	r.shapes(img, shapes, 24, x, y, s, c, 1.75)
 }
 
-// ---- Result: Tare's review card (the prototype's .sc2) -------------------------------------------------
+// ---- Result: Tare's review card -------------------------------------------------
 
 type resultGeometry struct {
 	kTop, kBottom                       float64
@@ -194,7 +194,7 @@ func (r *Renderer) drawResult(c Card, s Size) (*image.RGBA, error) {
 	}
 
 	// Where it went: a title, then one row per finding, each with its trend glyph. The foot moves down to make
-	// room (as the prototype's card does) but always keeps 20 px under it; a row that would pass that is left out.
+	// room but always keeps 20 px under it; a row that would pass that is left out.
 	natural, footLine := r.footTop(g, H)
 	limit := float64(H) - 20 - footLine - 20 - 1 // the lowest the foot's rule may sit
 	if f := c.Findings; f != nil && (f.Title != "" || len(f.Items) > 0 || f.Empty != "") {
