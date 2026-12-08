@@ -1,7 +1,7 @@
 // Package quota counts CoinGecko calls per loop per UTC day and refuses a
 // call over the loop's ceiling before it is sent.
 //
-// The hosts are Half-Life's loops (coingecko-discovery, coingecko-reader, ...).
+// The hosts are Reckoner's loops (coingecko-discovery, coingecko-reader, ...).
 package quota
 
 import (

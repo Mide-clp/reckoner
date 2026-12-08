@@ -17,7 +17,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/collect"
 )
 
-// runProbe makes one call per CoinGecko endpoint Half-Life reads (about
+// runProbe makes one call per CoinGecko endpoint Reckoner reads (about
 // twenty in all) and prints what its parsers made of each answer, plus the
 // answer's field names (never values), so each parser can
 // be checked before the loops write anything. It needs no database.

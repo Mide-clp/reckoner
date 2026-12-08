@@ -15,7 +15,7 @@ import (
 )
 
 // runProbeBackfill checks if a later search finds old launches without bias.
-// It uses a pump.fun half-hour that Half-Life followed live: 2 Dec 20:30 to
+// It uses a pump.fun half-hour that Reckoner followed live: 2 Dec 20:30 to
 // 21:00 UTC, 100 pools, 97 dead after a day. It reads the megafilter for the
 // same half-hour, up to 40 pages. It counts how many of our pools come back,
 // with the dead ones apart. It also counts our dead pools that pools/multi

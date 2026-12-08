@@ -1,4 +1,4 @@
-// Package api serves Half-Life's read routes, the few admin writes and the
+// Package api serves Reckoner's read routes, the few admin writes and the
 // static web app.
 package api
 

@@ -1,5 +1,5 @@
 // Verify an edition in the browser: work out the SHA-256 of the file as served, and read the memo of the transaction
-// Half-Life wrote to Solana, straight from a public Solana RPC. Nothing is sent to Half-Life but the file download.
+// Reckoner wrote to Solana, straight from a public Solana RPC. Nothing is sent to Reckoner but the file download.
 
 export async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', bytes);

@@ -75,7 +75,7 @@ type PadInfo struct {
 	SampledShare *float64 `json:"sampled_share"`
 	// BornEstimate is how many tokens the launchpad's venues made in the
 	// cohort week, estimated from the sampled share; N is how many of them
-	// Half-Life followed.
+	// Reckoner followed.
 	BornEstimate *int `json:"born_estimate"`
 }
 

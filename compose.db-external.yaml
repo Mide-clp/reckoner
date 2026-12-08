@@ -1,4 +1,4 @@
-# External database for Half-Life: lay over compose.yaml (COMPOSE_FILE in .env).
+# External database for Reckoner: lay over compose.yaml (COMPOSE_FILE in .env).
 # From the platform's db-modes recipe, with the platform's nightly backup and no empty data/postgres folder.
 services:
   data-init:

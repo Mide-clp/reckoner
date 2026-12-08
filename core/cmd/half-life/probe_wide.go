@@ -16,7 +16,7 @@ import (
 
 // runProbeWide sizes a sweep of Solana pools by money: how many Solana
 // pools hold each amount of money (by the last page that still answers),
-// and which sort orders the megafilter takes, beside Half-Life's own calls
+// and which sort orders the megafilter takes, beside Reckoner's own calls
 // yesterday and today. It prints counts and field names only.
 func runProbeWide(ctx context.Context, cfg Config) error {
 	if cfg.CGKey() == "" {
@@ -37,7 +37,7 @@ func runProbeWide(ctx context.Context, cfg Config) error {
 			_ = db.QueryRow(ctx, `select coalesce(sum(calls) filter (where day = (now() at time zone 'utc')::date), 0),
 				coalesce(sum(calls) filter (where day = (now() at time zone 'utc')::date - 1), 0)
 				from api_calls where host like 'coingecko-%' and host <> 'coingecko-app'`).Scan(&today, &yday)
-			fmt.Printf("== Half-Life's loops: %d calls yesterday (UTC), %d today so far\n", yday, today)
+			fmt.Printf("== Reckoner's loops: %d calls yesterday (UTC), %d today so far\n", yday, today)
 			db.Close()
 		}
 	}

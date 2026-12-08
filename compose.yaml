@@ -1,6 +1,6 @@
 # cp .env.example .env && docker compose up
 #
-# With no CoinGecko key Half-Life shows one setup page naming the keys it
+# With no CoinGecko key Reckoner shows one setup page naming the keys it
 # needs. With a key in the keys folder (or .env) it collects live, makes
 # its edition publisher key on first start (the address to fund is in the
 # log), freezes an edition every Monday and writes its memo to Solana.

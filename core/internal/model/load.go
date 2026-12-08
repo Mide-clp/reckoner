@@ -1,4 +1,4 @@
-// Package model reads what Half-Life stored, as of a time. Every query is
+// Package model reads what Reckoner stored, as of a time. Every query is
 // bounded by the as_of parameter; none reads the clock. The same reader feeds the
 // live tables and the frozen editions, so an edition rebuilt from the same
 // database gives the same bytes.

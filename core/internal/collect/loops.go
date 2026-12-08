@@ -1,4 +1,4 @@
-// Package collect names Half-Life's background loops, their schedules and
+// Package collect names Reckoner's background loops, their schedules and
 // their daily CoinGecko call ceilings, and reports their state.
 package collect
 

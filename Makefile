@@ -1,4 +1,4 @@
-# Half-Life. A rename is one change: the display name lives in
+# Reckoner. A rename is one change: the display name lives in
 # core/internal/app/app.go; these are the build names.
 BINARY  ?= half-life
 PROJECT ?= half-life

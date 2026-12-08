@@ -15,7 +15,7 @@ import (
 
 const sol = clients.CGNetworkSolana
 
-// TokenInfo is what Half-Life reads from a token's info.
+// TokenInfo is what Reckoner reads from a token's info.
 type TokenInfo struct {
 	Address         string
 	Name            string

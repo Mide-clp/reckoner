@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// venues is How it works' list of launchpads: every launchpad Half-Life
+// venues is How it works' list of launchpads: every launchpad Reckoner
 // knows, how it was found, whether it is read now, and its tokens so far.
 func (s *Server) venues(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.DB.Query(r.Context(), `select p.id, p.name, coalesce(p.venue, p.dex_ids[1]), coalesce(p.origin, 'configured'), p.added_at, coalesce(p.active, true),

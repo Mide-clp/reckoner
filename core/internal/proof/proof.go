@@ -3,7 +3,7 @@
 // else; the platform's inspector checks that before it is signed, and the
 // RPC simulates it before it is sent.
 //
-// Half-Life never makes or funds a mainnet key. A mainnet memo is sent
+// Reckoner never makes or funds a mainnet key. A mainnet memo is sent
 // only with a key file the operator provides; tests and the drill use an
 // ephemeral key made in memory on devnet.
 package proof

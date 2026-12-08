@@ -168,7 +168,7 @@ func (s *Store) SignOut(ctx context.Context, r *http.Request) error {
 	return err
 }
 
-// DeleteData removes everything Half-Life holds about wallet and stops
+// DeleteData removes everything Reckoner holds about wallet and stops
 // collecting it: early buys, the buyer row, preferences, follows and
 // sessions.
 func (s *Store) DeleteData(ctx context.Context, wallet string) error {

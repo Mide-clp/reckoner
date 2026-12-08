@@ -1,6 +1,6 @@
-// Package cg is how Half-Life's loops call CoinGecko. The calls come from
+// Package cg is how Reckoner's loops call CoinGecko. The calls come from
 // the platform (platform/go/clients, v0.2 onchain methods). This package adds
-// what Half-Life needs around each call:
+// what Reckoner needs around each call:
 //   - it checks the pause switch and the loop's daily ceiling before the call;
 //   - it never keeps the answer in memory;
 //   - it gives the answer's fingerprint to a recorder;

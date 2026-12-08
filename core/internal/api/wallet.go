@@ -240,7 +240,7 @@ func (s *Server) matchBuys(r *http.Request, ts []cg.WalletTrade) (map[string]any
 }
 
 // otherBuy is one token bought while on no list, with every buy of it
-// summed: named from Half-Life's own launch or coin records when it has
+// summed: named from Reckoner's own launch or coin records when it has
 // them, with the launchpad it came from.
 type otherBuy struct {
 	Mint    string    `json:"mint"`
@@ -318,7 +318,7 @@ func (s *Server) walletNarratives(w http.ResponseWriter, r *http.Request) {
 	}
 	out["read_at"] = at
 	out["total"] = max(total, len(hs))
-	// the first launch Half-Life checked, for "launched before"
+	// the first launch Reckoner checked, for "launched before"
 	var from *time.Time
 	if err := s.DB.QueryRow(r.Context(), `select min(born_at) from launches`).Scan(&from); err == nil && from != nil {
 		out["launches_from"] = from.UTC().Format("2006-01-02")
@@ -331,7 +331,7 @@ func (s *Server) walletNarratives(w http.ResponseWriter, r *http.Request) {
 const TradingLine = 5000.0
 
 // holding is one token the wallet holds, in one of three groups: named (a
-// coin in a narrative Half-Life named), listed (a CoinGecko coin in none),
+// coin in a narrative Reckoner named), listed (a CoinGecko coin in none),
 // unlisted (no CoinGecko coin page).
 type holding struct {
 	Mint     string     `json:"mint,omitempty"`
@@ -342,9 +342,9 @@ type holding struct {
 	Coin     string     `json:"coin,omitempty"`
 	Native   bool       `json:"native,omitempty"`
 	Calls    []int64    `json:"calls,omitempty"`      // the named narratives it is in
-	Groups   []string   `json:"categories,omitempty"` // CoinGecko categories Half-Life reads that hold it
-	Pad      *padRef    `json:"launchpad,omitempty"`  // the launchpad it came from, when Half-Life followed its launch
-	PoolUSD  *float64   `json:"pool_usd,omitempty"`   // its pool money: at Half-Life's last check when it has one (Checked set), else now
+	Groups   []string   `json:"categories,omitempty"` // CoinGecko categories Reckoner reads that hold it
+	Pad      *padRef    `json:"launchpad,omitempty"`  // the launchpad it came from, when Reckoner followed its launch
+	PoolUSD  *float64   `json:"pool_usd,omitempty"`   // its pool money: at Reckoner's last check when it has one (Checked set), else now
 	Checked  *time.Time `json:"checked_at,omitempty"`
 	Trading  *bool      `json:"trading,omitempty"` // pool money at or over TradingLine at the last check
 }
@@ -477,9 +477,9 @@ func (s *Server) matchHoldings(r *http.Request, hs []cg.Holding) (map[string]any
 const DustUSD = 1.0
 
 // wholeHolding is every holding, largest first: named coins with their
-// narratives, listed coins with the CoinGecko categories Half-Life reads
+// narratives, listed coins with the CoinGecko categories Reckoner reads
 // that hold them, and unlisted tokens with the launchpad they came from and
-// their pool money at Half-Life's last check.
+// their pool money at Reckoner's last check.
 func (s *Server) wholeHolding(ctx context.Context, hs []cg.Holding, coinOf map[string]string, in map[string][]int64) ([]holding, error) {
 	out := make([]holding, 0, len(hs))
 	var listed, unlisted []string
@@ -566,7 +566,7 @@ func (s *Server) wholeHolding(ctx context.Context, hs []cg.Holding, coinOf map[s
 		case "listed":
 			x.Groups = groups[x.Coin]
 		case "unlisted":
-			// Half-Life's own last check when it followed the launch, else
+			// Reckoner's own last check when it followed the launch, else
 			// the pool money read with the balance, now
 			x.PoolUSD = pools[x.Mint]
 			if l, ok := launches[x.Mint]; ok {

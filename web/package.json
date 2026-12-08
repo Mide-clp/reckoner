@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Half-Life's reader screens: This week, Launchpads and Weekly editions. A static app the core serves.",
+  "description": "Reckoner's reader app: Lists, Launchpads, Narratives and daily editions. A static app the core serves.",
   "scripts": {
     "dev": "vite dev --port 18803 --strictPort",
     "build": "vite build",

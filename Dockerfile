@@ -1,4 +1,4 @@
-# Half-Life: one image, the Go core with the reader app baked in.
+# Reckoner: one image, the Go core with the reader app baked in.
 ARG GO_VERSION=1.26
 ARG NODE_VERSION=22
 

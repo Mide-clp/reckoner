@@ -1,4 +1,4 @@
-// Package store opens the database and applies Half-Life's migrations.
+// Package store opens the database and applies Reckoner's migrations.
 package store
 
 import (

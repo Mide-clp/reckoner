@@ -30,7 +30,7 @@ type Pool struct {
 	MigratedTo string
 }
 
-// FromCG reads the fields Half-Life uses from one platform pool resource.
+// FromCG reads the fields Reckoner uses from one platform pool resource.
 // Ok is false for a pool without an address or base token.
 func FromCG(r clients.CGResource[clients.CGPoolAttrs]) (Pool, bool) {
 	a := r.Attributes

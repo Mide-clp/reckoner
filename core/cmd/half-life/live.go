@@ -83,7 +83,7 @@ func firstWait(last time.Time, known bool, d time.Duration, now time.Time) time.
 // startLive starts the collection loops and the presses.
 func (c *core) startLive(ctx context.Context) error {
 	clients.UserAgent = app.UserAgent
-	pc := clients.NewClients("") // no snapshot store: Half-Life keeps fingerprints in responses
+	pc := clients.NewClients("") // no snapshot store: Reckoner keeps fingerprints in responses
 	pc.HTTP.UserAgent = app.UserAgent
 	// both keys are read from their files again before every use
 	d := &collect.Deps{DB: c.db, CG: cg.New(pc.HTTP, c.cfg.CGKey), RPC: c.mainnetRPC, Chain: chainReader(c.cfg), DailyCalls: c.cfg.DailyCalls}

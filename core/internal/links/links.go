@@ -1,7 +1,7 @@
 // Package links builds the outside links on a pool page.
 //
 // Links to Solscan, GeckoTerminal and CoinGecko:
-// Half-Life does not rate or trade, so the RugCheck, Jupiter, Birdeye and
+// Reckoner does not rate or trade, so the RugCheck, Jupiter, Birdeye and
 // DexScreener links are left out, as are CoinMarketCap, stocks and DefiLlama.
 package links
 

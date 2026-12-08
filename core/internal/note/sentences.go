@@ -23,7 +23,7 @@ type Sentence struct {
 // Copy is the text Copy sentence puts on the clipboard.
 func (s Sentence) Copy() string { return s.Text + " " + s.SourceLine }
 
-// SourceLine is "Half-Life, as read 9 December 2026. Data provided by CoinGecko. On-chain data provided by GeckoTerminal."
+// SourceLine is "Reckoner, as read 9 December 2026. Data provided by CoinGecko. On-chain data provided by GeckoTerminal."
 func SourceLine(asOf time.Time, _ string) string {
 	return fmt.Sprintf("%s, as read %s. %s.", app.Name, Date(asOf), app.Attribution)
 }
