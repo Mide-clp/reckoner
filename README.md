@@ -10,6 +10,16 @@ Reckoner records what happened after a Solana token was listed, launched or name
 - **Daily editions.** Each night it seals the day before into one file. The file's fingerprint is written to Solana, so anyone can check that it was not changed later.
 - **Your wallet.** Paste a Solana wallet address to see which of its buys were on a list, and which narratives its coins are in. Nothing is signed, and the address is not kept.
 
+## What it looks like
+
+The live pages on 8 December 2026, signed out.
+
+| | |
+|---|---|
+| ![Lists: what happened to tokens a day after they hit each list](screenshots/lists.png) | ![Launchpads: how many new tokens still trade after each age](screenshots/launchpads.png) |
+| ![One launchpad: pump.fun's launches, moves and survival](screenshots/launchpad.png) | ![Narratives: coin groups against Bitcoin since they were named](screenshots/narratives.png) |
+| ![A daily edition, sealed on Solana, with its Verify button](screenshots/edition.png) | ![A launchpad page on a phone](screenshots/phone.png) |
+
 ## What you need
 
 - Docker, and Docker Compose 2.24.4 or later. The compose files use `env_file` with `required` and `!override`, which need that version.

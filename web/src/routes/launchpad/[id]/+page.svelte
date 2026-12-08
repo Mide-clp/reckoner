@@ -430,8 +430,8 @@
 
 <style>
   .top { padding-bottom: 20px; }
-  .crumb { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font: 400 14px/20px var(--sans); color: var(--soft); }
-  .crumb select { font: 500 14px/20px var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 4px 8px; max-width: 60vw; }
+  .crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; font: 400 14px/20px var(--sans); color: var(--soft); }
+  .crumb select { font: 500 14px/20px var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 4px 8px; max-width: 60vw; min-width: 0; }
   h1 span { display: block; font-size: 0.62em; line-height: 1.35; margin-top: 10px; letter-spacing: 0; }
   .facts { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 16px 0 0; font: 400 14px/20px var(--sans); color: var(--soft); }
   .tick { display: inline-flex; align-items: center; gap: 6px; }
