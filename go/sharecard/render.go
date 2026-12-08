@@ -61,7 +61,7 @@ type Options struct {
 }
 
 // Version changes whenever a release draws the same card differently, so cached images are drawn again.
-const Version = "1"
+const Version = "2"
 
 // New checks the theme (colours parse, fonts load) and returns its renderer.
 func New(t Theme, o Options) (*Renderer, error) {

@@ -171,6 +171,29 @@ var reckonerSpan = func() sharecard.Card {
 	return c
 }()
 
+// The DeFi card of 7 Dec: up 5.4% in 3 points on a 30-day span; the line rises through the top-left corner, so
+// the start label goes to the bottom.
+var reckonerRise = sharecard.Card{
+	Layout:   sharecard.Statement,
+	Promise:  "What happened next, on Solana.",
+	Kicker:   "DeFi, named on 5 December 2026",
+	Headline: "Since it was named, its coins are up 5.4% against Bitcoin.",
+	Emphasis: "up 5.4%",
+	Trend:    "up",
+	Sub:      "0 of 3 warning signs hit. Counted on the 40 coins it had that day.",
+	Chart:    &sharecard.Chart{Kind: sharecard.LineChart, Start: "Named 5 Dec", Ref: "Bitcoin", Span: 30, Points: []float64{0, 0.031, 0.054}},
+	Source:   "Price data by CoinGecko",
+	Chip:     "Sample data",
+}
+
+// A line that runs through both of the label's places: the label sits on a knock-out where it crosses less.
+var reckonerBoth = func() sharecard.Card {
+	c := reckonerRise
+	c.Chart = &sharecard.Chart{Kind: sharecard.LineChart, Start: "Named 5 Dec", Ref: "Bitcoin", Span: 30,
+		Points: []float64{0, 0.08, -0.08, 0.06, -0.02}}
+	return c
+}()
+
 func renderer(t *testing.T, th sharecard.Theme, o sharecard.Options) *sharecard.Renderer {
 	t.Helper()
 	r, err := sharecard.New(th, o)
@@ -196,6 +219,8 @@ func TestGolden(t *testing.T) {
 		{"reckoner-narrative", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerNarrative }},
 		{"reckoner-note", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerNote }},
 		{"reckoner-span", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerSpan }},
+		{"reckoner-rise", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerRise }},
+		{"reckoner-both", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerBoth }},
 	}
 	for _, tc := range cases {
 		r := renderer(t, tc.theme, sharecard.Options{})
