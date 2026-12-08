@@ -20,10 +20,10 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// Take counts one call to host for today (UTC) when the day's count is
-// under ceiling, and answers whether the call may go ahead and the count
-// after it. A database error refuses the call: an uncounted call could
-// spend the operator's allowance blind.
+// Take counts one call to host for today (UTC) when the day's count is under
+// ceiling. It returns whether the call can go, and the count after it. A
+// database error refuses the call. An uncounted call can spend the daily
+// allowance without a record.
 func Take(ctx context.Context, q Querier, host string, ceiling int) (bool, int, error) {
 	var n int
 	err := q.QueryRow(ctx, `insert into api_calls (day, host, calls) values ((now() at time zone 'utc')::date, $1, 1)

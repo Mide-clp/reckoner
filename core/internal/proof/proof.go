@@ -107,11 +107,10 @@ func (p *Publisher) Build(ctx context.Context, memo string) (*wallet.Transaction
 // ErrExpired is returned when the blockhash expired before the memo landed.
 var ErrExpired = errors.New("the memo did not land before its blockhash expired")
 
-// Send simulates, sends and waits for the memo to be confirmed, sending
-// the same bytes again while it waits. sent is called with the signature
-// and the blockhash's last valid height as soon as they are known (before
-// the first send), so a crash after sending leaves both on record and
-// Recheck can settle the memo later.
+// Send simulates the memo, sends it and waits for confirmation. While it
+// waits, it sends the same bytes again. It calls sent with the signature and
+// the last valid height of the blockhash before the first send. Thus after a
+// crash, both values are on record, and Recheck can settle the memo later.
 func (p *Publisher) Send(ctx context.Context, memo string, sent func(sig string, lastValid uint64)) (*Landed, error) {
 	tx, last, err := p.Build(ctx, memo)
 	if err != nil {
@@ -225,9 +224,9 @@ const (
 	FailedOnChain                // landed with an error: it may be sent again
 )
 
-// Recheck settles a memo sent earlier from its signature and the last
-// valid height of its blockhash (0 when unknown, which is never taken as
-// dropped).
+// Recheck settles a memo sent earlier, from its signature and the last valid
+// height of its blockhash. A height of 0 means unknown. Recheck never takes
+// an unknown height as dropped.
 func Recheck(ctx context.Context, rpc RPC, signature string, lastValid uint64) (Outcome, *Landed, error) {
 	sig, err := wallet.ParseSignature(signature)
 	if err != nil {

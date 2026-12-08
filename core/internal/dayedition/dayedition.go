@@ -1,8 +1,7 @@
-// Package dayedition is the daily edition: once a UTC day is over, what
-// was recorded for it on Lists, Launchpads and Narratives is written to one
-// file, and the file's SHA-256 goes to Solana as one memo. The file holds
-// only what was recorded by twenty past midnight; a gap in the day is named
-// and never filled in later.
+// Package dayedition is the daily edition. After a UTC day ends, the day's
+// records for Lists, Launchpads and Narratives go to one file. The file's
+// SHA-256 goes to Solana as one memo. The file holds only what was recorded
+// by 00:20 UTC. The edition names each gap in the day and never fills it.
 package dayedition
 
 import (

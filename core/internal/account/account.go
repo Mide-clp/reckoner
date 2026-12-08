@@ -1,7 +1,7 @@
-// Package account is sign-in with a Solana wallet: a nonce, a plain
-// message the wallet signs, an ed25519 check, and a session cookie that is
-// HttpOnly and SameSite=Strict, of which only the SHA-256 is stored. It
-// also deletes a wallet's data on request.
+// Package account is sign-in with a Solana wallet. The wallet signs a plain
+// message with a nonce, and the server checks the ed25519 signature. The
+// session cookie is HttpOnly and SameSite=Strict. Only its SHA-256 is stored.
+// The package also deletes a wallet's data when the wallet asks.
 package account
 
 import (

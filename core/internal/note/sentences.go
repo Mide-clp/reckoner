@@ -10,9 +10,10 @@ import (
 	"github.com/mide-clp/half-life/core/internal/lifetable"
 )
 
-// Sentence is what goes under a chart: the text (one or two sentences, each
-// MaxSentence runes or fewer), the source line Copy sentence appends, and
-// the ids of the figures every number in the text came from.
+// Sentence is the text under a chart. It holds:
+//   - the text: one or two sentences, each MaxSentence runes or fewer;
+//   - the source line that Copy sentence appends;
+//   - the ids of the figures that give each number in the text.
 type Sentence struct {
 	Text       string   `json:"text"`
 	SourceLine string   `json:"source_line"`

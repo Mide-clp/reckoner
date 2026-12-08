@@ -97,7 +97,7 @@ type Window struct {
 }
 
 // Filter is the megafilter query for w read at now. pool_created_hour
-// bounds a pool's age in hours and takes fractions (checked 3 Dec 2026),
+// bounds a pool's age in hours and takes fractions,
 // so page 1 starts at the window's end; the bounds are rounded outward to
 // a thousandth of an hour (3.6 s) and the caller keeps only pools created
 // inside [From, To).
@@ -125,9 +125,9 @@ func (k *Caller) Megafilter(ctx context.Context, w Window, now time.Time) ([]Poo
 	return fromList(l), len(l.Data), r, nil
 }
 
-// Sweep is a request for Solana pools on any venue whose reserve is at
-// least Floor dollars now, in Sort order (newest first when empty); Old,
-// when set, bounds a pool's age in hours.
+// Sweep is a request for Solana pools on any venue with a reserve of at
+// least Floor dollars now. Results come in Sort order, newest first when Sort
+// is empty. When Old is set, it bounds a pool's age in hours.
 type Sweep struct {
 	Floor float64
 	Old   float64

@@ -1,10 +1,10 @@
-// Package cg is how Half-Life's loops call CoinGecko. The calls themselves
-// are the platform's (platform/go/clients, v0.2 onchain methods); this
-// package adds what Half-Life needs around each one: the pause switch and
-// the loop's daily ceiling are asked before the call is sent, the answer is
-// never memoised, its fingerprint is handed to a recorder, and the
-// platform's JSON:API shapes are turned into the few fields the life tables
-// use.
+// Package cg is how Half-Life's loops call CoinGecko. The calls come from
+// the platform (platform/go/clients, v0.2 onchain methods). This package adds
+// what Half-Life needs around each call:
+//   - it checks the pause switch and the loop's daily ceiling before the call;
+//   - it never keeps the answer in memory;
+//   - it gives the answer's fingerprint to a recorder;
+//   - it turns the platform's JSON:API shapes into the fields the life tables use.
 package cg
 
 import (

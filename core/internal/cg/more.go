@@ -53,7 +53,7 @@ func (k *Caller) TokenInfo(ctx context.Context, mint string) (*TokenInfo, *clien
 }
 
 // authority normalises an authority field: "", "no", "none" mean none.
-// CoinGecko sends "no" for none (seen 3 Dec 2026) or the address.
+// CoinGecko sends "no" for none, or the address.
 func authority(s *string) *string {
 	if s == nil {
 		return nil
@@ -124,7 +124,8 @@ type LiquidityEvent struct {
 
 // LiquidityEvents reads a pool's latest liquidity adds and removals (one
 // page of 50). CoinGecko documents the endpoint for PumpSwap and Meteora
-// DAMM v2 pools only. The platform's shape carries no event time field, so the time is read from block_timestamp in the body.
+// DAMM v2 pools only. The platform's shape has no event time field.
+// Thus the time comes from block_timestamp in the body.
 func (k *Caller) LiquidityEvents(ctx context.Context, pool string) ([]LiquidityEvent, *clients.Resp, error) {
 	var l *clients.CGLiquidityEvents
 	r, err := k.do(ctx, "liquidity events", func(ctx context.Context) (r *clients.Resp, err error) {
@@ -151,9 +152,8 @@ func (k *Caller) LiquidityEvents(ctx context.Context, pool string) ([]LiquidityE
 // Named is an id and a name (a dex or an onchain category).
 type Named struct{ ID, Name string }
 
-// Dexes reads one page of Solana's venues. The list fit on one page on
-// 3 Dec 2026 and a page past the last answers 400, so callers stop when
-// More says there is no next page.
+// Dexes reads one page of Solana's venues. A page past the last answers
+// 400. Thus callers stop when More says that there is no next page.
 func (k *Caller) Dexes(ctx context.Context, page int) ([]Named, *clients.Resp, error) {
 	var l *clients.CGDexes
 	r, err := k.do(ctx, "dexes", func(ctx context.Context) (r *clients.Resp, err error) {
@@ -239,8 +239,8 @@ func More(r *clients.Resp) bool {
 }
 
 // FearGreed reads the latest Fear and Greed value (0-100). The platform does
-// not carry this endpoint. On 3 Dec 2026 /global/fear_and_greed_chart
-// answered {"fear_and_greed": [[time, value], ...]} on the operator's plan.
+// not carry this endpoint. /global/fear_and_greed_chart answers
+// {"fear_and_greed": [[time, value], ...]}.
 func (k *Caller) FearGreed(ctx context.Context) (*int, *clients.Resp, error) {
 	var doc struct {
 		Pairs [][]clients.CGDec `json:"fear_and_greed"`

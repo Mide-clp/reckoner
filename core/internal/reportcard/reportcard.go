@@ -1,9 +1,12 @@
-// Package reportcard builds a list's report card: from each
+// Package reportcard builds a list's report card. It starts from each
 // token's first appearance on a list and its readings 1, 6 and 24 hours
-// later, it gives the average price change at each horizon, a bootstrap
-// 95% range for the 24-hour average, and the share of tokens gone within
-// 24 hours. The same card is built for the comparison draws so the two can
-// be read side by side. No database, no network.
+// later. It gives:
+//   - the average price change at each horizon;
+//   - a bootstrap 95% range for the 24-hour average;
+//   - the share of tokens gone within 24 hours.
+//
+// It builds the same card for the comparison draws, so both read side by
+// side. It uses no database and no network.
 package reportcard
 
 import (
@@ -47,8 +50,9 @@ type Token struct {
 	Readings []Reading
 }
 
-// WideRange is the width of a likely range, in points over 100 (5 = 500
-// points), past which a list is said by its middle token, not its average.
+// WideRange is a limit on the width of a likely range, in points over 100
+// (5 = 500 points). Past this width, a list shows its middle token, not its
+// average.
 const WideRange = 5.0
 
 // Wide says whether c's day-later range is so wide that its middle token
@@ -131,15 +135,14 @@ func Compare(list, control []Token, seed uint64) Comparison {
 	return out
 }
 
-// changes returns price_h/price_0 - 1 for each token with a starting price
+// changes returns price_h/price_0 - 1 for each token with a start price
 // above 0 and an ok or late reading at h with a price above 0.
 //
-// A pool found holding under $1,000 at h, or at an earlier reading, counts
-// as -100%: a buyer could no longer sell for much, and the price a nearly
-// empty pool reports is not a price anyone could get (on 5 Dec drained
-// pools read 27,000 times their start one hour later, and others a
-// ten-thousandth of it). The reading must exist at h, so tokens not yet
-// read at h are not counted there.
+// A pool with under $1,000 at h, or at an earlier reading, counts as -100%.
+// A buyer cannot sell for much from it. Also, a nearly empty pool reports
+// a price that nobody can get. Such pools can read 27,000 times their start
+// one hour later, or a ten-thousandth of it. The reading must exist at h.
+// Thus a token without a reading at h is not counted there.
 func changes(ts []Token, h string) []float64 {
 	var out []float64
 	for _, t := range ts {
@@ -179,18 +182,21 @@ func (t Token) drainedBy(h string) bool {
 	return false
 }
 
-// gone counts tokens gone within 24 hours and the tokens it is taken over.
+// gone counts the tokens gone within 24 hours, and the tokens it counts over.
 //
-// A token is gone when any ok or late reading at 1h, 6h or 24h shows pool
-// money under $1,000, or at or below 10% of its pool money at first
-// appearance (it lost 90% or more). A token counts in the denominator when
-// it has a starting pool money, its 24h reading has been taken (read or
-// missed, not still due), and it either has a usable 24h reading with pool
-// money or was already gone at an earlier reading. A token under a day old
-// is left out even when it is already gone: counting the early deaths
-// before the survivors are a day old would overstate the share. Tokens with no pool
-// money (CoinGecko coins, Reserve0 nil) are left out. Missing readings are
-// never counted as gone: a token whose only later readings are missing is
+// A token is gone when an ok or late reading at 1h, 6h or 24h shows one of:
+//   - pool money under $1,000;
+//   - pool money at 10% or less of its value at first appearance (a 90% loss).
+//
+// A token counts in the denominator when all of these are true:
+//   - it has a starting pool money;
+//   - its 24h reading is taken (read or missed, not still due);
+//   - it has a usable 24h reading with pool money, or it was gone at an earlier reading.
+//
+// A token under a day old is left out, even when it is gone. Early deaths
+// counted before the survivors are a day old overstate the share. Tokens
+// without pool money (CoinGecko coins, Reserve0 nil) are left out. A missing
+// reading never counts as gone. A token with only missing later readings is
 // left out, not counted as dead.
 func gone(ts []Token) (n, of int) {
 	for _, t := range ts {
@@ -206,9 +212,10 @@ func gone(ts []Token) (n, of int) {
 	return n, of
 }
 
-// goneAt is one token's answer: gone at any reading so far, known when it
-// has pool money and is either gone or has a usable 24h reading, and old
-// when its 24h reading has been taken (read or missed, not still due).
+// goneAt is the result for one token:
+//   - gone: gone at any reading so far;
+//   - known: it has pool money, and it is gone or has a usable 24h reading;
+//   - old: its 24h reading is taken (read or missed, not still due).
 func (t Token) goneAt() (isGone, known, old bool) {
 	if t.Reserve0 == nil {
 		return false, false, false
@@ -326,10 +333,10 @@ const Slack = 10.0
 // impossible reports a pool reading whose price rose far more than its pool
 // money allows. In a constant-product pool the price moves with the square
 // of the pool money (SOL's own price aside), and pulling liquidity lowers
-// the money without raising the price. On 5 Dec every Trending reading kept
-// to between 0.7 and 2.2 times that bound but one, at 5,884 times (16,346
-// times its start with its pool money up 1.7 times), which alone put the
-// 1-hour average at +3,229%. Such a reading is left out, like a missing one.
+// the money without raising the price. Real Trending readings stay
+// between 0.7 and 2.2 times that bound. One reading at 5,884 times the
+// bound alone moves the 1-hour average to +3,229%. Thus such a reading is
+// left out, like a missing one.
 func impossible(t Token, r Reading) bool {
 	if t.Reserve0 == nil || r.Reserve == nil || *t.Reserve0 <= 0 || *r.Reserve <= 0 || t.Price0 == nil || r.Price == nil {
 		return false

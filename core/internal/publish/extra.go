@@ -343,11 +343,11 @@ func (r *Result) computeBuyers() {
 	r.computeBands()
 }
 
-// computeBands ranks wallets on launches born before the cohort week and
-// reports each tenth on launches born from it on: the
-// top of a ranking always beats the average of what it was ranked on, so
-// the bands are tested on launches the ranking never saw. The base is the
-// later launches with a recorded early buy, not all launches.
+// computeBands ranks wallets on launches born before the cohort week. It
+// reports each tenth on launches born in the cohort week or later. The top of
+// a ranking always beats the average of its own data. Thus the bands are
+// tested on launches that the ranking did not see. The base is the later
+// launches with a recorded early buy, not all launches.
 func (r *Result) computeBands() {
 	cut := r.Cohort.From
 	type rec struct{ rk, rn, tk, tn int }

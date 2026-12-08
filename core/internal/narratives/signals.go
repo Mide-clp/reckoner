@@ -1,10 +1,12 @@
-// Package narratives is the pure maths behind the narratives page: each
-// kept Solana sector's share of the tracked sectors, its change over 7
-// days, its move against SOL over 30 days and its value indexed to 100.
+// Package narratives is the pure maths behind the narratives page. For each
+// kept Solana sector, it gives:
+//   - the sector's share of the tracked sectors;
+//   - the change in that share over 7 days;
+//   - the move against SOL over 30 days;
+//   - the basket value, indexed to 100 against SOL.
 //
-// The moves are measured against SOL, and each basket is indexed to 100
-// against it. Half-Life keeps solana-meme and the Solana ecosystem
-// categories, as a fixed list (the sectors table).
+// Half-Life keeps solana-meme and the Solana ecosystem categories, as a fixed
+// list (the sectors table).
 package narratives
 
 import (
@@ -62,9 +64,9 @@ func Shares(all map[string]Series, day time.Time) map[string]float64 {
 	return out
 }
 
-// ShareChange is the change in a sector's share, in percentage points,
-// over n days ending at day, computed from two stored snapshots (never from
-// CoinGecko's own change field). ok is false without both readings.
+// ShareChange is the change in a sector's share over n days to day, in
+// percentage points. It uses two stored snapshots, never CoinGecko's own
+// change field. ok is false when one of the readings is missing.
 func ShareChange(all map[string]Series, id string, day time.Time, n int) (pts float64, ok bool) {
 	now := Shares(all, day)
 	then := Shares(all, back(day, n))

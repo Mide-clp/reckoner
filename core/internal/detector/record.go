@@ -15,9 +15,9 @@ type Outcome struct {
 	Complete bool    `json:"complete"` // every member priced at both ends
 }
 
-// Settle is the price a coin is counted at on day: its point that day, or
-// its last point in the 7 days before when it has none (a coin that stops
-// trading is counted at its last price, not dropped).
+// Settle is the price at which a coin counts on day. It is the coin's point
+// on that day. With no point that day, it is the last point in the 7 days
+// before. A coin that stops trading counts at its last price and stays in.
 func Settle(s Series, day time.Time) (float64, bool) {
 	for k := 0; k <= 7; k++ {
 		if p, ok := s.At(back(day, k)); ok && p.Price > 0 {
@@ -27,11 +27,12 @@ func Settle(s Series, day time.Time) (float64, bool) {
 	return 0, false
 }
 
-// Record works out a call's outcome after days: for each member frozen at
-// the call, its price on the day of the call and days later (Settle), the
-// equal-weighted mean of their moves, and that against Bitcoin's move over
-// the same days. Members without both prices are left out and counted in
-// Coins but not Priced; ok is false when none is priced or Bitcoin is not.
+// Record calculates a call's outcome after days. For each member frozen at
+// the call, it reads the price on the call day and days later (Settle). It
+// gives the equal-weighted mean of the moves, and that mean against Bitcoin's
+// move over the same days. A member without both prices is left out. It
+// counts in Coins but not in Priced. ok is false when no member has prices,
+// or when Bitcoin has no price.
 func Record(members []string, series map[string]Series, btc Series, called time.Time, days int) (Outcome, bool) {
 	o := Outcome{Days: days, Coins: len(members)}
 	end := Day(called).AddDate(0, 0, days)

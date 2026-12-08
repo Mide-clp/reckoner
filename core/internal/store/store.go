@@ -11,8 +11,8 @@ import (
 	"github.com/mide-clp/half-life/core/migrations"
 )
 
-// renamed are migration files renamed after they ran (5 Dec), so a
-// database that ran the old name does not run the file again.
+// renamed maps the old names of migration files to their new names.
+// A database that ran the old name does not run the file again.
 var renamed = map[string]string{"0012_list_snapshots.sql": "0012_list_reads.sql"}
 
 // Open connects to dsn (or DATABASE_URL when empty), waiting up to

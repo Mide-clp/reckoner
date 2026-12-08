@@ -1,7 +1,9 @@
-// Package publish turns what was read (model.Data) into what is published:
-// life tables per launchpad, cohort and definition, the launch-to-listing
-// funnel, runners, causes of death, safety-check splits, sectors, buyers,
-// and one figure per published number with its sentence and sources.
+// Package publish turns the read data (model.Data) into published figures:
+//   - life tables per launchpad, cohort and definition;
+//   - the launch-to-listing funnel, runners and causes of death;
+//   - safety-check splits, sectors and buyers;
+//   - one figure per published number, with its sentence and sources.
+//
 // It is pure: the same data and as_of give the same result.
 package publish
 
@@ -184,11 +186,11 @@ func TableKey(pad, def, week string) string { return pad + "|" + def + "|" + wee
 
 var lineStyles = []string{"solid", "dashed", "dotted", "dashdot", "longdash"}
 
-// Compute publishes data as of its AsOf, with the last full week as the
-// cohort. When no token launched in that week was checked (sampling began
-// again on 2 Dec 2026, with no earlier data), the cohort is the newest week
-// that has tokens, still in progress, so no page opens on an empty week.
-// Editions call ComputeFor with a full week and never take this path.
+// Compute publishes data as of its AsOf. The cohort is the last full week.
+// Sampling started again on 2 Dec 2026, with no earlier data. Thus the last
+// full week can have no checked tokens. Then the cohort is the newest week
+// with tokens, which is still in progress. Thus no page opens on an empty
+// week. Editions call ComputeFor with a full week and never use this path.
 func Compute(d *model.Data, kind string) *Result {
 	full := Monday(d.AsOf).AddDate(0, 0, -7)
 	var newest time.Time

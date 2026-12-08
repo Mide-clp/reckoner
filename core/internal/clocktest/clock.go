@@ -1,5 +1,6 @@
-// Package clocktest checks that a package never reads the clock: no time.Now, Since or Until in Go, and no now(),
-// current_timestamp or similar in any SQL string.
+// Package clocktest checks that a package never reads the clock. Go code
+// must not call time.Now, Since or Until. SQL strings must not use now(),
+// current_timestamp or similar.
 package clocktest
 
 import (

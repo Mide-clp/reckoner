@@ -1,11 +1,12 @@
-// Package detector is the narrative detector: no
-// AI, fixed rules, daily. For each screened CoinGecko category it reads its
-// members as frozen that day and their daily histories, fires three
-// signals against Bitcoin, places the category in a stage, and gives each
-// call 3 to 5 conditions whose thresholds are set by rule at the call.
+// Package detector is the narrative detector. It uses fixed rules, no AI,
+// and runs once a day. For each screened CoinGecko category, it:
+//   - reads the members as frozen that day, and their daily histories;
+//   - fires three signals against Bitcoin;
+//   - places the category in a stage;
+//   - gives each call 3 to 5 conditions, with thresholds set by rule at the call.
 //
 // The measures are RelBTC, VolumeRatio, LeaderFires, BasketBreadth and
-// CategoryBreakout, each with a fixed threshold.
+// CategoryBreakout. Each has a fixed threshold.
 package detector
 
 import (
@@ -198,9 +199,9 @@ type Measures struct {
 	BreadthShare float64 `json:"breadth_share"`
 	Breadth30    int     `json:"breadth_members"`
 	BreadthFires bool    `json:"breadth_fires"`
-	// Category share breakout: the members' combined value as a share of
-	// the whole market, up 25% or more over 30 days, with their combined
-	// 7-day volume at 1.5 times their 30-day volume or more.
+	// Category share breakout: two tests must pass.
+	//   - The members' combined value, as a share of the whole market, rises 25% or more over 30 days.
+	//   - The members' combined 7-day volume is 1.5 times their 30-day volume or more.
 	Share      float64 `json:"share"`
 	ShareRise  float64 `json:"share_rise_30d"`
 	HasShare   bool    `json:"has_share"`
@@ -318,11 +319,13 @@ const (
 	Ended    = "ended"
 )
 
-// Stage places a category on the day's numbers alone: building when two or
-// three signals fire, emerging when one does, fading when none does and the
-// equal-weighted basket was 20% or more ahead of Bitcoin over 30 days but
-// 10% or more behind it over the last 7. Otherwise no stage (""). Ended
-// comes only from a call's conditions breaking (see Next).
+// Stage places a category from the day's numbers only:
+//   - building: two or three signals fire;
+//   - emerging: one signal fires;
+//   - fading: no signal fires, and the equal-weighted basket is 20% or more
+//     ahead of Bitcoin over 30 days, but 10% or more behind it over 7 days.
+//
+// Otherwise the stage is "". Only broken call conditions give Ended (see Next).
 func Stage(m Measures, t Thresholds) string {
 	switch {
 	case m.Fired >= 2:
@@ -381,20 +384,25 @@ func floorTo(x, step float64) float64 { return math.Floor(x/step) * step }
 
 func ceilTo(x, step float64) float64 { return math.Ceil(x/step) * step }
 
-// Conditions are a call's conditions, set by rule from the numbers at the
-// call. Emerging and building hold while: breadth stays at half its value
-// at the call or more (at least 10%, rounded down to 5); the median
-// member's volume stays at its month's average or more (1.0); the basket
-// is no more than 10% behind Bitcoin over 7 days; the leader is less than
-// 30% under its 90-day high (with a leader); and the members' share of the
-// market stays at four fifths of the call's or more (when it can be read).
-// Fading holds while: the basket is no more than 10% ahead of Bitcoin over
-// 7 days, breadth stays at 50% or under, and the median member's volume
-// stays at 1.5 times its month's or under.
-// A fixed threshold the call's own reading is already past is moved just
-// beyond it (volume to four fifths of the reading, rounded down to 0.1;
-// the basket and the leader's fall 10 points further, from the reading
-// rounded to 5), so every condition holds on the day it is written.
+// Conditions are a call's conditions, set by rule from the numbers at the call.
+// Emerging and building hold while all of these are true:
+//   - breadth stays at half its value at the call or more (at least 10%, rounded down to 5);
+//   - the median member's volume stays at its month's average or more (1.0);
+//   - the basket is no more than 10% behind Bitcoin over 7 days;
+//   - with a leader, the leader is less than 30% under its 90-day high;
+//   - when it can be read, the members' market share stays at 4/5 of the call's or more.
+//
+// Fading holds while all of these are true:
+//   - the basket is no more than 10% ahead of Bitcoin over 7 days;
+//   - breadth stays at 50% or under;
+//   - the median member's volume stays at 1.5 times its month's or under.
+//
+// Sometimes the call's own reading is already past a fixed threshold. Then the
+// threshold moves just past the reading:
+//   - volume: to 4/5 of the reading, rounded down to 0.1;
+//   - basket and leader's fall: 10 points further than the reading, rounded to 5.
+//
+// Thus every condition holds on the day the call is made.
 func Conditions(stage string, m Measures) []Condition {
 	var out []Condition
 	add := func(key, op string, th float64) {
@@ -402,11 +410,9 @@ func Conditions(stage string, m Measures) []Condition {
 			out = append(out, Condition{Key: key, Op: op, Threshold: th, AtCall: v})
 		}
 	}
-	// A fixed threshold the call's own reading is already past would be
-	// broken on the day of the call, so it is moved just beyond that reading:
-	// a condition always holds when it is written.
-	// fix: the fixed threshold, or, when the reading is already past it, the
-	// moved one
+	// A threshold that the call's reading already passes breaks on the day of
+	// the call. Thus the threshold moves just past the reading. fix returns the
+	// fixed threshold, or the moved one when the reading already passes it.
 	fix := func(key, op string, fixed, moved float64) {
 		if x, ok := Value(key, m); ok && !(Condition{Op: op, Threshold: fixed}).Holds(x) {
 			fixed = moved

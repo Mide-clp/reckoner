@@ -20,9 +20,9 @@ const (
 	RunnerYes
 )
 
-// Runner decides whether a launch is a runner at its reading ages: its
-// price stood at ten times its first reading or more at two readings in a
-// row, in a pool that held at least $3,000 each time. A spike between two
+// Runner decides if a launch is a runner at its reading ages. A runner's
+// price is ten times its first reading or more at two readings in a row. At
+// both readings, its pool holds at least $3,000. A spike between two
 // readings is not seen.
 func Runner(l Launch) RunnerVerdict {
 	type pt struct {

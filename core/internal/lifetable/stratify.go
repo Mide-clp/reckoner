@@ -7,13 +7,13 @@ import (
 	"math"
 )
 
-// Stratify makes the all-launchpads table from the launchpads' tables of
-// the same cohort and definition. Each launchpad's survival is weighted by
-// its share of the cohort's estimated births (weights), not by how many of
-// its launches the sample took: the sample takes up to 100 an hour from
-// each launchpad whatever its volume, so a pooled table would speak for
-// the sample, not for Solana's launches. The range is the normal
-// approximation over the strata at 90%; counts stay the sample's.
+// Stratify makes the all-launchpads table from the launchpads' tables of the
+// same cohort and definition. It weights each launchpad's survival by its
+// share of the cohort's estimated births (weights). It does not weight by
+// sample size. The sample takes up to 100 launches an hour from each
+// launchpad, whatever its volume. Thus a pooled table describes the sample,
+// not Solana's launches. The range is the normal approximation over the
+// strata at 90%. Counts stay the sample's counts.
 func Stratify(parts []Table, weights []float64, d Definition) Table {
 	t := Table{Launchpad: "", Definition: d.Key, Rows: make([]Row, len(Ages)), Weighted: true}
 	h := sha256.New()

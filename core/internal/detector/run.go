@@ -31,11 +31,14 @@ const LateHour = 20
 // ErrNotReady is returned while the day's inputs are still being read.
 var ErrNotReady = errors.New("the day's members or histories are still being read")
 
-// Run is the day's detector run, once a UTC day: it places every screened
-// category, checks every open call's conditions, moves stages, and makes a
-// call for each placed category with no open call, its members frozen as
-// read that day. It waits (ErrNotReady) until the day's members, Bitcoin's
-// day and every member's history are in, or until LateHour.
+// Run is the detector run for one UTC day. It:
+//   - places every screened category;
+//   - checks the conditions of every open call;
+//   - moves stages;
+//   - makes a call for each placed category without an open call, with its members frozen as read that day.
+//
+// It returns ErrNotReady until all the day's inputs are in, or until LateHour.
+// The inputs are the day's members, Bitcoin's day and every member's history.
 func Run(ctx context.Context, db *pgxpool.Pool, now time.Time, t Thresholds) error {
 	day := Day(now)
 	var done int
@@ -249,10 +252,10 @@ var RecordKind = daybook.Kind{Name: Kind, Lines: Lines, Days: func(ctx context.C
 	return daybook.DaysOf(ctx, db, `select day from narrative_runs where day < $1 and day not in (select day from day_records where kind = $2) order by 1`, today, Kind)
 }}
 
-// Lines is the record of one day's detector run: a header, the run, then
-// each call made that day with its members and conditions, each check of
-// an open call and each stage move, tab separated, in a fixed order.
-// Numbers are written as Postgres prints them, so the file is the same
+// Lines is the record of one day's detector run. It holds a header, the
+// run, each call made that day with its members and conditions, each check
+// of an open call and each stage move. Fields are tab separated, in a fixed
+// order. Numbers use the Postgres text form. Thus the file is the same,
 // whoever makes it.
 func Lines(ctx context.Context, db *pgxpool.Pool, day time.Time) ([]byte, int, error) {
 	day = Day(day)
