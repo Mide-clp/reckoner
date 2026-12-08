@@ -233,7 +233,8 @@ func (s *Server) editionMemo(w http.ResponseWriter, r *http.Request) {
 // editionRecord is the edition's transaction as Solana gives it now, read
 // by the app for a browser that cannot reach a Solana node itself. It reads
 // only the transaction a sealed edition names, so it is no open relay. A
-// read that fails answers 502: the page then asks a public node.
+// read that fails answers 502. The page asks public nodes first and comes
+// here only when none answers.
 func (s *Server) editionRecord(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	e, ok := s.dayEditionOf(w, r)

@@ -5,6 +5,7 @@ const FILE = new TextEncoder().encode('{"day":"2026-12-07"}');
 const PREFIX = 'reckoner:v1:edition:2026-12-07:';
 const RELAY = '/api/editions/2026-12-07/record';
 const RPC = 'https://rpc.example';
+const RPC2 = 'https://rpc2.example';
 const tx = (memo: string) => ({ blockTime: 1, transaction: { message: { instructions: [{ program: 'spl-memo', parsed: memo }] } } });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -38,21 +39,27 @@ describe('verifyEdition', async () => {
   const file = () => new Response(FILE);
   const run = (routes: Record<string, () => Response | Promise<Response>>) => {
     const n = net(routes);
-    return verifyEdition({ prefix: PREFIX, sha, datasetHref: '/file', signature: 'sig', relay: RELAY, rpcs: [RPC], fetch: n.f }).then((out) => ({ out, asked: n.asked }));
+    return verifyEdition({ prefix: PREFIX, sha, datasetHref: '/file', signature: 'sig', relay: RELAY, rpcs: [RPC, RPC2], fetch: n.f }).then((out) => ({ out, asked: n.asked }));
   };
 
-  it('is ok when the memo read through the relay names the file', async () => {
-    const { out, asked } = await run({ '/file': file, [RELAY]: () => json({ result: tx(PREFIX + sha) }) });
-    expect(out.state).toBe('ok');
-    expect(asked).toEqual(['/file', RELAY]);
+  it('reads a public node directly and never asks the app when one answers', async () => {
+    const { out, asked } = await run({ '/file': file, [RPC]: () => json({ result: tx(PREFIX + sha) }), [RELAY]: () => json({ result: tx(PREFIX + sha) }) });
+    expect(out).toMatchObject({ state: 'ok', via: 'direct' });
+    expect(asked).toEqual(['/file', RPC]);
   });
-  it('falls back to the public RPC when the relay fails', async () => {
-    const { out } = await run({ '/file': file, [RELAY]: () => json({ error: 'x' }, 502), [RPC]: () => json({ result: tx(PREFIX + sha) }) });
-    expect(out.state).toBe('ok');
+  it('asks the second public node when the first fails', async () => {
+    const { out, asked } = await run({ '/file': file, [RPC]: () => json({}, 403), [RPC2]: () => json({ result: tx(PREFIX + sha) }) });
+    expect(out).toMatchObject({ state: 'ok', via: 'direct' });
+    expect(asked).toEqual(['/file', RPC, RPC2]);
+  });
+  it('goes through the app only when no public node answers, and says so', async () => {
+    const { out, asked } = await run({ '/file': file, [RPC]: () => json({}, 403), [RPC2]: () => json({}, 429), [RELAY]: () => json({ result: tx(PREFIX + sha) }) });
+    expect(out).toMatchObject({ state: 'ok', via: 'relay' });
+    expect(asked).toEqual(['/file', RPC, RPC2, RELAY]);
   });
   it('is unreachable, never a mismatch, when every Solana read fails', async () => {
     for (const bad of [() => json({}, 403), () => json({ error: { code: -32005 } }), () => json({ result: null }), () => new Response('<html>', { status: 200 }), () => { throw new TypeError('Failed to fetch'); }]) {
-      const { out } = await run({ '/file': file, [RELAY]: bad, [RPC]: bad });
+      const { out } = await run({ '/file': file, [RELAY]: bad, [RPC]: bad, [RPC2]: bad });
       expect(out.state).toBe('unreachable');
     }
   });
