@@ -22,11 +22,10 @@ import (
 	"github.com/mide-clp/longtail-platform/go/sharecard/themes/reckoner"
 )
 
-// Share cards: one
-// number as a picture, for a list row and for a named narrative. Fixed text
-// filled from the same numbers the pages show; a card exists only once its
-// number does (a list with a day-later average from enough tokens, a
-// narrative with a line since it was named).
+// Share cards: one number as a picture, for a list row or a named narrative.
+// Fixed text gets the same numbers that the pages show. A card exists only
+// when its number exists: a list with a day-later average from enough tokens,
+// or a narrative with a line since it was named.
 
 // listNames are the lists' names as the pages print them (web/src/lib/copy/lists.ts).
 var listNames = map[string]string{

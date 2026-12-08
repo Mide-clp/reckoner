@@ -28,11 +28,12 @@ type horizonJSON struct {
 	TooFew bool    `json:"too_few"`
 }
 
-// listsCardHandler is the report card: for each list since the
-// recorder started, the tokens followed, the mean price change at 1, 6 and
-// 24 hours with the number behind each, the likely range at 24 hours, the
-// share gone, and the comparison group with its draws. Every mean carries
-// its n; under reportcard.MinTokens it is marked too few to judge.
+// listsCardHandler is the report card, with a row for each list since the
+// recorder started. A row has the tokens followed and the mean price change
+// at 1, 6 and 24 hours, with the number behind each. It also has the likely
+// range at 24 hours, the share gone, and the comparison group with its draws.
+// Every mean carries its n. Under reportcard.MinTokens it is marked too few
+// to judge.
 func (s *Server) listsCardHandler(w http.ResponseWriter, r *http.Request) {
 	out, _, _, err := s.reportCard(r.Context())
 	if err != nil {
@@ -50,8 +51,9 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 	if listsCard.out != nil && time.Since(listsCard.at) < listsCardTTL {
 		return listsCard.out, listsCard.cmp, listsCard.from, nil
 	}
-	// the recorder's first and last reads: the card runs to the last one, so
-	// a replayed snapshot never claims days it did not see (live, it is now)
+	// the recorder's first and last reads. The card runs to the last one, so a
+	// replayed snapshot never claims days it did not see. On a live service the
+	// last read is now.
 	var from, last *time.Time
 	if err := s.DB.QueryRow(ctx, `select min(fetched_at), max(fetched_at) from list_snapshots`).Scan(&from, &last); err != nil {
 		return nil, nil, nil, err

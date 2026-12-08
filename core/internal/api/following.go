@@ -62,7 +62,7 @@ func (s *Server) follow(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusInternalServerError, msgLater)
 			return
 		}
-		// a wallet nobody follows any more keeps nothing
+		// keep nothing for a wallet that nobody follows
 		_ = account.DropUnfollowed(ctx, s.DB)
 		s.writeJSON(w, 200, map[string]any{"following": false})
 		return
@@ -230,10 +230,10 @@ func (s *Server) since(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, 200, out)
 }
 
-// mineOn is what an edition's day held for the things a reader follows:
-// a followed launchpad's launches that day, a followed narrative's stage
-// change, warning signs hit or check due that day. It is the reader's own
-// view and is never part of the sealed files.
+// mineOn is what an edition's day held for the things a reader follows: a
+// followed launchpad's launches that day and a followed narrative's stage
+// change. It also has warning signs hit or checks due that day. It is the
+// reader's own view and is never part of the sealed files.
 func (s *Server) mineOn(r *http.Request, f map[string][]followed, day time.Time) []change {
 	ctx, end := r.Context(), day.AddDate(0, 0, 1)
 	items := []change{}

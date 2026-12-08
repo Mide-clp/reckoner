@@ -28,8 +28,8 @@ type dayEdition struct {
 	MemoSlot   *int64     `json:"memo_slot"`
 	MemoTime   *time.Time `json:"memo_block_time"`
 	MemoTxURL  string     `json:"memo_tx_url,omitempty"`
-	// Label is what the day's memo starts
-	// with: half-life for the days sealed before the rename, reckoner after
+	// Label is the first word of the day's memo. Days sealed before the rename
+	// use half-life. Later days use reckoner.
 	Label     string  `json:"label"`
 	Publisher *string `json:"publisher"`
 }

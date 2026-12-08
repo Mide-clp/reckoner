@@ -88,9 +88,9 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 		"app":   app.Name,
 		"as_of": res.AsOf, "read_at": res.AsOf, "paused": p.Paused, "paused_at": p.At,
 		"cohort": cohortOf(res.Cohort), "every_launch_from": every,
-		// every count names its population: the cohort's tokens are
-		// cohort.n; followed_since_start is every week together. For weeks
-		// before every launch was read, the part read and the week's births
+		// Every count names its population. The cohort's tokens are cohort.n.
+		// followed_since_start is every week together. For weeks before every launch
+		// was read, sampled_share is the part read and born_estimate is the week's births.
 		"sampled_share": res.SampledShare, "born_estimate": res.BornEstimate,
 		"followed_since_start": len(res.Data.Launches),
 		"attribution":          app.Attribution, "attribution_url": app.AttributionURL,
@@ -103,10 +103,8 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// firstFigures is, for each age, when its first figure can be printed:
-// when the MinSample-th sampled launch reaches it ("from <date>").
-// agesOut is the reading ages, each saying whether any week has a figure
-// at it yet: a screen draws only those.
+// agesOut is the reading ages. Each says whether any week has a figure at it
+// yet. A screen draws only those.
 func agesOut(res *publish.Result) []map[string]any {
 	has := map[string]bool{}
 	for _, t := range res.Tables {
@@ -123,6 +121,8 @@ func agesOut(res *publish.Result) []map[string]any {
 	return out
 }
 
+// firstFigures is, for each age, when its first figure can be printed: when
+// the MinSample-th sampled launch reaches it ("from <date>").
 func firstFigures(res *publish.Result) map[string]*time.Time {
 	born := make([]time.Time, 0, len(res.Data.Launches))
 	for _, l := range res.Data.Launches {
@@ -177,9 +177,8 @@ type tableJSON struct {
 	To      string `json:"to"`
 	Period  string `json:"period"`
 	Partial bool   `json:"partial"`
-	// Weighted: the all-launchpads shares are the launchpads' shares
-	// weighted by how many tokens each made, so a share is not alive over
-	// reached; print "based on N tokens", never "k of N"
+	// Weighted: the all-launchpads shares are the launchpads' shares, weighted by
+	// how many tokens each made. Print "based on N tokens", never "k of N".
 	Weighted bool `json:"weighted"`
 	// HalfGoneBy is the half-life as the span the checks support
 	HalfGoneBy    string        `json:"half_gone_by"`
@@ -234,8 +233,8 @@ func (s *Server) lifeTables(w http.ResponseWriter, r *http.Request) {
 	c := choice(r)
 	wk, ok := s.week(res, r)
 	if !ok {
-		// a week with no launches has no tables: say so rather than answer
-		// with another week's (the launchpad table's Since last week reads this)
+		// A week with no launches has no tables. Say so, and do not answer with
+		// another week's tables. The launchpad table's Since last week reads this.
 		writeErr(w, http.StatusNotFound, "There are no life tables for that week: no tokens launched in it were checked.")
 		return
 	}

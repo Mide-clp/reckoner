@@ -59,14 +59,14 @@ var padWhat = map[string][2]string{
 	"bags-fm":           {"Tokens launch on Bags, a launch site with its own venue.", "https://bags.fm"},
 }
 
-// handChecked names the launchpads whose moves to an open pool were opened
-// by hand and found to be real moves. Until a launchpad with an unusual
-// rate is checked, its moves are not shown.
+// handChecked names the launchpads whose moves to an open pool were opened by
+// hand and found to be real moves. Until a launchpad with an unusual rate is
+// checked, its moves are not shown.
 //
-// Meteora DBC and Bags, 7 December 2026: for 20 moved tokens of each, both
-// accounts were read from Solana. Every one had its curve pool under the
-// DBC program and a separate open pool under Meteora's DAMM v2 program,
-// each holding the token's mint.
+// Meteora DBC and Bags: for 20 moved tokens of each, both accounts were read
+// from Solana. Every one had its curve pool under the DBC program and a
+// separate open pool under Meteora's DAMM v2 program. Each pool held the
+// token's mint.
 var handChecked = map[string]bool{"meteora-dbc": true, "bags-fm": true}
 
 // unusualMoved is the share of moved tokens above which a launchpad's
@@ -351,8 +351,8 @@ func (s *Server) padSafety(ctx context.Context, ids []string) (safety, error) {
 		lifetable.NewShare(v[6], v[7]), lifetable.NewShare(v[8], v[9])}, err
 }
 
-// panelDay is the newest day the daily read of pools with $10,000 or more
-// is complete for, and the first such day.
+// panelDays gives the first and the newest day for which the daily read of
+// pools with $10,000 or more is complete.
 func (s *Server) panelDays(ctx context.Context) (first, last *time.Time) {
 	_ = s.DB.QueryRow(ctx, `select min(day)::timestamptz, max(day)::timestamptz from panel_pools`).Scan(&first, &last)
 	return

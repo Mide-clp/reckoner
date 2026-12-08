@@ -6,10 +6,10 @@ import (
 	"time"
 )
 
-// calls is every narrative the detector has named, newest
-// first: its stage then and now, its coins as frozen on the day, its
-// warning signs with their thresholds and the latest reading of each, and
-// the detector's runs. The outcome after 7 days is added once it is due.
+// calls is every narrative that the detector named, newest first. Each has
+// its stage then and now, and its coins as frozen on the day. Each has its
+// warning signs with their thresholds and the latest reading of each. The
+// detector's runs come too. The outcome after 7 days is added when it is due.
 func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	type cond struct {
@@ -52,12 +52,12 @@ func (s *Server) calls(w http.ResponseWriter, r *http.Request) {
 		Measures   json.RawMessage `json:"measures"`
 		Members    []member        `json:"coins"`
 		Conditions []cond          `json:"warning_signs"`
-		// its coins, counted equally, against Bitcoin since the day it was
-		// named: one point a day (0.05 is 5% better than Bitcoin), and the latest
+		// its coins, counted equally, against Bitcoin since the day it was named:
+		// one point a day (0.05 is 5% better than Bitcoin)
 		Series []point `json:"since_series"`
-		// the same coins over the 90 days before the naming, ending at 0 on
-		// the day: looking back, it flatters the past (coins that left or
-		// died are missing) and is never part of the record
+		// the same coins over the 90 days before the naming, ending at 0 on the day.
+		// Looking back flatters the past: coins that left or died are missing.
+		// It is never part of the record.
 		Back  []point  `json:"looking_back"`
 		Since *float64 `json:"since"`
 		Top   *topCoin `json:"top_coin_week"`

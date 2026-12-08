@@ -49,8 +49,8 @@ func (s *Server) pipeline(w http.ResponseWriter, r *http.Request) {
 	born := mk("born", "Launched on Solana")
 	copy(born.Spark, sampled.Spark)
 	born.Count = sampled.Count
-	// name what it counts: it is the base of
-	// the week's tables, cohort.n on every other route
+	// Name what it counts. It is the base of the week's tables. Other routes
+	// call it cohort.n.
 	tables := mk("tables", "Tokens launched "+res.Cohort.Label())
 	tables.Count = res.Cohort.N
 	tables.Note = "the tokens this week's tables are about"

@@ -6,12 +6,12 @@ import (
 	"time"
 )
 
-// The Solana view of narratives: GeckoTerminal's busiest token groups,
-// each through up to 20 of its busiest Solana pools as read once a day from
-// 5 Dec, every pool counted equally, against Bitcoin. CoinGecko keeps no
-// past of which pools were in a group, so nothing is looked back on: until
-// a week of readings exists (12 Dec) the numbers run from 5 Dec and no
-// group has a stage. The view names nothing and keeps no record.
+// The Solana view of narratives uses GeckoTerminal's busiest token groups.
+// Each group is read through up to 20 of its busiest Solana pools, once a day
+// from 5 Dec. Every pool counts equally, against Bitcoin. CoinGecko keeps no
+// past of which pools were in a group, so nothing is looked back on. Until a
+// week of readings exists (12 Dec), the numbers run from 5 Dec and no group
+// has a stage. The view names nothing and keeps no record.
 const (
 	solanaFrom     = "2026-12-05"
 	solanaPools    = 20 // pools counted a group, at most
@@ -64,8 +64,8 @@ func (s *Server) solanaView(w http.ResponseWriter, r *http.Request) {
 	} else if !L.Equal(C) {
 		out["no_bitcoin"] = true
 	}
-	// the busiest groups on the latest day that hold any Solana pool, with
-	// their first 20 Solana pools and each pool's price on the day compared with
+	// the busiest groups on the latest day that hold a Solana pool, with their
+	// first 20 Solana pools. Each pool has its price on both days.
 	rows, err := s.DB.Query(ctx, `with g as (
 			select c.category_id, coalesce(c.name, c.category_id) name, c.volume_24h from onchain_categories c
 			where c.day = $1 and exists (select 1 from onchain_category_pools p where p.day = $1 and p.category_id = c.category_id and p.network = 'solana')

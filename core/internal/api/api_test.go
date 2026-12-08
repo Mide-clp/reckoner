@@ -76,8 +76,8 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	}
 	ed := "/api/editions/" + edDay.Format("2006-01-02")
 
-	// a stored leak, so the test can fail: the fake key
-	// in a stored answer's URL and in a loop's last error
+	// Put the fake key in a stored answer's URL and in a loop's last error.
+	// Then a leak makes the test fail.
 	if _, err := db.Exec(ctx, `insert into responses (hash, url, fetched_at, bytes) values ('leak', $1, now(), 1)`,
 		"https://pro-api.coingecko.com/api/v3/x?x_cg_pro_api_key="+fakeKey); err != nil {
 		t.Fatal(err)
@@ -124,7 +124,7 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	}
 	routes := []string{"/healthz", "/api/meta", "/api/life-tables", "/api/lists/card", "/api/lists/trending_pools", "/api/narratives/named", "/api/narratives/solana",
 		"/api/editions", ed, ed + "/memo", "/api/launchpads", "/api/launchpads/" + pad}
-	// the routes no page read are gone
+	// routes that no page reads do not answer 200
 	for _, p := range []string{"/api/editions/1", "/api/launchpads/no-such-launchpad", "/api/figures/" + fig, "/api/buyers", "/api/mood", "/api/deaths"} {
 		if code, _ := get(p); code == 200 {
 			t.Errorf("%s still answers", p)
@@ -144,9 +144,9 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 			t.Errorf("%s leaks a secret", p)
 		}
 	}
-	// the launchpad table's Since last week: the week before the cohort has
-	// its own tables at the same floor, and a week with none is a 404, not
-	// the latest week's tables under another name
+	// The launchpad table's Since last week: the week before the cohort has its
+	// own tables at the same floor. A week with no tables is a 404. It never gets
+	// the latest week's tables under another name.
 	var lt struct {
 		Cohort struct{ From string } `json:"cohort"`
 		Weeks  []struct {
@@ -168,8 +168,8 @@ func TestServesEveryRouteWithoutSecretsOrCalls(t *testing.T) {
 	if len(lt.Weeks) < 2 {
 		t.Fatalf("weeks %v: want at least two to compare", lt.Weeks)
 	}
-	// the week before the cohort; a partial week (still in progress) may
-	// follow the cohort in the list, and is never the cohort
+	// the week before the cohort. A partial week (in progress) can follow the
+	// cohort in the list. It is never the cohort.
 	prev := ""
 	for i, w := range lt.Weeks {
 		if w.From == cur && i > 0 {

@@ -134,7 +134,7 @@ func TestWalletSignInPrivacyAndDelete(t *testing.T) {
 			t.Errorf("%s %s for a signed-in reader: %d, want 404", p[0], p[1], code)
 		}
 	}
-	// the account routes nothing uses are gone
+	// account routes that nothing uses answer 404 or 405
 	if code, _, _ := do("GET", "/api/me/bags", nil); code != 404 && code != 405 {
 		t.Errorf("bags: %d", code)
 	}

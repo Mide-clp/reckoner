@@ -6,9 +6,9 @@ import (
 	"testing"
 )
 
-// agree checks that one figure has one value on
-// every route that serves it, every count says what it counts, and each
-// meaning of alive has one set of words.
+// agree checks three rules. One figure has one value on every route that
+// serves it. Each count says what it counts. Each meaning of alive has one
+// set of words.
 func agree(t *testing.T, get func(string) (int, string)) {
 	t.Helper()
 	decode := func(path string, v any) {

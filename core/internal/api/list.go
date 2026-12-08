@@ -46,11 +46,6 @@ type reading struct {
 	Reserve *float64 `json:"money"`
 }
 
-// list is one list (Mon 7): its days, each with how many tokens first
-// appeared and that day's record on Solana, and for one day (?day=, the
-// latest by default) every token with its price and pool money then and its
-// readings at 1, 6 and 24 hours. Tokens followed only: Solana coins, new
-// pools by the rule.
 // PublicDays is how many days of a list's history every reader sees.
 const PublicDays = 7
 
@@ -112,6 +107,11 @@ func (s *Server) listHistory(w http.ResponseWriter, r *http.Request) {
 	cw.Flush()
 }
 
+// list is one list: its days, each with how many tokens first appeared and
+// that day's record on Solana. For one day (?day=, the latest by default) it
+// gives every token with its price and pool money then, and its readings at
+// 1, 6 and 24 hours. Only followed tokens count: Solana coins, and new pools
+// by the rule.
 func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	where, ok := listFilter[id]

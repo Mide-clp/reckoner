@@ -15,9 +15,8 @@ import (
 	"github.com/mide-clp/half-life/core/internal/testdb"
 )
 
-// TestSignInDomain covers this: the message names
-// HALFLIFE_DOMAIN, or this machine's own name; a Host header naming any
-// other site gets no sign-in.
+// TestSignInDomain: the message names HALFLIFE_DOMAIN, or this machine's own
+// name. A Host header that names any other site gets no sign-in.
 func TestSignInDomain(t *testing.T) {
 	db := testdb.Open(t)
 	pub, _, _ := ed25519.GenerateKey(rand.Reader)
