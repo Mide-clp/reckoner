@@ -13,15 +13,15 @@ import (
 )
 
 // Config is read from the environment at start. The keys are not: they are
-// read from their files again before every use (see package keys), so the
-// operator can paste a key in, or change it, while the service runs.
+// read from their files again before every use (see package keys). Thus
+// the operator can add or change a key while the service runs.
 type Config struct {
 	DatabaseURL      string
 	Addr             string
 	WebDir           string
 	RecordsDir       string // the daily record files whose hashes go to Solana
 	BrowserRPC       string // the public RPC the browser's Verify reads
-	AutoAnchor       bool   // send each new edition's memo with each day's edition at 00:20 UTC, when the balance pays (default on; HALFLIFE_AUTO_ANCHOR=false turns it off)
+	AutoAnchor       bool   // sends each new edition's memo at 00:20 UTC when the balance pays. Default on (HALFLIFE_AUTO_ANCHOR).
 	TrustProxy       bool   // behind our own TLS proxy: read X-Forwarded-For
 	Domain           string // the public host, named in the sign-in message
 	PublisherKeyFile string // made on first start in live mode when missing

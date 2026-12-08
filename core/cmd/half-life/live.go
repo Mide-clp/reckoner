@@ -143,9 +143,8 @@ func (c *core) startLive(ctx context.Context) error {
 	})
 	c.every(ctx, "panel", 30*time.Minute, d.Panel)
 	c.every(ctx, "follows", 30*time.Minute, d.FollowedBuys)
-	// early buys are parked: d.Buys is not run
-	// cause of death is parked too: no page
-	// shows it, and it took its whole 1,000 calls a day
+	// d.Buys (early buys) does not run.
+	// Cause of death does not run. No page shows it, and it uses 1,000 calls a day.
 	c.every(ctx, "usage", 15*time.Minute, func(ctx context.Context) error { return c.live.usage.Read(ctx, d) })
 	c.every(ctx, "tables", 30*time.Minute, c.publishNow)
 	acct := &account.Store{DB: c.db}
@@ -193,8 +192,8 @@ func chainReader(cfg Config) func() *wallet.Client {
 
 // mainnetRPC is the platform's Solana client for the RPC URL its file
 // holds now, made again when the URL changed. The platform reads the URL
-// from SOLANA_RPC_URL only (SOLANA_RPC_URL_FILE is requested), so it is
-// handed over through the environment while the client is made.
+// from SOLANA_RPC_URL only. Thus the URL goes through the environment
+// while the client is made.
 func (c *core) mainnetRPC() *clients.Solana {
 	u := c.cfg.RPC()
 	c.keyMu.Lock()

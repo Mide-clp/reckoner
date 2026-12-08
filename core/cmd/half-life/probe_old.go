@@ -17,10 +17,11 @@ import (
 // runProbeOld checks, before a backfill is built on it: does
 // the megafilter still return pools born 7 and 30 days ago, dead ones
 // included? It reads page 1 and a deep page of a half-hour window at each
-// age on every venue and prints counts only (about 50 calls). On 3 Dec
-// 2026 a half-hour of pump.fun born 7 days earlier gave 184 pools against
-// 650 to 2,400 born in a half-hour then, other venues fewer still, and 30
-// days back almost none: the backfill is off. Run `half-life probe old` to re-check.
+// age on every venue and prints counts only (about 50 calls).
+// Result: a pump.fun half-hour from 7 days earlier gives 184 pools. A live
+// half-hour gives 650 to 2,400. Other venues give fewer. At 30 days, almost
+// no pools come back. Thus the backfill is off. Run `half-life probe old`
+// to check again.
 func runProbeOld(ctx context.Context, cfg Config) error {
 	if cfg.CGKey() == "" {
 		return fmt.Errorf("the CoinGecko key file is empty or missing")

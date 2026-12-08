@@ -14,7 +14,7 @@ import (
 	"github.com/mide-clp/half-life/core/internal/store"
 )
 
-// runProbeWide sizes a sweep of Solana pools by money before any loop runs it: how many Solana
+// runProbeWide sizes a sweep of Solana pools by money: how many Solana
 // pools hold each amount of money (by the last page that still answers),
 // and which sort orders the megafilter takes, beside Half-Life's own calls
 // yesterday and today. It prints counts and field names only.
@@ -41,7 +41,6 @@ func runProbeWide(ctx context.Context, cfg Config) error {
 			db.Close()
 		}
 	}
-	// sort orders
 	for _, s := range []string{"pool_created_at_asc", "reserve_in_usd_desc", "h24_volume_usd_desc", "pool_created_at_desc"} {
 		_, n, r, err := c.MegafilterSweep(ctx, cg.Sweep{Floor: 10000, Sort: s, Page: 1})
 		calls++

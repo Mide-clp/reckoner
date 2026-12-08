@@ -14,19 +14,19 @@ import (
 	"github.com/mide-clp/half-life/core/internal/cg"
 )
 
-// runProbeBackfill asks, with Half-Life's own pools: can launches from days ago be found again without bias? It takes
-// a pump.fun half-hour our sampler followed live (2 Dec 20:30 to 21:00 UTC,
-// 100 pools, 97 gone by a day), reads the megafilter for the same
-// half-hour page by page (up to 40 pages), and counts how many of our
-// pools come back, the dead ones apart. Our pools whose pools/multi answer
-// is empty are counted too (one call, 30 dead pools). Counts only.
+// runProbeBackfill checks if a later search finds old launches without bias.
+// It uses a pump.fun half-hour that Half-Life followed live: 2 Dec 20:30 to
+// 21:00 UTC, 100 pools, 97 dead after a day. It reads the megafilter for the
+// same half-hour, up to 40 pages. It counts how many of our pools come back,
+// with the dead ones apart. It also counts our dead pools that pools/multi
+// does not answer for (one call, 30 pools). It prints counts only.
 //
-// 5 Dec 2026, 11:10 UTC: 40 pages gave 798 pools created in the half-hour.
-// Of our 100 (the newest of the half-hour, so all on the first pages), 80
-// came back: all 3 still trading, but only 77 of the 97 gone. pools/multi
-// answered for 30 of 30 gone pools, so a pool can be looked up by address
-// but not found again by its launch time. A backfill would miss about a
-// fifth of the dead and overstate survival: the backfill stays off.
+// Result: 40 pages give 798 pools created in the half-hour. 80 of our 100
+// pools come back. All 3 that still trade come back, but only 77 of the 97
+// dead ones. pools/multi answers for 30 of 30 dead pools. Thus a lookup by
+// address finds a pool, but a search by launch time does not. A backfill
+// misses about a fifth of the dead pools and overstates survival. Thus the
+// backfill stays off.
 func runProbeBackfill(ctx context.Context, cfg Config) error {
 	if cfg.CGKey() == "" {
 		return fmt.Errorf("the CoinGecko key file is empty or missing")
