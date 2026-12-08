@@ -29,13 +29,13 @@ const (
 	HistoryPerRun = 150
 )
 
-// ScreenFrom is the first day the screen may be picked: the members
-// as they were on 5 December 2026.
-// ScreenStill is the 30-day move, in percent, under which a coin is
-// counted as sitting still; a group where half or more of its coins do is
-// left out of the screen.
+// ScreenStill is the 30-day move, in percent, under which a coin counts as
+// sitting still. A group where half or more of its coins sit still is left
+// out of the screen.
 const ScreenStill = 5.0
 
+// ScreenFrom is the first day the screen may be picked: the members as they
+// were on 5 December 2026.
 var ScreenFrom = time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
 
 // Bitcoin is what every narrative is measured against; Global is the whole
@@ -157,15 +157,15 @@ func (d *Deps) Members(ctx context.Context) error {
 	return d.leftOut(ctx, c, day)
 }
 
-// LeftOutGroups are CoinGecko's groups whose coins follow the dollar, a
-// price outside crypto or another coin: stablecoins, fund-like coins (index
-// tokens, tokenized funds, treasuries, credit, stocks and commodities) and
-// wrapped, bridged and staked coins never count in a narrative. Every coin
-// among the 250 largest of the first leftOutAlways groups is left out. CoinGecko also tags some coins
-// that only have a wrapped or staked copy (SPX6900 in bridged-tokens, Lista
-// in liquid-staking-tokens on 5 Dec), so from the other groups a coin is
-// left out only when its own id or name says it is wrapped, bridged or
-// staked.
+// LeftOutGroups are CoinGecko's groups whose coins follow the dollar, a price
+// outside crypto, or another coin. These are stablecoins, fund-like coins
+// (index tokens, tokenized funds, treasuries, credit, stocks and commodities),
+// and wrapped, bridged and staked coins. They never count in a narrative.
+// Every coin among the 250 largest of the first leftOutAlways groups is left
+// out. CoinGecko also tags some coins that only have a wrapped or staked copy
+// (SPX6900 in bridged-tokens, Lista in liquid-staking-tokens on 5 Dec). So in
+// the other groups, a coin is left out only when its own id or name says it is
+// wrapped, bridged or staked.
 var LeftOutGroups = []string{"stablecoins", "synthetic-dollar", "yield-bearing-stablecoins", "bridged-stablecoins",
 	// fund-like: a basket or an asset held for its holders
 	"defi-index", "defi-pulse-index-dpi", "index-coop-metaverse-index", "nft-index",

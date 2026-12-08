@@ -41,12 +41,12 @@ func Status(age string, dueAt, at time.Time) string {
 	return lifetable.StatusLate
 }
 
-// Read takes every reading whose window has opened (10% of its age before
-// it is due), so a reader that runs every 2 minutes takes the 1-hour
-// reading inside its 6-minute window. It takes them 50 pools a call, oldest due first. A pool
-// CoinGecko does not return is stored as missing. A token whose bonding
-// curve completed is followed to its new pool, and this and later readings
-// come from there.
+// Read takes every reading whose window has opened (10% of its age before it
+// is due). A reader that runs every 2 minutes thus takes the 1-hour reading
+// inside its 6-minute window. It takes them 50 pools a call, oldest due
+// first. A pool that CoinGecko does not return is stored as missing. When a
+// token's bonding curve completes, the token is followed to its new pool.
+// This reading and later readings come from there.
 func (d *Deps) Read(ctx context.Context) error {
 	now := d.now()
 	var ageKeys []string

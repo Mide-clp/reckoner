@@ -2,11 +2,10 @@ package collect
 
 import "testing"
 
-// TestNoSharedBirthVenue: a capped launchpad on a
-// shared birth venue would keep only its newest pools of the slot and lose
-// the spread across it. Today every launchpad has a birth venue of its own;
-// this fails if a map change brings sharing back, so the cap is revisited
-// then.
+// TestNoSharedBirthVenue: a capped launchpad on a shared birth venue would
+// keep only its newest pools of the slot and lose the spread across it. Every
+// launchpad has a birth venue of its own. This test fails if a map change
+// brings sharing back, so that the cap gets a new check.
 func TestNoSharedBirthVenue(t *testing.T) {
 	for _, v := range Venues() {
 		if len(v.Pads) > 1 {

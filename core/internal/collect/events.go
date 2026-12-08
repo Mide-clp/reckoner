@@ -18,11 +18,11 @@ const (
 	EarlyWindow  = time.Hour
 )
 
-// Events reads liquidity adds and removals for pools on covered venues
-// (venues that do not report events are never asked) whose launch is under
-// eight days old and that have had a reading under the highest floor, or
-// gone missing, since their events were last read: the deaths a cause is
-// needed for, oldest first. Each read is logged in event_reads, so a death
+// Events reads liquidity adds and removals for pools on covered venues.
+// Venues that do not report events are never asked. A pool qualifies when its
+// launch is under eight days old and, since its events were last read, it had
+// a reading under the highest floor or went missing. These are the deaths that
+// need a cause, oldest first. Each read is logged in event_reads, so a death
 // on a pool not read since is "not read yet".
 func (d *Deps) Events(ctx context.Context) error {
 	now := d.now()

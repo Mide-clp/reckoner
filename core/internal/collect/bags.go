@@ -159,8 +159,8 @@ func (b *Bags) recent(visitor, wallet string, now time.Time, mark bool) bool {
 	return ok && now.Sub(at) <= BagsCache
 }
 
-// checks are the day's counters a reader's wallet check is held to: none
-// when the reader checked the same wallet within BagsCache.
+// visitorChecks gives the day's counters that a reader's wallet check is held
+// to. It gives none when the reader checked the same wallet within BagsCache.
 func (b *Bags) visitorChecks(kind, visitor, wallet string, now time.Time) []dayCount {
 	if b.recent(visitor, wallet, now, false) {
 		return nil

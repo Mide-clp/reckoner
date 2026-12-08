@@ -550,10 +550,9 @@ func TestNoAnswerIsNotDeath(t *testing.T) {
 	}
 }
 
-// TestRevisitAtSevenDays covers this: a launch alive at its
-// 7-day reading has its token info read again, and the listing and sectors
-// found then count only from that time on; a launch dead at 7 days is not
-// read again.
+// TestRevisitAtSevenDays: a launch alive at its 7-day reading has its token
+// info read again. The listing and sectors found then count only from that
+// time on. A launch dead at 7 days is not read again.
 func TestRevisitAtSevenDays(t *testing.T) {
 	d, f, now := setup(t)
 	ctx := context.Background()
@@ -612,10 +611,9 @@ func TestRevisitAtSevenDays(t *testing.T) {
 	}
 }
 
-// TestEventsReadAfterDeaths covers this: events are read for
-// covered pools with a reading under the highest floor since their last
-// read, each read is logged, and a pool is not read again until it has a
-// new such reading.
+// TestEventsReadAfterDeaths: events are read for covered pools with a reading
+// under the highest floor since their last read. Each read is logged. A pool
+// is not read again until it has a new such reading.
 func TestEventsReadAfterDeaths(t *testing.T) {
 	if Ceiling(deathsLoop) == 0 {
 		t.Skip("the deaths loop is parked: Events is not scheduled and has no calls")

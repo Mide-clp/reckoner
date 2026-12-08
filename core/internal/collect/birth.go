@@ -88,10 +88,10 @@ func saveInfo(ctx context.Context, d *Deps, id int64, info *cg.TokenInfo, at tim
 	return err
 }
 
-// Revisit settings: CoinGecko lists a token days after
-// its launch, if ever, and its categories come later still, so token info
-// read early is mostly empty. Launches still alive at their 7-day
-// reading (a few percent) are read once more.
+// Revisit settings. CoinGecko lists a token days after its launch, if ever.
+// Its categories come later still, so token info read early is mostly empty.
+// Launches still alive at their 7-day reading (a few percent) are read once
+// more.
 const (
 	RevisitPerRun = 40
 	revisitFloor  = 1000 // the lowest table floor

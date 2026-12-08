@@ -31,14 +31,15 @@ func ControlSeed(appearance int64, member string) uint64 {
 	return binary.BigEndian.Uint64(h[:8])
 }
 
-// DrawControls gives each followed pool's first appearance, within an hour
-// of it, one comparison pool: from the last finished daily panel, the pools
-// with between half and twice its money (at its first appearance) and
-// between half and twice its age, that were on no list that day, sorted by
-// address; the one at ControlSeed modulo their number is drawn. Its price
-// and money are read at once (pools/multi, 50 a call) and it is followed at
-// 1, 6 and 24 hours like the listed pool. With no similar pool the draw is
-// no_match; an appearance not reached within the hour is missed.
+// DrawControls gives one comparison pool to each followed pool's first
+// appearance, within an hour of it. The candidates come from the last
+// finished daily panel. They have between half and twice its money (at its
+// first appearance) and between half and twice its age. They were on no list
+// that day. They are sorted by address, and the one at ControlSeed modulo
+// their number is drawn. Its price and money are read at once (pools/multi,
+// 50 a call). It is followed at 1, 6 and 24 hours like the listed pool. With
+// no similar pool the draw is no_match. An appearance not reached within the
+// hour is missed.
 func (d *Deps) DrawControls(ctx context.Context) error {
 	now := d.now()
 	if _, err := d.DB.Exec(ctx, `insert into controls (appearance_id, status, drawn_at)

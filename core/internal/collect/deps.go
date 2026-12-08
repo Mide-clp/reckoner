@@ -103,11 +103,12 @@ type execer interface {
 }
 
 // Reserve is the part of the app's daily calls that only the Lists and
-// Narratives loops (and wallet look-ups) may spend, so the Launchpads loops,
-// which run all day, cannot leave the list recorder without calls in the
-// evening. It is what those loops still need: ReservePerHour for each hour
-// left in the UTC day (they use about 55 an hour), never under ReserveFloor,
-// so calls nobody will use late in the day go to the Launchpads readings.
+// Narratives loops (and wallet look-ups) may spend. The Launchpads loops run
+// all day, and without it they can leave the list recorder with no calls in
+// the evening. It is what those loops still need: ReservePerHour for each
+// hour left in the UTC day (they use about 55 an hour). It is never under
+// ReserveFloor. Calls that nobody uses late in the day go to the Launchpads
+// readings.
 const (
 	ReservePerHour = 60
 	ReserveFloor   = 100
