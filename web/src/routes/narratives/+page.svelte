@@ -1,6 +1,5 @@
-<!-- Narratives. Five-second test: what it is
-     for (the promise), what it says now (how many beat Bitcoin, which are fading), what to do (open one). Reads
-     GET /api/narratives/named. Not drawn yet: nothing; the wallet box shows once a narrative is named. -->
+<!-- Narratives: what it is for (the promise), what it says now (how many beat Bitcoin, which are fading), and what
+     to do (open one). Reads GET /api/narratives/named. The wallet box shows once a narrative is named. -->
 <script lang="ts">
   import Credit from '#lib/components/Credit.svelte';
   import { named, type NamedList, type Named } from '#lib/api';

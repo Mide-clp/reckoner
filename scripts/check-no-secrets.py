@@ -24,9 +24,9 @@ for line in env_lines:
     k, _, v = line.partition("=")
     env_vars[k.strip()] = v.strip().strip('"')
 
-# the keys folders this copy may use: KEYS_DIR (environment or .env, relative
-# to the repo), the repo's own data/keys, and a .keys folder in any folder
-# above the repo
+# The keys folders that this copy may use: KEYS_DIR (from the environment or
+# .env, relative to the repo), the repo's own data/keys, and a .keys folder in
+# any folder above the repo.
 dirs = [root / "data" / "keys", root / "secrets"] + [p / ".keys" for p in root.parents]
 kd = os.environ.get("KEYS_DIR") or env_vars.get("KEYS_DIR")
 if kd:
@@ -59,9 +59,9 @@ def hits(text, shaped=True):
 
 
 found = {}
-# whole history: every added line. The platform subtree's squash commits
-# carry the platform's own test fixtures (fake keys in URLs); only exact
-# values are searched there.
+# Whole history: every added line. The platform subtree's squash commits carry
+# the platform's own test fixtures (fake keys in URLs). Only exact values are
+# searched there.
 p = subprocess.Popen(["git", "-C", str(root), "log", "-p", "--all", "--format=commit %H %s"], stdout=subprocess.PIPE)
 cur, commits, vendored = None, 0, False
 for raw in p.stdout:

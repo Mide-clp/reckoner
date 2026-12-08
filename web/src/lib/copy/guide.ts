@@ -65,7 +65,7 @@ function make() {
       means: 'Paste a Solana wallet address to see which of its buys were on a list that day, and which narratives its coins are in. {APP} reads public trades only.',
       where: { page: 'Lists', href: '/#wp-h', action: 'Paste your wallet' }, example: '{APP} reads the last 100 trades of the address you paste.' },
   ];
-  // Old part ids still open the nearest part
+  // Aliases: other part ids open the nearest part.
   G.alias = { postgres: 'record', api: 'card', sampler: 'checks', spots: 'checks', reader: 'checks', counts: 'tables', screen: 'card', sites: 'card', edition: 'solana', chain: 'solana', key: 'wallet', meter: 'coingecko' };
   // Paths, [from, to, what moves] (the Plan view names them)
   G.joins = [[1, 2, 'the lists, every 15 minutes'], [2, 3, 'each day\'s lists'], [3, 4, 'written each night'], [1, 5, 'prices'], [2, 5, 'each token, as it appears'], [5, 6, '1, 6 and 24 hours later'],
@@ -193,7 +193,7 @@ function make() {
       ['Not checked', 'A token you hold that {APP} did not follow from launch. It has no place on the curve.'],
     ]],
   ];
-  // Old words keep their links: /guide#term-<old slug> opens Words at the new word. Every slug help-copy.js or a page used still lands.
+  // Aliases: /guide#term-<alias> opens Words at the current word, so links to older slugs still land.
   G.wordAlias = {
     alive: 'still-trading', liquid: 'still-trading', 'still-liquid': 'still-trading', trading: 'still-trading',
     swap: 'traded-that-day', traded: 'traded-that-day',

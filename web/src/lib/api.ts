@@ -98,7 +98,7 @@ export const listsCard = () => get<ListsCard>('/api/lists/card');
 export type FoundPad = { id: string; name: string; venue: string; venue_name: string | null; origin: string; added_at: string | null; active: boolean; tokens: number };
 export const venues = () => get<{ launchpads: FoundPad[]; venues_read: string | null }>('/api/venues');
 
-// One list (Mon 7): GET /api/lists/{id}?day=
+// One list: GET /api/lists/{id}?day=
 export type ListReading = { status: string; change: number | null; money: number | null };
 export type ListToken = { member: string; kind: string; name: string | null; symbol: string | null; base_mint: string | null; first_seen_at: string; first_rank: number; price_then: number | null; money_then: number | null; at: Partial<Record<'1h' | '6h' | '24h', ListReading>> };
 export type ListDay = { day: string; tokens: number; sha256: string | null; memo_status: string | null; signature: string | null; written_at: string | null; n_24h: number; mean_24h: number | null; lo_24h: number | null; hi_24h: number | null; gone: number; gone_of: number; gaps?: { from: string; to: string }[] };

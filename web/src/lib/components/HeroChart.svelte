@@ -1,5 +1,6 @@
-<!-- The first read's small chart: share still trading from birth through each check, as steps. One line in ink; an optional grey dashed line for all launchpads. Only checks with a share
-     are drawn; a check with too few tokens ends the line there, and the label says so. -->
+<!-- The first read's small chart: the share still trading from birth through each check, as steps. One line in
+     ink, and an optional grey dashed line for all launchpads. Only checks with a share are drawn. A check with too
+     few tokens ends the line there, and the label says so. -->
 <script lang="ts">
   import type { Row } from '#lib/api';
   import { AGE_TICK, AGE_WORD, pct } from '#lib/format';

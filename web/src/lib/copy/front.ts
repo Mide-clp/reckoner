@@ -22,9 +22,9 @@ export function stillLater(r: Row, age: string): string {
 /** The big sentence: the answer first, then the dates on a smaller line.
  *  "Only 1 in 47 new Solana tokens was still trading a day after launch." + "These tokens launched 23 to 29 November 2026." */
 export const verdict = {
-  /** A full week names its days; a week still running names its first launch "until today" (bug 1). */
   /** "Reckoner checks every launch from 6 December 2026." */
   every: (from: string) => `${APP} checks every launch from ${longDate(from)}${from.slice(11, 16) && from.slice(11, 16) !== '00:00' ? `, ${from.slice(11, 16)} UTC` : ''}.`,
+  /** A full week names its days. A week still running names its first launch "until today". */
   launched: (p: string, first?: string | null) => (first ? `These tokens launched from ${longDate(first)} until today.` : `These tokens launched ${p}.`),
   later: (r: Row, age: string): string => {
     if (r.survival == null) return '';
@@ -85,7 +85,7 @@ export const launchpad = {
   end: (r: Row, age: string) =>
     r.survival == null ? '' : r.survival <= 0 ? `None was still trading ${AGE_AFTER[age]} after launch.`
       : oneIn(r.survival) ? `Only ${oneIn(r.survival)} was still trading ${AGE_AFTER[age]} after launch.` : `${pct(r.survival)} were still trading ${AGE_AFTER[age]} after launch.`,
-  /** No number at any age (bug 4). */
+  /** No number at any age. */
   early: (name: string) => `Too early to say how ${name}'s new tokens do.`,
   earlyWhy: (k: number) => `${APP} has checked ${n(k)} so far and needs at least ${FLOOR_N} of the same age.`,
   tooFew: (r: Row) => (r.at_risk ? 'Too few' : 'Too early'),
@@ -96,10 +96,10 @@ export const launchpad = {
   allLink: 'See all launchpads',
 };
 
-// the launchpad table (padtable.js)
+// the launchpad table
 export const table = {
   cols: { name: 'Launchpad', n: 'New tokens checked', half: 'Time until half were gone', delta: 'Change from last week' },
-  /** The share column, at the age the table counts (7 days, or the big number's age while the week runs: bug 2). */
+  /** The share column, at the age the table counts: 7 days, or the big number's age while the week runs. */
   colV: (age: string) => `Still trading ${AGE_AFTER[age]} after launch`,
   all: 'All launchpads',
   sortBy: 'Sort by',

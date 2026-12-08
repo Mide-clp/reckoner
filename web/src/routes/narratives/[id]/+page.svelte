@@ -1,6 +1,6 @@
-<!-- One narrative. The fixed sentence, its coins
-     against Bitcoin since it was named, the 7-day result, its warning signs with the reading on the day and the latest,
-     and the coins it had that day. Reads GET /api/narratives/named. Not drawn yet: the looking-back line and sharing. -->
+<!-- One narrative: the fixed sentence, its coins against Bitcoin since it was named, and the 7-day result. Then its
+     warning signs with the reading on the day and the latest, and the coins it had that day.
+     Reads GET /api/narratives/named. -->
 <script lang="ts">
   import Follow from '#lib/components/Follow.svelte';
   import Credit from '#lib/components/Credit.svelte';

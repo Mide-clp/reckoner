@@ -5,10 +5,10 @@ import { longDate, n, pct, said, usd, type Share } from '#lib/format';
 const MIN = 30;
 const AGE: Record<string, string> = { '1h': '1 hour', '6h': '6 hours', '24h': '1 day', '3d': '3 days', '7d': '7 days', '30d': '30 days' };
 
-/** A share in words: "3.1%", "None", or why there is no number yet. */
 // "6 December 2026, 12:00 UTC": the time only when it is not the start of the day
 const fromSay = (d: string) => { const t = d.slice(11, 16); return longDate(d) + (t && t !== '00:00' ? `, ${t} UTC` : ''); };
 
+/** A share in words: "3.1%", "None", or why there is no number yet. */
 export function shareSay(s: Share | null | undefined): string {
   if (!s) return '';
   if (s.value == null) return `Too few to say (${n(s.n)} so far; ${APP} needs ${MIN})`;

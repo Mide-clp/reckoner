@@ -16,7 +16,6 @@ export const lists = {
     `That is the average of the ${n(k)} tokens from ${period} with a price a day later. The true average is probably between ${lo} and ${hi}.`,
   /** One cell with too few tokens at that age: how many so far, or not yet. */
   cellFew: (k: number) => (k === 0 ? 'Not yet' : `Too few to say (${n(k)} so far)`),
-  /** a list of coins that have no one pool to check */
   /** a finished day that never had enough tokens */
   cellFewDone: (k: number) => `Too few to say (${n(k)} ${k === 1 ? 'token' : 'tokens'})`,
   goneNone: 'Not counted for this list',
@@ -42,7 +41,7 @@ export const lists = {
     random: `For each listed token, ${APP} picked a similar token that was not on the list, in the same hour. This row shows what happened to those.`,
   },
   rowLink: 'See every token on this list, day by day',
-  // the strip says "1 in N", as the Launchpads page does, not the deck's "6 in 100"
+  // the strip says "1 in N", as the Launchpads page does
   launchpads: (oneIn: number, best: string, bestPct: string, worst: string, worstPct: string) =>
     `Only 1 in ${n(oneIn)} tokens launched a week ago is still trading. Best: ${best}, ${bestPct}. Worst: ${worst}, ${worstPct}.`,
   /** the strip's second sentence; the first is the Launchpads page's own (front.verdict.later) */
@@ -127,7 +126,6 @@ export const lists = {
     subOne: (dir: 'down' | 'up', pct: string) => `A day later you were ${dir} ${pct} on it.`,
     subNotYet: 'Their prices a day later are not in yet.',
     // the other buys are counted, not priced: a day-later price for each would cost a CoinGecko call
-    // other buys are counted only (a day-later price for each would cost a call)
     others: (m: number) => `${n(m)} other ${m === 1 ? 'buy was' : 'buys were'} on no list that day.`,
     othersNote: (m: number) => `Its ${n(m)} other ${m === 1 ? 'buy is' : 'buys are'} counted, but ${APP} does not check ${m === 1 ? 'its price' : 'their prices'} a day later.`,
     noneH: 'No buy was on a list that day.',
@@ -215,8 +213,7 @@ export const lists = {
   ownRandom: `Picked at random by ${APP}, so it has no comparison`,
   defs: (gone: string) => `Each price is the average change from the moment a token first appeared on the list that day. Gone means ${gone}. The grey band behind each row is where the random tokens' average probably lies. Random tokens are compared with every list except Newly launched, which is already a random pick.`,
   worstFirst: 'worst first',
-  /** the first day-later numbers' day, or 'today at 10:08 UTC' on that day */
-  /** when: 'on 5 December 2026', or 'today at 10:08 UTC' */
+  /** The day of the first day-later numbers: 'on 5 December 2026', or 'today at 10:08 UTC' on that day. */
   whenLater: (from: string, now = new Date()) => {
     const t = new Date(new Date(from).getTime() + 864e5), today = now.toISOString().slice(0, 10) === t.toISOString().slice(0, 10);
     return today ? `today at ${t.toISOString().slice(11, 16)} UTC` : `on ${t.getUTCDate()} ${['January','February','March','April','May','June','July','August','September','October','November','December'][t.getUTCMonth()]} ${t.getUTCFullYear()}`;

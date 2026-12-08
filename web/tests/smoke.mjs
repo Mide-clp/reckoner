@@ -1,5 +1,7 @@
-// A quick look at every built route at a phone and a desk width: console errors, sideways scroll, the text a reader
-// sees, text contrast (WCAG AA) in both themes, and that moving between screens never reloads the page. BASE=http://127.0.0.1:18802 node tests/smoke.mjs [shots dir]
+// A quick look at every built route at a phone width and a desk width. It checks console errors, sideways scroll,
+// the text a reader sees, and text contrast (WCAG AA) in both themes. It also checks that moving between screens
+// never reloads the page.
+// Usage: BASE=http://127.0.0.1:18802 node tests/smoke.mjs [shots dir]
 import { chromium } from '@playwright/test';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:18802';
 const SHOTS = process.argv[2];
@@ -7,8 +9,8 @@ const routes = ['/', '/list/trending_pools', '/narratives', '/launchpads', '/lau
 const b = await chromium.launch();
 let bad = 0;
 
-// Every element with its own visible text: its colour against the first opaque background behind it. Colours are
-// resolved through a canvas so oklch() and color-mix() come out as sRGB. Large text (24 px, or 18.66 px bold) needs 3.
+// Every element with its own visible text: its colour against the first opaque background behind it. Colours go
+// through a canvas, so oklch() and color-mix() come out as sRGB. Large text (24 px, or 18.66 px bold) needs 3.
 function lowContrast() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 1;
   const cx = cv.getContext('2d', { willReadFrequently: true });

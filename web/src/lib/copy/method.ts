@@ -1,5 +1,5 @@
 // How it works.
-// Every sentence matches what the app does today (core/internal/collect, detector, reportcard).
+// Every sentence matches what the app does (core/internal/collect, detector, reportcard).
 import { APP } from './app';
 import { n, FLOOR_N } from '../format';
 

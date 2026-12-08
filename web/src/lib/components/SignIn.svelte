@@ -1,5 +1,6 @@
-<!-- Sign-in in the top bar: "Sign in" opens the slip (choose a wallet, read the message, sign it); signed in, the button reads
-     "Yours" and opens a small menu: your wallet, what you follow, sign out, delete my data. The wallet signs a message, never a transaction; nothing asks for a key. -->
+<!-- Sign-in in the top bar. "Sign in" opens the slip: choose a wallet, read the message, sign it. When signed in,
+     the button reads "Yours" and opens a small menu: your wallet, what you follow, sign out, delete my data.
+     The wallet signs a message, never a transaction. Nothing asks for a key. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';

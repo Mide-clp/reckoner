@@ -1,6 +1,6 @@
-<!-- Lists, the home page. The first plain page of
-     the report card (Sun 6): the headline about the trending list, the record line, and one table of every list
-     against the random comparison, then the Launchpads and Narratives strips. The wallet box shows once the lists have a day; the chart band comes later. -->
+<!-- Lists, the home page: the headline about the trending list, the record line, and one table of every list
+     against the random comparison, then the Launchpads and Narratives strips. The wallet box shows once the lists
+     have a day. -->
 <script lang="ts">
   import Since from '#lib/components/Since.svelte';
   import Credit from '#lib/components/Credit.svelte';
@@ -57,8 +57,8 @@
   const v = $derived.by(() => {
     if (!card) return null;
     const rows = card.rows;
-    // the headline's list: Solana's trending list, as designed; when it has too few, the list
-    // with the largest sample that has enough
+    // the headline's list: Solana's trending list. When it has too few, the list
+    // with the largest sample that has enough.
     const trending = rows.find((r) => r.id === 'trending_pools') ?? null;
     const enough = rows.filter((r) => !few(r)).sort((a, b) => b.at['24h'].n - a.at['24h'].n);
     const T = trending && !few(trending) ? trending : (enough[0] ?? trending);

@@ -1,5 +1,6 @@
-/* Half-Life: tokens, shell, stage frame. Light-first product app, built to BoardUI's level of craft.
-   Half-Life's own identity: warm white, warm ink, ember for "gone" and for the one primary action; Source Serif 4 for headlines and the lede, Inter for everything you operate. */
+/* Half-Life: tokens, shell, stage frame. A light-first product app.
+   Its own identity: warm white, warm ink, and ember for "gone" and for the one primary action.
+   Source Serif 4 is for headlines and the lede. Inter is for everything you operate. */
 @font-face { font-family: "Source Serif 4"; src: url(/fonts/SourceSerif4-var.ttf) format("truetype"); font-weight: 200 900; font-style: normal; font-display: swap; }
 @font-face { font-family: "Source Serif 4"; src: url(/fonts/SourceSerif4-Italic-var.ttf) format("truetype"); font-weight: 200 900; font-style: italic; font-display: swap; }
 @font-face { font-family: "Inter"; src: url(/fonts/inter-4.1-latin.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
@@ -15,7 +16,7 @@
   /* the decay ramp: one hue, it means gone */
   --e1: oklch(0.93 0.04 70); --e2: oklch(0.85 0.08 62); --e3: oklch(0.74 0.125 52); --e4: oklch(0.625 0.155 44); --e5: oklch(0.50 0.14 38);
   --gone: var(--e4); --gone-text: var(--accent-ink); --band: 0.10;
-  /* old names kept so every screen reads the new look */
+  /* aliases, so screens that use these names get the current tokens */
   --stock: var(--bg); --plate: var(--surface); --raise: var(--surface-2); --hair: var(--border); --grid-1: var(--surface-2); --grid-2: var(--border);
   /* type */
   --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif; --sans: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
@@ -326,7 +327,7 @@ svg text.lb { font-size: 12px; font-weight: 600; fill: var(--ink); }
 @media (min-width: 1024px) { .panel .grab { display: none; } }
 @media (prefers-reduced-motion: reduce) { .panel, .key, .btn, .plate .hint { transition: none; } }
 
-/* ---------- The launchpad table (padtable.js): BoardUI's table, measured ---------- */
+/* ---------- The launchpad table: BoardUI's table, measured ---------- */
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pt-wrap { background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--sh-card), 0 0 0 1px var(--border); overflow: hidden; }
 .pt-tools { display: none; }
@@ -403,7 +404,7 @@ svg text.lb { font-size: 12px; font-weight: 600; fill: var(--ink); }
 }
 @media (prefers-reduced-motion: reduce) { .pt tbody tr, .pt-chev { transition: none; } }
 
-/* ---------- Help marks (hl.js HLS.help, words in help-copy.js) ---------- */
+/* ---------- Help marks (words in #lib/copy/help.ts) ---------- */
 button.hm, main button.hm { all: unset; box-sizing: border-box !important; display: inline-grid !important; place-items: center; width: 20px !important; height: 20px !important; padding: 0 !important; margin: -2px 0 -2px 4px; vertical-align: middle; border-radius: 50% !important; background: transparent !important; box-shadow: none !important; color: var(--soft); cursor: help; flex: none; grid-template-columns: none !important; gap: 0 !important; }
 .hm svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
 .hm:hover, .hm[aria-expanded="true"] { color: var(--ink); background: var(--surface-2) !important; }
@@ -420,7 +421,7 @@ button.hm, main button.hm { all: unset; box-sizing: border-box !important; displ
 @media (max-width: 1023px) { button.hm, main button.hm { width: 28px !important; height: 28px !important; margin: -6px -4px -6px 0; } .hm svg { width: 16px; height: 16px; } }
 .hm-pop.hm-strip { position: fixed; left: 12px; right: 12px; bottom: 12px; top: auto; width: auto; padding: 14px 16px; border-radius: 12px; font-size: 14px; line-height: 20px; }
 
-/* ---------- Phone tables (hl.js labels every cell) ---------- */
+/* ---------- Phone tables ---------- */
 .tscroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--r-lg); }
 @media (max-width: 760px) {
   :not(.tscroll) > table.t { display: block; background: transparent; box-shadow: none; border-radius: 0; overflow: visible; }
