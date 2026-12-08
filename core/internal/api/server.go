@@ -48,6 +48,8 @@ type Hooks struct {
 	Checks func(ctx context.Context, visitor string) (used, limit int)
 	// Holdings reads a pasted wallet's balances; nil when not set.
 	Holdings func(ctx context.Context, wallet, visitor string) ([]cg.Holding, int, time.Time, error)
+	// Tx reads one transaction from Solana (getTransaction, jsonParsed); nil when not set.
+	Tx func(ctx context.Context, signature string) (json.RawMessage, error)
 }
 
 // Server is the HTTP side of the core.
@@ -56,6 +58,7 @@ type Server struct {
 	S     Settings
 	Hooks Hooks
 	pads  padCache // the launchpad answers kept for readers
+	txs   sync.Map // sealed editions' transactions as Solana gave them, by signature
 	guard *auth.Guard
 	lim   *Limiter
 	acct  *account.Store
@@ -106,6 +109,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/editions/{id}", s.edition)
 	m.HandleFunc("GET /api/editions/{id}/files/{name}", s.editionFile)
 	m.HandleFunc("GET /api/editions/{id}/memo", s.editionMemo)
+	m.HandleFunc("GET /api/editions/{id}/record", s.editionRecord)
 	m.HandleFunc("GET /api/pipeline", s.write(s.ready(s.pipeline)))
 	// the operator's status: loops, calls and the publisher, with the admin token only
 	m.HandleFunc("GET /api/ops", s.write(s.ops))

@@ -13,7 +13,7 @@
   import { shell } from '#lib/copy/shell';
   import { lists as LC } from '#lib/copy/lists';
   import { STAGE } from '#lib/copy/narratives';
-  import { PUBLIC_RPCS, sha256Hex, verifyEdition, type Outcome } from '#lib/verify';
+  import { PUBLIC_RPCS, REFUSES_BROWSERS, sha256Hex, verifyEdition, type Outcome } from '#lib/verify';
   import Help from '#lib/components/Help.svelte';
   import ShareCard from '#lib/components/ShareCard.svelte';
 
@@ -44,17 +44,18 @@
     return { e, c, sealed, sealedOn, late, name, hit, quiet: c ? c.narratives.narratives.length - hit.length : 0, pads,
       cite: W.cite(e.day, time(e.made_at), e.sha256, sealed ? e.memo_signature : null) };
   });
-  const pstate = $derived(!v ? 'none' : v.e.memo_status === 'sent' || v.e.memo_status === 'sending' ? 'sent' : !v.sealed ? 'none' : phase === 'run' ? 'run' : phase === 'done' && out ? (out.fileOk && out.error ? 'wait' : out.fileOk && out.memoOk ? 'ok' : 'bad') : 'wait');
+  const pstate = $derived(!v ? 'none' : v.e.memo_status === 'sent' || v.e.memo_status === 'sending' ? 'sent' : !v.sealed ? 'none' : phase === 'run' ? 'run' : phase === 'done' && out ? (out.state === 'ok' ? 'ok' : out.state === 'unreachable' ? 'down' : 'bad') : 'wait');
 
   async function run() {
     if (!d || !v || phase === 'run') return;
     phase = 'run';
-    // a public Solana RPC; without one, the record cannot be read from this browser
-    const rpc = d.rpc_url || (d.cluster === 'mainnet-beta' ? 'https://api.mainnet-beta.solana.com' : `https://api.${d.cluster}.solana.com`);
+    // the app's own read of Solana first, then public nodes that answer browsers
+    const pub = PUBLIC_RPCS[d.cluster] ?? [];
+    const rpcs = [...(d.rpc_url ? [d.rpc_url] : []), ...pub.filter((x) => x !== d!.rpc_url)].filter((x) => !REFUSES_BROWSERS.includes(x.replace(/\/$/, '')));
     try {
-      out = await verifyEdition({ prefix: d.memo_prefix, sha: v.e.sha256, datasetHref: d.files[0].url, signature: v.e.memo_signature!, rpc, more: (PUBLIC_RPCS[d.cluster] ?? []).filter((x) => x !== rpc) });
+      out = await verifyEdition({ prefix: d.memo_prefix, sha: v.e.sha256, datasetHref: d.files[0].url, signature: v.e.memo_signature!, relay: `/api/editions/${v.e.day}/record`, rpcs });
     } catch {
-      out = { file: '', fileOk: false, memo: null, memoOk: false, blockTime: null, error: 'file' };
+      out = { state: 'unreachable', file: '', memo: null, blockTime: null };
     }
     phase = 'done';
   }
@@ -87,7 +88,7 @@
   {#if k === 'ok'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.6v5.8c0 4.5-3.2 8-7.5 9.6-4.3-1.6-7.5-5.1-7.5-9.6V5.6z" /><path d="m8.6 12.2 2.5 2.5 4.7-5" /></svg>
   {:else if k === 'bad'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.6v5.8c0 4.5-3.2 8-7.5 9.6-4.3-1.6-7.5-5.1-7.5-9.6V5.6z" /><path d="m9.4 9.4 5.2 5.2M14.6 9.4l-5.2 5.2" /></svg>
   {:else if k === 'run'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5" /></svg>
-  {:else if k === 'wait' || k === 'sent'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.6v5.8c0 4.5-3.2 8-7.5 9.6-4.3-1.6-7.5-5.1-7.5-9.6V5.6z" /></svg>
+  {:else if k === 'wait' || k === 'sent' || k === 'down'}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 5.6v5.8c0 4.5-3.2 8-7.5 9.6-4.3-1.6-7.5-5.1-7.5-9.6V5.6z" /></svg>
   {:else}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M8.5 12h7" /></svg>{/if}
 {/snippet}
 
@@ -111,12 +112,13 @@
       <div class="st">{@render glyph(pstate)}<b>{W.state[pstate as keyof typeof W.state]}</b><Help key="proof" label={W.state[pstate as keyof typeof W.state]} /></div>
       {#if pstate === 'none'}<p class="why">{W.why.none}</p>
       {:else if pstate === 'sent'}<p class="why">{W.why.sent}</p>
-      {:else if pstate === 'wait'}<p class="why">{out?.error ? W.why.rpc : W.why.wait(v.sealedOn)}</p>
+      {:else if pstate === 'wait'}<p class="why">{W.why.wait(v.sealedOn)}</p>
+      {:else if pstate === 'down'}<p class="why">{W.why.rpc}</p>
       {:else if pstate === 'run'}<p class="why">{W.why.run}</p>
       {:else if pstate === 'ok'}<p class="why">{W.why.ok(v.sealedOn)}</p>
-      {:else if pstate === 'bad'}<p class="why">{out && !out.fileOk ? W.why.badFile : W.why.badMemo(v.sealedOn)}</p>{/if}
+      {:else if pstate === 'bad'}<p class="why">{out?.state === 'file' ? W.why.badFile : W.why.badMemo(v.sealedOn)}</p>{/if}
       <p class="pacts">
-        {#if v.sealed}<button type="button" class="btn accent" aria-disabled={phase === 'run'} onclick={run}>{phase === 'done' ? W.again : W.verify}</button>
+        {#if v.sealed}<button type="button" class="btn accent" aria-disabled={phase === 'run'} onclick={run}>{pstate === 'down' ? W.tryAgain : phase === 'done' ? W.again : W.verify}</button>
         {:else}<a class="btn quiet" href="#files">{W.seeFiles}</a>{/if}
       </p>
     </div>

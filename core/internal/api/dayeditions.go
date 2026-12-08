@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -227,4 +228,33 @@ func (s *Server) editionMemo(w http.ResponseWriter, r *http.Request) {
 	}
 	s.writeJSON(w, 200, map[string]any{"found": true, "signature": e.MemoSig, "memo": e.Memo, "slot": e.MemoSlot,
 		"block_time": e.MemoTime, "status": e.MemoStatus, "cluster": s.S.Cluster, "tx_url": e.MemoTxURL})
+}
+
+// editionRecord is the edition's transaction as Solana gives it now, read
+// by the app for a browser that cannot reach a Solana node itself. It reads
+// only the transaction a sealed edition names, so it is no open relay. A
+// read that fails answers 502: the page then asks a public node.
+func (s *Server) editionRecord(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	e, ok := s.dayEditionOf(w, r)
+	if !ok {
+		return
+	}
+	if e.MemoSig == nil || e.MemoStatus != "confirmed" || s.Hooks.Tx == nil {
+		writeErr(w, http.StatusNotFound, "This edition has no record on Solana to read.")
+		return
+	}
+	if b, ok := s.txs.Load(*e.MemoSig); ok {
+		s.writeJSON(w, 200, map[string]any{"result": b})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	b, err := s.Hooks.Tx(ctx, *e.MemoSig)
+	if err != nil || len(b) == 0 || string(b) == "null" {
+		writeErr(w, http.StatusBadGateway, "Solana could not be read just now.")
+		return
+	}
+	s.txs.Store(*e.MemoSig, b)
+	s.writeJSON(w, 200, map[string]any{"result": b})
 }

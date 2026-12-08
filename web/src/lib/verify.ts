@@ -20,34 +20,78 @@ export function memoOf(tx: unknown): string | null {
   return null;
 }
 
-export type Outcome = { file: string; fileOk: boolean; memo: string | null; memoOk: boolean; blockTime: number | null; error?: string };
+/** What a check found. state says which sentence the page shows:
+ *  - ok: the file's fingerprint is the one in the memo read from Solana;
+ *  - file: the file was downloaded whole, twice, and its fingerprint is not the edition's;
+ *  - memo: the memo was read from Solana and names another fingerprint;
+ *  - unreachable: the file or the memo could not be read. That is never a mismatch. */
+export type Outcome = { state: 'ok' | 'file' | 'memo' | 'unreachable'; file: string; memo: string | null; blockTime: number | null };
 
-/** Public Solana RPCs a browser may ask, tried in order after the copy's own. Solana's own public address refuses browsers. */
-export const PUBLIC_RPCS: Record<string, string[]> = { 'mainnet-beta': ['https://solana-rpc.publicnode.com'] };
+/** Public Solana RPCs a browser may ask, tried in order after the app's own read. Solana's own public address
+ *  refuses browsers (403), so it is not here. */
+export const PUBLIC_RPCS: Record<string, string[]> = { 'mainnet-beta': ['https://solana-rpc.publicnode.com'], devnet: ['https://api.devnet.solana.com'] };
+
+/** Nodes that refuse every browser: asking them only costs the reader time. */
+export const REFUSES_BROWSERS = ['https://api.mainnet-beta.solana.com'];
+
+type Fetch = typeof fetch;
+
+/** The file's SHA-256, or null when it could not be downloaded whole. */
+async function fileHash(href: string, f: Fetch): Promise<string | null> {
+  try {
+    const r = await f(href, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const bytes = await r.arrayBuffer();
+    const want = Number(r.headers.get('content-length') ?? '');
+    if (want > 0 && !r.headers.get('content-encoding') && bytes.byteLength !== want) return null;
+    return await sha256Hex(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/** The transaction from one source, or null when it did not answer with one. */
+async function readTx(src: { relay: string } | { rpc: string }, signature: string, f: Fetch): Promise<unknown | null> {
+  try {
+    const r = 'relay' in src
+      ? await f(src.relay, { cache: 'no-store' })
+      : await f(src.rpc, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTransaction', params: [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }] }),
+        });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && !j.error && j.result ? j.result : null;
+  } catch {
+    return null;
+  }
+}
 
 /** prefix is the memo's text before the fingerprint: a sealed edition's memo is the prefix, then its file's SHA-256.
-    The memo is read from the first RPC that answers. When none does the outcome says so: it is never "does not match". */
-export async function verifyEdition(o: { prefix: string; sha: string; datasetHref: string; signature: string; rpc: string; more?: string[] }): Promise<Outcome> {
-  const bytes = await (await fetch(o.datasetHref, { cache: 'no-store' })).arrayBuffer();
-  const file = await sha256Hex(bytes);
-  const out: Outcome = { file, fileOk: file === o.sha, memo: null, memoOk: false, blockTime: null };
-  for (const rpc of [o.rpc, ...(o.more ?? [])]) {
-    try {
-      const r = await fetch(rpc, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTransaction', params: [o.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0, commitment: 'confirmed' }] }),
-      });
-      const j = await r.json();
-      if (!r.ok || j.error || !j.result) continue;
-      out.memo = memoOf(j.result);
-      out.blockTime = j.result?.blockTime ?? null;
-      out.memoOk = out.memo === o.prefix + file;
-      delete out.error;
-      return out;
-    } catch {
-      // the next one is asked
-    }
+ *  The memo is read through relay (the app's own read of Solana) first, then from each RPC in order; the first
+ *  source that gives a transaction with a memo is used. A source that fails, or answers without a memo, is passed
+ *  over. Only a memo that was read and differs is "memo"; only a file read whole twice and differing is "file". */
+export async function verifyEdition(o: { prefix: string; sha: string; datasetHref: string; signature: string; relay?: string; rpcs: string[]; fetch?: Fetch }): Promise<Outcome> {
+  const f = o.fetch ?? fetch;
+  const out: Outcome = { state: 'unreachable', file: '', memo: null, blockTime: null };
+  let file = await fileHash(o.datasetHref, f);
+  if (file == null) return out;
+  if (file !== o.sha) {
+    // a cut-off or stale download is not tampering: the file is read once more before it is called different
+    const again = await fileHash(o.datasetHref, f);
+    if (again == null) return out;
+    file = again;
   }
-  out.error = 'rpc';
+  out.file = file;
+  if (file !== o.sha) return { ...out, state: 'file' };
+  const sources: ({ relay: string } | { rpc: string })[] = [...(o.relay ? [{ relay: o.relay }] : []), ...o.rpcs.map((rpc) => ({ rpc }))];
+  for (const src of sources) {
+    const tx = await readTx(src, o.signature, f);
+    const memo = tx ? memoOf(tx) : null;
+    if (memo == null) continue;
+    out.memo = memo;
+    out.blockTime = (tx as { blockTime?: number }).blockTime ?? null;
+    return { ...out, state: memo === o.prefix + file ? 'ok' : 'memo' };
+  }
   return out;
 }

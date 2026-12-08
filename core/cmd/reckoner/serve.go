@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mide-clp/longtail-platform/go/wallet"
 	"log"
 	"net/http"
 	"strings"
@@ -150,6 +152,12 @@ func runServe(ctx context.Context, cfg Config) error {
 	hooks := api.Hooks{
 		Ops:     c.ops,
 		Publish: c.publishNow,
+		Tx: func(ctx context.Context, sig string) (json.RawMessage, error) {
+			var out json.RawMessage
+			err := wallet.NewClient(cfg.RPC(), nil).Call(ctx, "getTransaction", []any{sig,
+				map[string]any{"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0, "commitment": "confirmed"}}, &out)
+			return out, err
+		},
 	}
 	c.srv = api.New(db, settings, hooks)
 	if err := c.startLive(ctx); err != nil {

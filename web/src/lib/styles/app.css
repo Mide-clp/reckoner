@@ -60,7 +60,7 @@ svg text.hero-endlab { font-size: 14px; font-weight: 650; fill: var(--accent-ink
 .proof .st { display: flex; align-items: center; gap: 12px; }
 .proof .st > svg { width: 34px; height: 34px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .proof .st b { font: 650 34px/40px var(--sans); letter-spacing: -0.025em; }
-.proof.ok .st { color: var(--ink); } .proof.bad .st { color: var(--accent-ink); } .proof.wait .st, .proof.none .st { color: var(--soft); } .proof.wait .st b, .proof.none .st b { color: var(--ink); }
+.proof.ok .st { color: var(--ink); } .proof.bad .st { color: var(--accent-ink); } .proof.wait .st, .proof.none .st, .proof.down .st { color: var(--soft); } .proof.wait .st b, .proof.none .st b, .proof.down .st b { color: var(--ink); }
 .proof .why { font: 400 15px/22px var(--sans); color: var(--soft); margin: 10px 0 0; }
 .proof .why + .why { margin-top: 6px; font-size: 14px; }
 .proof .pacts { display: flex; gap: 14px; align-items: center; margin: 18px 0 0; flex-wrap: wrap; }

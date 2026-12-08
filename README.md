@@ -112,7 +112,7 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. The app rea
 | `RECKONER_DAILY_CALLS` | CoinGecko calls a day for the whole app. Lower it if your key is shared. | `12500` | No |
 | `RECKONER_CLUSTER` | The Solana cluster memos are written to. The RPC must serve it. | `mainnet-beta` | No |
 | `RECKONER_AUTO_ANCHOR` | Set `false` to write editions without sending their memos. | `true` | No |
-| `RECKONER_BROWSER_RPC` | The public RPC the browser reads to verify an edition. | the cluster's public RPC | No |
+| `RECKONER_BROWSER_RPC` | A public RPC the browser may read to verify an edition, after Reckoner's own read. | a public node that answers browsers | No |
 | `PUBLISHER_KEY_FILE` | Where the publisher key is kept. | `reckoner_publisher.json` in the keys folder | No |
 | `RECKONER_DOMAIN` | The public name Reckoner is served under. Wallet sign-in works under that name, or on localhost when it is empty. | empty | No |
 | `RECKONER_TRUST_PROXY` | Set `true` behind a reverse proxy. The visitor's address is then the last `X-Forwarded-For` entry. | `false` | No |

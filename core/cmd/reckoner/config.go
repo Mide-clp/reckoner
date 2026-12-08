@@ -112,8 +112,11 @@ func loadConfig() Config {
 }
 
 // PublicMainnetRPC is the public mainnet endpoint, used when no RPC URL is
-// configured and for the browser's Verify.
+// configured. It refuses browsers (403), so the browser's Verify has its own.
 const PublicMainnetRPC = "https://api.mainnet-beta.solana.com"
+
+// BrowserMainnetRPC is a public mainnet node that answers browsers.
+const BrowserMainnetRPC = "https://solana-rpc.publicnode.com"
 
 // browserRPC is the public RPC for a cluster's Verify in the browser.
 func (c Config) browserRPC(cluster string) string {
@@ -123,7 +126,7 @@ func (c Config) browserRPC(cluster string) string {
 	if cluster == "devnet" {
 		return "https://api.devnet.solana.com"
 	}
-	return PublicMainnetRPC
+	return BrowserMainnetRPC
 }
 
 // ensureAdminToken makes the operator's admin token on first start when

@@ -56,7 +56,7 @@ export const edition = {
   defNot: `This is the day as ${APP} recorded it by 00:20 UTC the next morning. It will never change. This edition is not recorded on Solana yet, so that cannot be proved here.`,
   gapsH: 'Not recorded that day',
   gapsFoot: 'A gap is never filled in afterwards. What was not recorded is left out.',
-  state: { none: 'Not sealed', wait: 'You have not verified this yet', run: 'Verifying', ok: 'Verified', bad: 'Does not match', sent: 'Being sealed' },
+  state: { none: 'Not sealed', wait: 'You have not verified this yet', run: 'Verifying', ok: 'Verified', bad: 'Does not match', sent: 'Being sealed', down: 'Could not check just now' },
   why: {
     none: 'This edition is not recorded on Solana yet. You can still download its files below.',
     sent: `${APP} is recording this edition on Solana right now. Come back in a minute to verify it.`,
@@ -65,10 +65,11 @@ export const edition = {
     ok: (d: string) => `This file is exactly the one recorded on Solana on ${d}. Nobody has changed it. Your browser did the check and sent nothing to ${APP}.`,
     badFile: `This file is not the one ${APP} wrote, so do not rely on it. Download it again and verify once more.`,
     badMemo: (d: string) => `This file does not match the record made on Solana on ${d}, so do not rely on it. Download it again and verify once more.`,
-    rpc: 'The file looks right, but your browser could not reach Solana to finish the check. Try again in a minute.',
+    rpc: `${APP} could not reach Solana to check just now. Try again.`,
   },
   verify: 'Verify this edition',
   again: 'Verify again',
+  tryAgain: 'Try again',
   seeFiles: 'See the files',
   three: {
     lists: 'Lists',
