@@ -545,7 +545,7 @@ func (r *Renderer) chart(img *image.RGBA, ch *Chart, sg statementGeometry, x, y,
 		if ch.Start != "" {
 			st := small
 			st.colour = p.figure
-			st.draw(img, px(0)+10, y+18, ch.Start)
+			r.startLabel(img, st, ch.Start, line, px(0)+10, y, h)
 		}
 		if ch.Ref != "" {
 			small.draw(img, x+w-4-small.width(ch.Ref), py(0)-8, ch.Ref)
@@ -574,4 +574,52 @@ func dashed(img *image.RGBA, ax, ay, bx, by, w, on, off float64, col color.NRGBA
 		polys = append(polys, strokePolys(subpath{pts: []pt{a.add(u.mul(s)), a.add(u.mul(e))}}, w, CapButt, JoinMiter)...)
 	}
 	fill(img, polys, col, true)
+}
+
+// startLabel draws a line chart's Start label beside the start rule where the line is not: at the top (the
+// designer's place) unless the line passes through it there, else at the bottom; when the line crosses both,
+// at the place it crosses less, on a knock-out of the page colour so the words stay readable.
+func (r *Renderer) startLabel(img *image.RGBA, st style, text string, line []pt, x, y, h float64) {
+	asc, desc, _ := st.metrics()
+	w := st.width(text)
+	const pad = 6 // clear space kept between the label and the line, beyond the stroke's half width
+	// how far the line comes into the box (top..bottom) over the label's width; 0 when it stays clear
+	into := func(top, bottom float64) float64 {
+		worst := 0.0
+		for i := 0; i+1 < len(line); i++ {
+			a, b := line[i], line[i+1]
+			lo, hi := math.Max(a.x, x-pad), math.Min(b.x, x+w+pad)
+			if lo > hi {
+				continue
+			}
+			for _, xx := range []float64{lo, (lo + hi) / 2, hi} {
+				yy := a.y
+				if b.x != a.x {
+					yy = a.y + (b.y-a.y)*(xx-a.x)/(b.x-a.x)
+				}
+				if d := math.Min(yy-(top-pad-2), (bottom+pad+2)-yy); d > worst {
+					worst = d
+				}
+			}
+		}
+		if len(line) == 1 && line[0].x >= x-pad && line[0].x <= x+w+pad {
+			worst = math.Max(worst, math.Min(line[0].y-(top-pad-2), (bottom+pad+2)-line[0].y))
+		}
+		return worst
+	}
+	topBase, botBase := y+18, y+h-6-desc
+	topIn, botIn := into(topBase-asc, topBase+desc), into(botBase-asc, botBase+desc)
+	base := topBase
+	switch {
+	case topIn == 0:
+	case botIn == 0:
+		base = botBase
+	default:
+		if botIn < topIn {
+			base = botBase
+		}
+		box := []pt{{x - 4, base - asc - 2}, {x + w + 4, base - asc - 2}, {x + w + 4, base + desc + 2}, {x - 4, base + desc + 2}}
+		fill(img, [][]pt{box}, r.pal.page, false)
+	}
+	st.draw(img, x, base, text)
 }
