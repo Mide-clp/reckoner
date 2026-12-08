@@ -11,14 +11,6 @@ export function goneWithinHour(r1: Row | undefined): string | null {
   return `${pct(1 - r1.survival)} were gone within the first hour.`;
 }
 
-/** The second sentence: 1 in N still trading at the oldest age with a figure. */
-export function stillLater(r: Row, age: string): string {
-  const o = oneIn(r.survival);
-  if (r.survival == null) return '';
-  if (r.survival <= 0) return `None is still trading ${AGE_LATER[age]}.`;
-  return o ? `About ${o} is still trading ${AGE_LATER[age]}.` : `${pct(r.survival)} are still trading ${AGE_LATER[age]}.`;
-}
-
 /** The big sentence: the answer first, then the dates on a smaller line.
  *  "Only 1 in 47 new Solana tokens was still trading a day after launch." + "These tokens launched 23 to 29 November 2026." */
 export const verdict = {

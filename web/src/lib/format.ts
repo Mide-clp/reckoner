@@ -68,11 +68,6 @@ export function longDate(s: string): string {
   const d = D(s);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
-/** "Monday 14 December 2026" */
-export function dayDate(s: string): string {
-  const d = D(s);
-  return `${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getUTCDay()]} ${longDate(s)}`;
-}
 /** "30 Nov 2026, 00:30 UTC" */
 export function time(s: string | null | undefined): string {
   if (!s) return '';
@@ -118,10 +113,6 @@ export function joined(s: Share, age: string, weighted?: boolean): string {
   const o = oneIn(s.value);
   return `${o ? o + ' (' + pct(s.value) + ', ' : pct(s.value) + ' ('}${base(s, age, weighted)})`;
 }
-
-/** Half gone by as the checks drawn support it: the 30 day check is not drawn, so a span reaching it is
- *  "over 7 days". */
-export const halfSpan = (s: string | null | undefined) => (!s ? '' : /30 days/.test(s) ? 'over 7 days' : s);
 
 /** The fewest tokens a share needs (the API's own floor). */
 export const FLOOR_N = 30;
