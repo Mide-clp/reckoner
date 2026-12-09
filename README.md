@@ -28,6 +28,8 @@ Reckoner records what happened after a Solana token was listed, launched or name
 
 The first start builds the image, which takes a few minutes, and makes the database tables. Postgres runs in Docker beside Reckoner and keeps its data in `./data`. Without the CoinGecko key, Reckoner shows one setup page that names it and calls nothing. Everything scheduled runs inside the containers: collecting, the daily edition, its memo and the nightly database dump. If you change a key in `.env` later, run `docker compose up -d` again.
 
+**A fresh copy starts empty.** Reckoner records what happens from the moment it starts, so its pages fill as time passes: the first lists within 15 minutes, the hour and 6-hour results the same day, the day-later results after 24 hours, the first edition at 00:20 UTC the next night, and launch survival at 3 days and a week. The pictures below are from a copy that has recorded since 4 December 2026.
+
 **Your own Postgres.** Uncomment these two lines in `.env`, fill in your database, and run `docker compose up -d`. No Postgres container starts. The database user must be able to create tables. A database on the same machine is reached as `host.docker.internal`.
 
 ```sh
@@ -53,13 +55,52 @@ DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
 
 ## What it looks like
 
-The live pages on 8 December 2026, signed out.
+The live app on 9 December 2026, signed out.
 
-| | |
-|---|---|
-| ![Lists: what happened to tokens a day after they hit each list](screenshots/lists.png) | ![Launchpads: how many new tokens still trade after each age](screenshots/launchpads.png) |
-| ![One launchpad: pump.fun's launches, moves and survival](screenshots/launchpad.png) | ![Narratives: coin groups against Bitcoin since they were named](screenshots/narratives.png) |
-| ![A daily edition, sealed on Solana, with its Verify button](screenshots/edition.png) | ![A launchpad page on a phone](screenshots/phone.png) |
+![Lists: what happened to tokens a day after they hit each list, beside random tokens](screenshots/lists.png)
+
+![Launchpads: how many new tokens still trade after each age](screenshots/launchpads.png)
+
+![Narratives: coin groups against Bitcoin since they were named](screenshots/narratives.png)
+
+![A daily edition, after Verify: your browser read the day's record on Solana itself](screenshots/edition.png)
+
+## How CoinGecko API is used
+
+All market and pool data comes from the CoinGecko API (`pro-api.coingecko.com/api/v3`). The `/onchain` calls are GeckoTerminal's on-chain data. Reckoner saves the lists as they were at each moment, then reads the same tokens again later to see what happened.
+
+| Endpoint | What Reckoner uses it for |
+| --- | --- |
+| `/onchain/networks/solana/trending_pools` | Solana's trending list, saved every 15 minutes. |
+| `/onchain/pools/trending_search` | GeckoTerminal's most-searched pools. |
+| `/onchain/networks/solana/new_pools` | The newest Solana pools: the "Newly launched" list. |
+| `/search/trending` | CoinGecko's trending coins. |
+| `/coins/top_gainers_losers` | CoinGecko's biggest gainers and losers, once an hour. |
+| `/onchain/pools/megafilter` | Every new token on each launchpad, hour by hour, so none are missed. |
+| `/onchain/networks/solana/pools/multi/{pools}` | Price and pool money of listed tokens and new launches later on. This says if a token is still trading. |
+| `/simple/price` | Prices of coins from CoinGecko's lists, which have no single pool. |
+| `/onchain/networks/solana/tokens/{token}/info` | A new token's details soon after launch, such as holders. |
+| `/onchain/networks/solana/dexes` | Solana's trading venues, to find each launchpad. |
+| `/coins/list` | Matches CoinGecko coins to their Solana token addresses. |
+| `/coins/categories` | Every coin group's size and volume each day, to spot narratives. |
+| `/onchain/categories` and `/onchain/categories/{id}/pools` | GeckoTerminal's token groups and their Solana pools, for the Solana view of narratives. |
+| `/coins/markets` and `/coins/{id}/market_chart` | The coins in each narrative, their price history, and Bitcoin's and SOL's prices to compare with. |
+| `/global`, `/global/market_cap_chart` and `/global/fear_and_greed_chart` | The whole market's size, history and mood, saved with each day's record. |
+| `/onchain/networks/solana/wallets/{wallet}/trades` | A pasted wallet's last 100 trades, to show which buys were on a list. |
+| `/onchain/wallets/{wallet}/balances` | A pasted wallet's holdings, to show which narratives its coins are in. |
+| `/key` | How many calls are left this month. |
+
+Each table and chart carries its credit: "Data provided by CoinGecko" for prices, coins and coin groups, and "On-chain data provided by GeckoTerminal" for pools, trades and holders, linked.
+
+## How Solana is used
+
+- It watches the launchpads pump.fun, Meteora DBC, Raydium LaunchLab and the sites built on it, plus Stonk, Bags, LetsBonk, Moonshot and Moonit.
+- For every launch it reads the token and its pool straight from Solana (`getMultipleAccounts`). The pool names the wallet that made the token, and tells apart launchpads that share one venue.
+- It reads the largest holders (`getTokenLargestAccounts`), to show when the creator or ten wallets hold too much, and checks the Token and Token-2022 programs for risky powers: minting more, freezing holders or taxing transfers.
+- Each night it writes the day's SHA-256 fingerprint to Solana as a memo, signed by Reckoner's own publisher key.
+- The Verify button on each edition reads that memo from your own browser (`getTransaction`) and checks it against the file. Nothing goes to Reckoner. `GET /api/editions/<day>/memo` gives the signature and the signer.
+
+Reckoner is a record of what happened. It is not advice.
 
 ## What you need
 
@@ -141,14 +182,6 @@ Reading Reckoner's pages never calls CoinGecko or Solana. The limits are on wall
 - **One wallet:** its trades and its holdings can each be read 10 times a day, by everyone together.
 - A check counts only when it answers. Opening a wallet read in the last 10 minutes costs nothing.
 - The limits reset at 00:00 UTC.
-
-## Data sources
-
-- **CoinGecko and GeckoTerminal.** All market and pool data comes from the CoinGecko API: the lists, prices after a listing, new pools, liquidity, holder counts, launchpad venues, coin categories and a pasted wallet's trades and balances. Each table and chart carries its credit: "Data provided by CoinGecko" for prices, coins and coin groups, and "On-chain data provided by GeckoTerminal" for pools, trades and holders.
-- **Solana.** Reckoner reads each new token's mint account, launch pool and largest holders from a Solana node. That gives the top-10 wallets' share and the creator's share, and tells apart launchpads that share one venue. What it reads there is credited "From Solana".
-- **Proof on Solana.** Each day's edition gets a SHA-256 fingerprint in a Solana memo, signed by Reckoner's own publisher key. An edition's page checks the memo against the file in your browser. `GET /api/editions/<day>/memo` gives the signature and the signer.
-
-Reckoner is a record of what happened. It is not advice.
 
 ## Development
 
