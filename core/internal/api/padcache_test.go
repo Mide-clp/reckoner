@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -47,5 +49,27 @@ func TestPadAnswerKeptAndShared(t *testing.T) {
 	time.Sleep(150 * time.Millisecond)
 	if n.Load() != 2 {
 		t.Fatalf("the old answer was counted %d times in all, want 2", n.Load())
+	}
+}
+
+// The named narratives are answered from the kept answer: a reader does not
+// wait for the database (there is none here), and gets what was kept.
+func TestNamedNarrativesAnsweredFromKept(t *testing.T) {
+	s := &Server{}
+	s.pads.lock()
+	s.pads.body[namedKey], s.pads.at[namedKey] = map[string]any{"named": []int{7}}, time.Now()
+	s.pads.Unlock()
+	w := httptest.NewRecorder()
+	s.calls(w, httptest.NewRequest("GET", "/api/narratives/named", nil))
+	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"named":[7]}` {
+		t.Fatalf("got %d %s", w.Code, w.Body.String())
+	}
+}
+
+// Each coin's days are asked for by coin and day, inside the days wanted.
+func TestSinceSQLKeepsToTheDaysAsked(t *testing.T) {
+	q := sinceSQL(`x.day >= c.day`)
+	if !strings.Contains(q, `x.coin_id = c.coin_id and x.day >= c.day and x.price_usd > 0`) {
+		t.Fatalf("the days asked for are not in the coin's lookup:\n%s", q)
 	}
 }

@@ -666,12 +666,27 @@ func (s *Server) KeepPadsWarm(ctx context.Context) {
 	t := time.NewTicker(padsWarm)
 	defer t.Stop()
 	for {
+		s.warmNamed(ctx)
 		s.warmPads(ctx)
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
 		}
+	}
+}
+
+// warmNamed reads the named narratives again, so their page never waits.
+func (s *Server) warmNamed(ctx context.Context) {
+	s.pads.lock()
+	if _, busy := s.pads.flight[namedKey]; busy {
+		s.pads.Unlock()
+		return
+	}
+	s.pads.flight[namedKey] = make(chan struct{})
+	s.pads.Unlock()
+	if _, err := s.padCount(ctx, namedKey, s.namedCalls); err != nil && ctx.Err() == nil {
+		log.Printf("narratives: %v", err)
 	}
 }
 
