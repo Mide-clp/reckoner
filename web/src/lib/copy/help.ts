@@ -171,7 +171,7 @@ export const help: Record<string, HelpEntry> = {
   'col-worth-on': { text: 'The day of that read.' },
   'col-age': { text: 'How long ago its first pool opened.' },
   'pad-ever': { text: 'Of the tokens launched since every launch is checked: how many were ever worth each amount on a daily read.' },
-  'pad-best': { text: "Each token's best checked price, as a multiple of its price at 1 hour. Never rose means it never went above it." },
+  'pad-best': { text: "Each token's best checked price, as a multiple of its price at 1 hour. Never rose means it never went above it. A price from a pool holding under $1,000 is not counted." },
   'col-best-day': { text: 'The day the tokens launched.' },
   'col-best-n': { text: 'Tokens launched that day with a price at 1 hour.' },
   'col-best-mid': { text: 'Half the tokens did better than this, half worse.' },

@@ -317,31 +317,64 @@ func (s *Server) padFirstPool(ctx context.Context, ids []string) *float64 {
 	return med
 }
 
+// movedPart is one launchpad's tokens at least a day old and how many of
+// them moved to an open pool. Whole is true for the tokens launched since
+// every launch is read, false for the ones kept before, when a set number
+// was checked an hour on each launchpad.
+type movedPart struct {
+	Pad   string
+	Whole bool
+	N, K  int
+}
+
+// movedCount adds the parts up to k of n. One launchpad counts all its
+// tokens. All launchpads together count only the tokens launched since every
+// launch is read: before that a small launchpad had as many tokens checked
+// as a large one, so adding them up would lean toward the small ones. While
+// no launch has been read that way yet, every token counts. All launchpads
+// together also leaves out any launchpad whose moves wait for a hand check.
+func movedCount(parts []movedPart, all bool) (k, n int) {
+	whole := false
+	padN, padK := map[string]int{}, map[string]int{}
+	for _, p := range parts {
+		whole = whole || p.Whole
+		padN[p.Pad] += p.N
+		padK[p.Pad] += p.K
+	}
+	for _, p := range parts {
+		if all && whole && !p.Whole {
+			continue
+		}
+		if all && padN[p.Pad] >= lifetable.MinSample && float64(padK[p.Pad]) > unusualMoved*float64(padN[p.Pad]) && !handChecked[p.Pad] {
+			continue
+		}
+		n, k = n+p.N, k+p.K
+	}
+	return k, n
+}
+
 // padMoved is the share of a launchpad's day-old tokens that moved to an
 // open pool; nil while its moves wait for a hand check.
 func (s *Server) padMoved(ctx context.Context, p padInfo, now time.Time) (*lifetable.Share, bool, error) {
-	var n, k int
-	rows, err := s.DB.Query(ctx, `select launchpad_id, count(*), count(*) filter (where graduated_at is not null) from launches
-		where launchpad_id = any($1) and born_at <= $2 group by 1`, p.IDs, now.Add(-24*time.Hour))
+	rows, err := s.DB.Query(ctx, `select launchpad_id, coalesce(born_at >= (select full_read_from from collect_state), false), count(*),
+			count(*) filter (where graduated_at is not null) from launches
+		where launchpad_id = any($1) and born_at <= $2 group by 1, 2`, p.IDs, now.Add(-24*time.Hour))
 	if err != nil {
 		return nil, false, err
 	}
 	defer rows.Close()
+	var parts []movedPart
 	for rows.Next() {
-		var id string
-		var pn, pk int
-		if err := rows.Scan(&id, &pn, &pk); err != nil {
+		var x movedPart
+		if err := rows.Scan(&x.Pad, &x.Whole, &x.N, &x.K); err != nil {
 			return nil, false, err
 		}
-		// all launchpads together leaves out any whose moves wait for a hand check
-		if p.ID == publish.All && pn >= lifetable.MinSample && float64(pk) > unusualMoved*float64(pn) && !handChecked[id] {
-			continue
-		}
-		n, k = n+pn, k+pk
+		parts = append(parts, x)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, false, err
 	}
+	k, n := movedCount(parts, p.ID == publish.All)
 	sh := lifetable.NewShare(k, n)
 	if sh.Value != nil && *sh.Value > unusualMoved && !handChecked[p.ID] {
 		return nil, true, nil
@@ -399,27 +432,159 @@ func (s *Server) padBig(ctx context.Context) (map[string]int, error) {
 	return out, rows.Err()
 }
 
-// padTrending counts the last seven days' appearances on CoinGecko's
-// trending pools list for Solana by launchpad, and gives each pool's
-// launchpad.
+// trendRow is one appearance on the trending pools list: the pool, the
+// token it trades and the launchpad the token came from.
+type trendRow struct {
+	Pool, Token, Pad string
+}
+
+// trendCount counts the tokens on the list by launchpad, and gives each
+// pool's launchpad. A token counts once, however many of its pools were on
+// the list and on however many days.
+func trendCount(rows []trendRow) (n map[string]int, of map[string]string) {
+	n, of = map[string]int{}, map[string]string{}
+	seen := map[string]bool{}
+	for _, r := range rows {
+		of[r.Pool] = r.Pad
+		if seen[r.Token] {
+			continue
+		}
+		seen[r.Token] = true
+		n[r.Pad]++
+		n[publish.All]++
+	}
+	return n, of
+}
+
+// padTrending counts the tokens that were on CoinGecko's trending pools
+// list for Solana in the last seven days by launchpad, and gives each
+// pool's launchpad.
 func (s *Server) padTrending(ctx context.Context, now time.Time) (map[string]int, map[string]string, error) {
-	rows, err := s.DB.Query(ctx, `select x.member, `+padOfSQL+` from list_appearances x left join launches l on l.base_mint = x.base_mint
+	rows, err := s.DB.Query(ctx, `select x.member, coalesce(x.base_mint, x.member), `+padOfSQL+` from list_appearances x left join launches l on l.base_mint = x.base_mint
 		where x.list = 'trending_pools' and x.first_seen_at >= $1`, now.AddDate(0, 0, -7))
 	if err != nil {
 		return nil, nil, err
 	}
 	defer rows.Close()
-	n, of := map[string]int{}, map[string]string{}
+	var all []trendRow
 	for rows.Next() {
-		var member, pad string
-		if err := rows.Scan(&member, &pad); err != nil {
+		var r trendRow
+		if err := rows.Scan(&r.Pool, &r.Token, &r.Pad); err != nil {
 			return nil, nil, err
 		}
-		n[pad]++
-		n[publish.All]++
-		of[member] = pad
+		all = append(all, r)
 	}
-	return n, of, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	n, of := trendCount(all)
+	return n, of, nil
+}
+
+// priceCheck is one check of a token: its price and what its pool held.
+type priceCheck struct {
+	Price, Pool float64
+}
+
+// bestTimes is a token's best checked price as a multiple of its price at 1
+// hour; 1 when it never rose. A price counts only from a pool holding
+// reportcard.GoneUnderUSD or more. An emptied pool goes on reporting a
+// price, sometimes millions of times the last real one, and nobody can
+// sell at it. A token whose pool was already under that line at 1 hour has
+// no real price to rise from, so it never rose.
+func bestTimes(first priceCheck, later []priceCheck) float64 {
+	best := 1.0
+	if first.Price <= 0 || first.Pool < reportcard.GoneUnderUSD {
+		return best
+	}
+	for _, c := range later {
+		if c.Pool >= reportcard.GoneUnderUSD && c.Price/first.Price > best {
+			best = c.Price / first.Price
+		}
+	}
+	return best
+}
+
+// quantile is the value a share q of xs lies under, between the two
+// nearest values when it falls between them. xs is sorted here.
+func quantile(xs []float64, q float64) float64 {
+	sort.Float64s(xs)
+	pos := q * float64(len(xs)-1)
+	lo := int(pos)
+	if lo+1 >= len(xs) {
+		return xs[len(xs)-1]
+	}
+	return xs[lo] + (xs[lo+1]-xs[lo])*(pos-float64(lo))
+}
+
+// bestDay is the tokens launched on one day: the middle token's best price
+// and the best tenth's, nil under the fewest tokens a number is given for.
+type bestDay struct {
+	Day      string   `json:"day"`
+	N        int      `json:"n"`
+	Middle   *float64 `json:"middle"`
+	TopTenth *float64 `json:"top_tenth"`
+}
+
+func bestOf(day string, times []float64) bestDay {
+	d := bestDay{Day: day, N: len(times)}
+	if d.N >= lifetable.MinSample {
+		m, t := quantile(times, 0.5), quantile(times, 0.9)
+		d.Middle, d.TopTenth = &m, &t
+	}
+	return d
+}
+
+// padBest is the best price reached by a launchpad's tokens at least a day
+// old with a price at 1 hour: over them all, and for each of the last seven
+// days they launched on.
+func (s *Server) padBest(ctx context.Context, ids []string, now time.Time) (map[string]any, error) {
+	rows, err := s.DB.Query(ctx, `select (l.born_at at time zone 'utc')::date::text,
+			(max(o.price_usd) filter (where o.age = '1h'))::float8, coalesce(max(o.reserve_usd) filter (where o.age = '1h'), 0)::float8,
+			coalesce(array_agg(o.price_usd::float8) filter (where o.age <> '1h'), '{}'),
+			coalesce(array_agg(coalesce(o.reserve_usd, 0)::float8) filter (where o.age <> '1h'), '{}')
+		from launches l join observations o on o.launch_id = l.id and o.status in ('ok', 'late') and o.price_usd > 0
+		where l.launchpad_id = any($1) and l.born_at <= $2 group by l.id, l.born_at
+		having max(o.price_usd) filter (where o.age = '1h') > 0`, ids, now.Add(-24*time.Hour))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var all []float64
+	byDay := map[string][]float64{}
+	for rows.Next() {
+		var day string
+		var first priceCheck
+		var prices, pools []float64
+		if err := rows.Scan(&day, &first.Price, &first.Pool, &prices, &pools); err != nil {
+			return nil, err
+		}
+		later := make([]priceCheck, len(prices))
+		for i := range prices {
+			later[i] = priceCheck{prices[i], pools[i]}
+		}
+		m := bestTimes(first, later)
+		all = append(all, m)
+		byDay[day] = append(byDay[day], m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	days := make([]string, 0, len(byDay))
+	for d := range byDay {
+		days = append(days, d)
+	}
+	sort.Sort(sort.Reverse(sort.StringSlice(days)))
+	bdays := []bestDay{}
+	for i := 0; i < len(days) && i < 7; i++ {
+		bdays = append(bdays, bestOf(days[i], byDay[days[i]]))
+	}
+	o := bestOf("", all)
+	best := map[string]any{"n": o.N, "days": bdays}
+	if o.Middle != nil {
+		best["middle"], best["top_tenth"] = *o.Middle, *o.TopTenth
+	}
+	return best, nil
 }
 
 func sum(m map[string]int, ids []string) int {
@@ -767,9 +932,12 @@ func (s *Server) padDepth(ctx context.Context, res *publish.Result, p padInfo, p
 		for _, q := range pads {
 			all.IDs = append(all.IDs, q.ID)
 		}
-		var an, ak int
-		_ = s.DB.QueryRow(ctx, `select count(*), count(*) filter (where graduated_at is not null) from launches where born_at <= $1`, now.Add(-24*time.Hour)).Scan(&an, &ak)
-		out["moved"] = map[string]any{"share": moved, "all": lifetable.NewShare(ak, an), "minutes_hist": h, "timed": timed}
+		// the same share the launchpad list gives for all launchpads
+		allMoved, _, err := s.padMoved(ctx, all, now)
+		if err != nil {
+			return nil, err
+		}
+		out["moved"] = map[string]any{"share": moved, "all": allMoved, "minutes_hist": h, "timed": timed}
 	}
 
 	// its biggest tokens, from the daily read of every pool with $10,000 or more
@@ -865,50 +1033,10 @@ func (s *Server) padDepth(ctx context.Context, res *publish.Result, p padInfo, p
 	}
 
 	// best price reached, at the times each token is checked
-	type bestDay struct {
-		Day      string   `json:"day"`
-		N        int      `json:"n"`
-		Middle   *float64 `json:"middle"`
-		TopTenth *float64 `json:"top_tenth"`
-	}
-	best := map[string]any{}
-	bq := `select %s count(*), percentile_cont(0.5) within group (order by m)::float8, percentile_cont(0.9) within group (order by m)::float8
-		from (select l.born_at, max(o.price_usd) / max(o.price_usd) filter (where o.age = '1h') m
-			from launches l join observations o on o.launch_id = l.id and o.status in ('ok', 'late') and o.price_usd > 0
-			where l.launchpad_id = any($1) and l.born_at <= $2 group by l.id, l.born_at
-			having max(o.price_usd) filter (where o.age = '1h') > 0) x %s`
-	var bn int
-	var mid, top *float64
-	if err := s.DB.QueryRow(ctx, strings.NewReplacer("%s", "").Replace(bq), p.IDs, now.Add(-24*time.Hour)).Scan(&bn, &mid, &top); err != nil {
-		return nil, err
-	}
-	best["n"] = bn
-	if bn >= lifetable.MinSample {
-		best["middle"], best["top_tenth"] = mid, top
-	}
-	drows, err := s.DB.Query(ctx, `select (born_at at time zone 'utc')::date::text d, count(*), percentile_cont(0.5) within group (order by m)::float8, percentile_cont(0.9) within group (order by m)::float8
-		from (select l.born_at, max(o.price_usd) / max(o.price_usd) filter (where o.age = '1h') m
-			from launches l join observations o on o.launch_id = l.id and o.status in ('ok', 'late') and o.price_usd > 0
-			where l.launchpad_id = any($1) and l.born_at <= $2 group by l.id, l.born_at
-			having max(o.price_usd) filter (where o.age = '1h') > 0) x group by 1 order by 1 desc limit 7`, p.IDs, now.Add(-24*time.Hour))
+	best, err := s.padBest(ctx, p.IDs, now)
 	if err != nil {
 		return nil, err
 	}
-	bdays := []bestDay{}
-	for drows.Next() {
-		var d bestDay
-		var m, t *float64
-		if err := drows.Scan(&d.Day, &d.N, &m, &t); err != nil {
-			drows.Close()
-			return nil, err
-		}
-		if d.N >= lifetable.MinSample {
-			d.Middle, d.TopTenth = m, t
-		}
-		bdays = append(bdays, d)
-	}
-	drows.Close()
-	best["days"] = bdays
 	out["best"] = best
 
 	// on the trending list
