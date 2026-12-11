@@ -180,7 +180,7 @@
       </tbody>
     </table>
   </div>
-  {#if stale(rows) > 0 || empty(rows) > 0}<p class="defs">{#if stale(rows) > 0}{W.staleNote(stale(rows))} {/if}{#if empty(rows) > 0}{W.emptyNote(empty(rows))}{/if}</p>{/if}
+  {#if stale(rows) > 0 || empty(rows) > 0}<p class="defs">{[stale(rows) > 0 ? W.staleNote(stale(rows)) : '', empty(rows) > 0 ? W.emptyNote(empty(rows)) : ''].filter(Boolean).join(' ')}</p>{/if}
   {#if gone && v?.trending?.compared && v.trending.comparison.tokens > 0}
     {@const M = v.trending.compared}
     <p class="defs">{W.comparedNote(NAME.trending_pools, M.tokens, v.trending.tokens, M.at['24h'].n >= (card?.min_tokens ?? 30) ? chgSay(M.at['24h'].mean) : null)}</p>
