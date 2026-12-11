@@ -63,6 +63,9 @@ func TestCategories(t *testing.T) {
 	if n := count(t, d, `select count(*) from category_reads where source = 'global' and status = 200 and body is not null`); n != 1 {
 		t.Error("global saved whole")
 	}
+	if n := count(t, d, `select count(*) from coin_days where coin_id = '_global' and day = '2026-12-04' and market_cap = 1 and source = 'global'`); n != 1 {
+		t.Error("the whole market's day is kept from the /global answer")
+	}
 	if n := count(t, d, `select count(*) from onchain_categories where category_id = 'cat-a' and volume_24h = 900 and tx_24h = 12 and volume_change->>'h24' = '1.5'`); n != 1 {
 		t.Error("onchain category row")
 	}
@@ -152,5 +155,24 @@ func TestCategoryPoolsSecondPage(t *testing.T) {
 	_ = d.Categories(ctx)
 	if pages["2"] != 1 {
 		t.Error("page 2 read twice in a day")
+	}
+}
+
+// A /global answer gives the whole market's value and volume in many
+// currencies. The US dollar ones are kept: here $1.7 trillion and $70
+// billion. An answer with no dollar value, or a value of 0, gives no day.
+func TestGlobalDay(t *testing.T) {
+	body := []byte(`{"data":{"markets":1527,"total_market_cap":{"btc":37000000,"usd":1700000000000.5},"total_volume":{"btc":1500000,"usd":70000000000}}}`)
+	mcap, volume, ok := globalDay(body)
+	if !ok || mcap != 1700000000000.5 || volume == nil || *volume != 70000000000 {
+		t.Errorf("got %v %v %v", mcap, volume, ok)
+	}
+	if mcap, volume, ok := globalDay([]byte(`{"data":{"total_market_cap":{"usd":2}}}`)); !ok || mcap != 2 || volume != nil {
+		t.Errorf("no volume: got %v %v %v", mcap, volume, ok)
+	}
+	for _, b := range []string{`{"data":{"total_market_cap":{"btc":37000000}}}`, `{"data":{"total_market_cap":{"usd":0}}}`, `{"data":{}}`, `not json`} {
+		if _, _, ok := globalDay([]byte(b)); ok {
+			t.Errorf("%s should give no day", b)
+		}
 	}
 }

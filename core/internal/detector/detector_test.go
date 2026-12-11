@@ -200,3 +200,39 @@ func TestConditionsHoldAtCall(t *testing.T) {
 		t.Errorf("%v", got)
 	}
 }
+
+// A narrative was named with top coin a and the sign "a is no more than 30%
+// under its 90-day high". Today a is at 80 after a high of 100: 20% under.
+// Today's top coin is b, at 50 after a high of 100: 50% under. Read on b the
+// sign is hit. Read on a, the coin it was set on, it holds. A coin with no
+// price today is not read, and a sign not read is not counted as hit.
+func TestSignReadsTheNamedTopCoin(t *testing.T) {
+	a := line(func(k int) float64 {
+		if k == 0 {
+			return 80
+		}
+		return 100
+	}, flat(1))
+	b := line(func(k int) float64 {
+		if k == 0 {
+			return 50
+		}
+		return 100
+	}, flat(1))
+	today := Measures{Leader: "b"}
+	today.LeaderFall, today.HasLeader = FallFromHigh(b, d0)
+	sign := []Condition{{Key: KeyFall, Op: "<=", Threshold: 30, AtCall: 0}}
+	if _, broken := CheckAll(sign, today); broken != 1 {
+		t.Fatalf("on today's top coin: %d hit, want 1", broken)
+	}
+	m := today.WithLeader("a", a, d0)
+	checks, broken := CheckAll(sign, m)
+	if broken != 0 || !checks[0].Read || !near(checks[0].Value, 20) || m.Leader != "a" {
+		t.Errorf("on the named top coin: %d hit, value %v, read %v", broken, checks[0].Value, checks[0].Read)
+	}
+	gone := today.WithLeader("a", nil, d0)
+	checks, broken = CheckAll(sign, gone)
+	if broken != 0 || checks[0].Read {
+		t.Errorf("no price today: %d hit, read %v", broken, checks[0].Read)
+	}
+}

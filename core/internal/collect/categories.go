@@ -97,6 +97,9 @@ func (d *Deps) Categories(ctx context.Context) error {
 	if _, err := read("global", "", "/global", nil, func(execer, []byte) error { return nil }); err != nil {
 		return err
 	}
+	if err := d.saveGlobalDays(ctx); err != nil {
+		return err
+	}
 	for page := 1; page <= OnchainCategoryPages; page++ {
 		key := strconv.Itoa(page)
 		n := -1
@@ -154,6 +157,66 @@ func (d *Deps) Categories(ctx context.Context) error {
 	}
 	if len(errs) > 0 {
 		return fmt.Errorf("%s", strings.Join(errs, "; "))
+	}
+	return nil
+}
+
+// globalDay reads the whole market's value and its one-day volume, in US
+// dollars, from a /global answer. ok is false when the answer has no value
+// above 0.
+func globalDay(body []byte) (mcap float64, volume *float64, ok bool) {
+	var v struct {
+		Data struct {
+			Cap    map[string]json.RawMessage `json:"total_market_cap"`
+			Volume map[string]json.RawMessage `json:"total_volume"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &v); err != nil {
+		return 0, nil, false
+	}
+	c := numOf(v.Data.Cap["usd"])
+	if c == nil || *c <= 0 {
+		return 0, nil, false
+	}
+	return *c, numOf(v.Data.Volume["usd"]), true
+}
+
+// saveGlobalDays keeps the whole market's day from each saved /global
+// answer that has none yet. The whole market's history is read only once.
+// Without these days it would end on the day before that read, and a
+// group's share of the market could not be worked out after it.
+func (d *Deps) saveGlobalDays(ctx context.Context) error {
+	rows, err := d.DB.Query(ctx, `select r.day, r.body from category_reads r where r.source = 'global' and r.status = 200 and r.body is not null
+		and not exists (select 1 from coin_days c where c.coin_id = $1 and c.day = r.day) order by 1`, Global)
+	if err != nil {
+		return err
+	}
+	type day struct {
+		day  time.Time
+		body []byte
+	}
+	var days []day
+	for rows.Next() {
+		var x day
+		if err := rows.Scan(&x.day, &x.body); err != nil {
+			rows.Close()
+			return err
+		}
+		days = append(days, x)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, x := range days {
+		mcap, volume, ok := globalDay(x.body)
+		if !ok {
+			continue
+		}
+		if _, err := d.DB.Exec(ctx, `insert into coin_days (coin_id, day, market_cap, volume, source) values ($1, $2, $3, $4, 'global')
+			on conflict do nothing`, Global, x.day, mcap, volume); err != nil {
+			return err
+		}
 	}
 	return nil
 }

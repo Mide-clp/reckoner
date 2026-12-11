@@ -435,6 +435,16 @@ func Conditions(stage string, m Measures) []Condition {
 	return out
 }
 
+// WithLeader returns m with the leader's fall read on coin id. A narrative's
+// sign is about the top coin it had on the day it was named. The day's top
+// coin can be another one. With no price for id that day, the fall is not
+// read.
+func (m Measures) WithLeader(id string, s Series, day time.Time) Measures {
+	m.Leader = id
+	m.LeaderFall, m.HasLeader = FallFromHigh(s, day)
+	return m
+}
+
 // Check is a condition read on a later day.
 type Check struct {
 	Condition

@@ -104,6 +104,23 @@ func Run(ctx context.Context, db *pgxpool.Pool, now time.Time, t Thresholds) err
 	if err := rows.Err(); err != nil {
 		return err
 	}
+	// an open call's top coin may have left today's members
+	lrows, err := db.Query(ctx, `select distinct leader from narrative_calls where current <> $1 and leader is not null`, Ended)
+	if err != nil {
+		return err
+	}
+	for lrows.Next() {
+		var id string
+		if err := lrows.Scan(&id); err != nil {
+			lrows.Close()
+			return err
+		}
+		ids[id] = true
+	}
+	lrows.Close()
+	if err := lrows.Err(); err != nil {
+		return err
+	}
 	series, err := loadSeries(ctx, db, ids, day)
 	if err != nil {
 		return err
@@ -130,14 +147,15 @@ func Run(ctx context.Context, db *pgxpool.Pool, now time.Time, t Thresholds) err
 		}
 		// an open call: check its conditions, move its stage
 		var callID int64
-		var current string
-		err = tx.QueryRow(ctx, `select id, current from narrative_calls where category_id = $1 and current <> $2 and day < $3 order by day desc limit 1`,
-			c.id, Ended, day).Scan(&callID, &current)
+		var current, leader string
+		err = tx.QueryRow(ctx, `select id, current, coalesce(leader, '') from narrative_calls where category_id = $1 and current <> $2 and day < $3 order by day desc limit 1`,
+			c.id, Ended, day).Scan(&callID, &current, &leader)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
 		if err == nil {
-			if err := checkCall(ctx, tx, callID, current, stage, day, m); err != nil {
+			// the signs are read on the top coin the call was made with
+			if err := checkCall(ctx, tx, callID, current, stage, day, m.WithLeader(leader, series[leader], day)); err != nil {
 				return err
 			}
 			continue
