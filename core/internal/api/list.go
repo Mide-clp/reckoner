@@ -40,9 +40,13 @@ type listToken struct {
 	At        map[string]reading `json:"at"`
 }
 
+// reading is one check of a token. Change is the change the list's numbers
+// count (-1 once its pool emptied), nil when the check is not counted; How
+// says which, in reportcard's words.
 type reading struct {
 	Status  string   `json:"status"`
 	Change  *float64 `json:"change"`
+	How     string   `json:"how,omitempty"`
 	Reserve *float64 `json:"money"`
 }
 
@@ -238,6 +242,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		at := map[int64]int{}
+		var counted []reportcard.Token
 		for trs.Next() {
 			var aid int64
 			var t listToken
@@ -252,19 +257,27 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 			if !seen {
 				t.At = map[string]reading{}
 				toks = append(toks, t)
+				counted = append(counted, reportcard.Token{Pool: t.Kind == "pool", Price0: t.Price0, Reserve0: t.Reserve0})
 				i = len(toks) - 1
 				at[aid] = i
 			}
 			if h != nil {
-				rd := reading{Status: *st}
-				if (*st == reportcard.StatusOK || *st == reportcard.StatusLate) && p != nil && toks[i].Price0 != nil && *toks[i].Price0 > 0 {
-					c := *p / *toks[i].Price0 - 1
-					rd.Change, rd.Reserve = &c, res
-				}
-				toks[i].At[*h] = rd
+				toks[i].At[*h] = reading{Status: *st, Reserve: res}
+				counted[i].Readings = append(counted[i].Readings, reportcard.Reading{Horizon: *h, Status: *st, Price: p, Reserve: res})
 			}
 		}
 		trs.Close()
+		// each change as the list's numbers count it
+		for i := range toks {
+			for h, rd := range toks[i].At {
+				c, how := counted[i].Outcome(h)
+				if how == reportcard.Counted || how == reportcard.Lost {
+					rd.Change = &c
+				}
+				rd.How = how
+				toks[i].At[h] = rd
+			}
+		}
 	}
 	s.writeJSON(w, 200, map[string]any{"id": id, "days": days, "day": day, "tokens": toks, "cluster": s.S.Cluster, "older_days": older})
 }

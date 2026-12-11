@@ -177,7 +177,7 @@ func TestCompare(t *testing.T) {
 	}
 	list := mk([][2]float64{{1, 1.1}, {2, 1}, {4, 4}})
 	ctrl := mk([][2]float64{{2, 2.5}, {4, 3}, {1, 1.3}})
-	c := Compare(list, ctrl, 3)
+	c := Compare(list, list, ctrl, 3)
 	near(t, "list mean", c.List.At["24h"].Mean, -0.4/3)
 	near(t, "control mean", c.Control.At["24h"].Mean, 0.1)
 	if !c.HasDiff {
@@ -185,7 +185,7 @@ func TestCompare(t *testing.T) {
 	}
 	near(t, "diff", c.Diff24, -0.4/3-0.1)
 
-	if e := Compare(list, nil, 3); e.HasDiff {
+	if e := Compare(list, list, nil, 3); e.HasDiff {
 		t.Errorf("empty comparison should have no difference")
 	}
 }
@@ -295,4 +295,91 @@ func TestTypicalMoveUpDownStale(t *testing.T) {
 	if _, ok := tok(1, 50000).Change("24h"); ok {
 		t.Error("a stale price was given as a 0% change")
 	}
+}
+
+// A pool that was already empty when it appeared has no price a buyer could
+// get, so nothing is counted from it.
+//
+//	a: pool, $0.001 at the start, price 0.000003 -> 12 with $5,900,000: left out
+//	b: pool, start money not given, price 1 -> 70000 with $0: left out
+//	c: pool, $20,000 at the start, price 1 -> 0.5 with $20,000: -50%
+//	d: pool, $20,000 at the start, price 1 -> 3 with $200: lost, -100%
+//	e: pool, $999 at the start, price 1 -> 1 with $999: left out
+//
+// Counted: c and d. Mean = (-0.5 - 1) / 2 = -0.75. Still trading: 1.
+// Left out for an empty start: a, b, e = 3.
+// Gone: d of c and d = 1 of 2. Counted the old way, a alone put the mean
+// near +1,000,000 and b near +17,500.
+func TestPoolEmptyAtFirstAppearance(t *testing.T) {
+	at := func(p, r *float64) []Reading {
+		return []Reading{{Horizon: "24h", Status: StatusOK, Price: p, Reserve: r}}
+	}
+	ts := []Token{
+		{ID: "a", Pool: true, Price0: f(0.000003), Reserve0: f(0.001), Readings: at(f(12), f(5900000))},
+		{ID: "b", Pool: true, Price0: f(1), Readings: at(f(70000), f(0))},
+		{ID: "c", Pool: true, Price0: f(1), Reserve0: f(20000), Readings: at(f(0.5), f(20000))},
+		{ID: "d", Pool: true, Price0: f(1), Reserve0: f(20000), Readings: at(f(3), f(200))},
+		{ID: "e", Pool: true, Price0: f(1), Reserve0: f(999), Readings: at(f(1), f(999))},
+	}
+	c := Compute(ts, 1)
+	h := c.At["24h"]
+	if h.N != 2 || h.Trading != 1 || h.Stale != 0 {
+		t.Fatalf("n %d, trading %d, stale %d, want 2, 1, 0", h.N, h.Trading, h.Stale)
+	}
+	near(t, "mean", h.Mean, -0.75)
+	if c.Empty != 3 {
+		t.Errorf("empty at the start = %d, want 3", c.Empty)
+	}
+	if c.Gone != 1 || c.GoneOf != 2 {
+		t.Errorf("gone %d of %d, want 1 of 2", c.Gone, c.GoneOf)
+	}
+	for id, want := range map[string]string{"a": EmptyStart, "b": EmptyStart, "c": Counted, "d": Lost, "e": EmptyStart} {
+		for _, x := range ts {
+			if _, how := x.Outcome("24h"); x.ID == id && how != want {
+				t.Errorf("%s: %q, want %q", id, how, want)
+			}
+		}
+	}
+	if g, known := ts[0].Gone(); g || known {
+		t.Errorf("a pool empty at the start is not gone within the day")
+	}
+}
+
+// A pool's reading without pool money cannot be told from an emptied
+// pool's, so it is not counted. A coin has no pool money and is counted.
+//
+//	pool, $20,000 at the start, 1 -> 9 with no pool money given: left out
+//	coin, 2 -> 3: +50%
+func TestPoolReadingWithoutMoney(t *testing.T) {
+	pool := Token{Pool: true, Price0: f(1), Reserve0: f(20000), Readings: []Reading{{Horizon: "1h", Status: StatusOK, Price: f(9)}}}
+	coin := Token{Price0: f(2), Readings: []Reading{{Horizon: "1h", Status: StatusOK, Price: f(3)}}}
+	h := Compute([]Token{pool, coin}, 1).At["1h"]
+	if h.N != 1 {
+		t.Fatalf("n = %d, want 1", h.N)
+	}
+	near(t, "mean", h.Mean, 0.5)
+}
+
+// The comparison group is read against the listed tokens that got a
+// comparison pool, not against the whole list.
+//
+//	list: -100%, -100%, -10%, +30% -> mean -0.45
+//	matched (the last two): mean +0.10
+//	comparison: +10%, -10% -> mean 0
+//	difference = 0.10 - 0 = 0.10, not -0.45
+func TestCompareLikeWithLike(t *testing.T) {
+	mk := func(ends ...float64) []Token {
+		var ts []Token
+		for i, p := range ends {
+			ts = append(ts, Token{ID: fmt.Sprint(i), Price0: f(1), Readings: []Reading{rd("24h", "ok", f(p), nil)}})
+		}
+		return ts
+	}
+	lost := Token{Pool: true, Price0: f(1), Reserve0: f(5000), Readings: []Reading{rd("24h", "ok", f(1), f(0))}}
+	matched := mk(0.9, 1.3)
+	list := append([]Token{lost, lost}, matched...)
+	c := Compare(list, matched, mk(1.1, 0.9), 3)
+	near(t, "list mean", c.List.At["24h"].Mean, -0.45)
+	near(t, "matched mean", c.Matched.At["24h"].Mean, 0.10)
+	near(t, "difference", c.Diff24, 0.10)
 }

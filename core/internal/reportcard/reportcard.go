@@ -45,10 +45,29 @@ type Reading struct {
 
 // Token is one first appearance on a list, with its follow-up readings.
 type Token struct {
-	ID       string
+	ID string
+	// Pool is true for a token priced from one pool, false for a CoinGecko
+	// coin priced across many markets. A token with a Reserve0 is a pool too.
+	Pool     bool
 	Price0   *float64 // price at first appearance
-	Reserve0 *float64 // pool money at first appearance; nil for CoinGecko coins
+	Reserve0 *float64 // pool money at first appearance; nil for coins, and for a pool whose money was not given
 	Readings []Reading
+}
+
+// isPool reports whether the token is priced from one pool.
+func (t Token) isPool() bool { return t.Pool || t.Reserve0 != nil }
+
+// Startable reports whether the token's starting price is one a buyer could
+// get. A coin's is. A pool's is only when the pool held $1,000 or more at
+// first appearance. An emptied pool goes on reporting a price, sometimes
+// millions of times away from the last real one, and nobody can buy at it.
+// A pool whose starting money is not known is treated the same way, as
+// nothing shows its price was a real one.
+func (t Token) Startable() bool {
+	if !t.isPool() {
+		return true
+	}
+	return t.Reserve0 != nil && *t.Reserve0 >= GoneUnderUSD
 }
 
 // WideRange is a limit on the width of a likely range, in points over 100
@@ -81,7 +100,10 @@ type Horizon struct {
 
 // Card is one list's report card.
 type Card struct {
-	Tokens    int                // appearances included
+	Tokens int // appearances included
+	// Empty is the pools left out of every figure because they held under
+	// $1,000, or an unknown amount, when they first appeared.
+	Empty     int
 	At        map[string]Horizon // keyed by "1h", "6h", "24h"
 	Lo24      float64            // bootstrap 2.5th percentile of the 24h mean
 	Hi24      float64            // bootstrap 97.5th percentile of the 24h mean
@@ -92,10 +114,16 @@ type Card struct {
 }
 
 // Comparison sets a list's card beside its comparison group's.
+//
+// Not every listed token gets a comparison pool: most are too new for a
+// similar pool to exist. Matched is the card of the listed tokens that got
+// one, so the comparison group is read against like tokens. The whole list
+// and the comparison group are different kinds of token.
 type Comparison struct {
 	List    Card
+	Matched Card
 	Control Card
-	Diff24  float64 // list 24h mean minus comparison 24h mean
+	Diff24  float64 // matched 24h mean minus comparison 24h mean
 	HasDiff bool    // both sides have at least one token at 24h
 }
 
@@ -118,6 +146,11 @@ func (t Token) reading(h string) (Reading, bool) {
 // the same tokens and seed always give the same range.
 func Compute(ts []Token, seed uint64) Card {
 	c := Card{Tokens: len(ts), At: make(map[string]Horizon, len(Horizons))}
+	for _, t := range ts {
+		if !t.Startable() {
+			c.Empty++
+		}
+	}
 	var changes24 []float64
 	for _, h := range Horizons {
 		ch, lost, stale := changes(ts, h)
@@ -151,11 +184,13 @@ func Compute(ts []Token, seed uint64) Card {
 	return c
 }
 
-// Compare builds both cards and the difference of their 24-hour averages.
-func Compare(list, control []Token, seed uint64) Comparison {
-	out := Comparison{List: Compute(list, seed), Control: Compute(control, seed)}
-	if out.List.At["24h"].N > 0 && out.Control.At["24h"].N > 0 {
-		out.Diff24 = out.List.At["24h"].Mean - out.Control.At["24h"].Mean
+// Compare builds the cards of a list, of its tokens that got a comparison
+// pool (matched) and of those pools (control). The difference is between
+// the last two.
+func Compare(list, matched, control []Token, seed uint64) Comparison {
+	out := Comparison{List: Compute(list, seed), Matched: Compute(matched, seed), Control: Compute(control, seed)}
+	if out.Matched.At["24h"].N > 0 && out.Control.At["24h"].N > 0 {
+		out.Diff24 = out.Matched.At["24h"].Mean - out.Control.At["24h"].Mean
 		out.HasDiff = true
 	}
 	return out
@@ -163,6 +198,11 @@ func Compare(list, control []Token, seed uint64) Comparison {
 
 // changes returns price_h/price_0 - 1 for each token with a start price
 // above 0 and an ok or late reading at h with a price above 0.
+//
+// A pool that held under $1,000 (or an unknown amount) at first appearance
+// is not counted: its starting price is not one a buyer could get. A pool's
+// reading without pool money is not counted either, as it cannot be told
+// from an emptied pool's.
 //
 // A pool with under $1,000 at h, or at an earlier reading, counts as -100%.
 // A buyer cannot sell for much from it. Also, a nearly empty pool reports
@@ -176,33 +216,60 @@ func Compare(list, control []Token, seed uint64) Comparison {
 // equal one is a real 0%.
 func changes(ts []Token, h string) (out []float64, lost []bool, stale int) {
 	for _, t := range ts {
-		if t.Price0 == nil || *t.Price0 <= 0 {
-			continue
-		}
-		r, ok := t.reading(h)
-		if !ok {
-			continue
-		}
-		if t.drainedBy(h) {
+		switch c, how := t.Outcome(h); how {
+		case Counted:
+			out, lost = append(out, c), append(lost, false)
+		case Lost:
 			out, lost = append(out, -1), append(lost, true)
-			continue
-		}
-		if r.Price == nil || *r.Price <= 0 || impossible(t, r) {
-			continue
-		}
-		if t.Reserve0 != nil && *r.Price == *t.Price0 {
+		case Stale:
 			stale++
-			continue
 		}
-		out, lost = append(out, *r.Price / *t.Price0 - 1), append(lost, false)
 	}
 	return out, lost, stale
+}
+
+// How a token's reading at one horizon enters the card.
+const (
+	Counted    = "counted"     // its price change is counted
+	Lost       = "lost"        // its pool emptied: counted as -100%
+	Stale      = "stale"       // price unchanged because nobody traded: left out
+	EmptyStart = "empty_start" // its pool was already empty at first appearance: left out
+	Wrong      = "wrong"       // price rose far more than its pool money allows: left out
+	NoReading  = ""            // no usable start price or reading
+)
+
+// Outcome is the token's change at horizon h and how the card treats it.
+// The change is price_h/price_0 - 1 when counted, -1 when lost, else 0.
+func (t Token) Outcome(h string) (float64, string) {
+	if t.Price0 == nil || *t.Price0 <= 0 {
+		return 0, NoReading
+	}
+	if !t.Startable() {
+		return 0, EmptyStart
+	}
+	r, ok := t.reading(h)
+	if !ok || (t.isPool() && r.Reserve == nil) {
+		return 0, NoReading
+	}
+	if t.drainedBy(h) {
+		return -1, Lost
+	}
+	if r.Price == nil || *r.Price <= 0 {
+		return 0, NoReading
+	}
+	if impossible(t, r) {
+		return 0, Wrong
+	}
+	if t.isPool() && *r.Price == *t.Price0 {
+		return 0, Stale
+	}
+	return *r.Price / *t.Price0 - 1, Counted
 }
 
 // drainedBy reports whether a usable reading at h or before found the pool
 // under $1,000. Coins (no pool) are never drained.
 func (t Token) drainedBy(h string) bool {
-	if t.Reserve0 == nil {
+	if !t.isPool() {
 		return false
 	}
 	for _, x := range Horizons {
@@ -223,13 +290,14 @@ func (t Token) drainedBy(h string) bool {
 //   - pool money at 10% or less of its value at first appearance (a 90% loss).
 //
 // A token counts in the denominator when all of these are true:
-//   - it has a starting pool money;
+//   - its pool held $1,000 or more at first appearance (a pool already
+//     empty then did not go within the day, it was gone before);
 //   - its 24h reading is taken (read or missed, not still due);
 //   - it has a usable 24h reading with pool money, or it was gone at an earlier reading.
 //
 // A token under a day old is left out, even when it is gone. Early deaths
 // counted before the survivors are a day old overstate the share. Tokens
-// without pool money (CoinGecko coins, Reserve0 nil) are left out. A missing
+// without pool money (CoinGecko coins) are left out. A missing
 // reading never counts as gone. A token with only missing later readings is
 // left out, not counted as dead.
 func gone(ts []Token) (n, of int) {
@@ -248,10 +316,11 @@ func gone(ts []Token) (n, of int) {
 
 // goneAt is the result for one token:
 //   - gone: gone at any reading so far;
-//   - known: it has pool money, and it is gone or has a usable 24h reading;
+//   - known: its pool held $1,000 or more at first appearance, and it is
+//     gone or has a usable 24h reading;
 //   - old: its 24h reading is taken (read or missed, not still due).
 func (t Token) goneAt() (isGone, known, old bool) {
-	if t.Reserve0 == nil {
+	if !t.isPool() || !t.Startable() {
 		return false, false, false
 	}
 	for _, r := range t.Readings {
@@ -346,15 +415,13 @@ func Percentile(xs []float64, p float64) float64 {
 
 // Change is the token's price change at horizon h, as the card counts it.
 func (t Token) Change(h string) (float64, bool) {
-	ch, _, _ := changes([]Token{t}, h)
-	if len(ch) == 0 {
-		return 0, false
-	}
-	return ch[0], true
+	c, how := t.Outcome(h)
+	return c, how == Counted || how == Lost
 }
 
 // Gone says whether the token is gone within 24 hours so far; known is
-// false when it has no pool money, or is not gone and has no 24h reading yet.
+// false when it is a coin, when its pool was already empty at first
+// appearance, or when it is not gone and has no 24h reading yet.
 func (t Token) Gone() (isGone, known bool) {
 	isGone, known, _ = t.goneAt()
 	return isGone, known

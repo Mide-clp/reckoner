@@ -8,7 +8,7 @@
   import { firstReadAges, latest, sevenDayDue } from '#lib/week';
   import { verdict, front } from '#lib/copy/front';
   import { FLOOR_N , memoUrl } from '#lib/format';
-  import { chg, n, pct, period, said, sizeSay, longDate } from '#lib/format';
+  import { chg, chgSay, n, pct, period, said, sizeSay, longDate } from '#lib/format';
   import { APP } from '#lib/copy/app';
   import { lists as W } from '#lib/copy/lists';
   import { narratives as NT } from '#lib/copy/narratives';
@@ -82,6 +82,7 @@
   // swamps its average, and its range is drawn to the axis end with an open end
   const COINS = ['search_trending', 'gainers', 'losers'];
   const stale = (rs: CardPart[]) => rs.reduce((a, r) => a + (r.at['24h'].stale ?? 0), 0);
+  const empty = (rs: CardPart[]) => rs.reduce((a, r) => a + (r.empty_at_start ?? 0), 0);
   const wide = (p: CardPart) => !!p.range_24h && p.range_24h.hi - p.range_24h.lo > 5 && p.at['24h'].median != null;
   // the share of the tokens counted a day later whose market had vanished by then (counted as total losses)
   const lostShare = (p: CardPart) => { const d = p.at['24h']; return d.n > 0 && d.still_trading != null ? (d.n - d.still_trading) / d.n : 0; };
@@ -174,7 +175,11 @@
       </tbody>
     </table>
   </div>
-  {#if stale(rows) > 0}<p class="defs">{W.staleNote(stale(rows))}</p>{/if}
+  {#if stale(rows) > 0 || empty(rows) > 0}<p class="defs">{#if stale(rows) > 0}{W.staleNote(stale(rows))} {/if}{#if empty(rows) > 0}{W.emptyNote(empty(rows))}{/if}</p>{/if}
+  {#if gone && v?.trending?.compared && v.trending.comparison.tokens > 0}
+    {@const M = v.trending.compared}
+    <p class="defs">{W.comparedNote(NAME.trending_pools, M.tokens, v.trending.tokens, M.at['24h'].n >= (card?.min_tokens ?? 30) ? chgSay(M.at['24h'].mean) : null)}</p>
+  {/if}
 {/snippet}
 
 {#if failed}
@@ -192,12 +197,17 @@
     {:else}
       {@const m = T.at['24h'].mean}
       {#if T.id === 'trending_pools'}
-        <h1 id="verdict">{clear(T) ? (m < 0 ? W.headline.down(said(m)) : W.headline.up(said(m))) : W.headline.level}</h1>
-        {#if T.gone.of > 0 && T.at['24h'].still_trading}<p class="made">{W.headline.made(pct(T.gone.share), T.at['24h'].middle_still_trading ?? 0)}</p>{/if}
+        {#if wide(T)}<h1 id="verdict">{W.headline.middle(day1(T) < 0 ? 'down' : 'up', said(day1(T)))}</h1>
+        {:else}<h1 id="verdict">{clear(T) ? (m < 0 ? W.headline.down(said(m)) : W.headline.up(said(m))) : W.headline.level}</h1>{/if}
+        <!-- the share said is the one the average counts as total losses -->
+        {#if !wide(T) && lostShare(T) > 0 && T.at['24h'].still_trading}<p class="made">{W.headline.made(pct(lostShare(T)), T.at['24h'].middle_still_trading ?? 0)}</p>{/if}
+      {:else if wide(T)}
+        <h1 id="verdict">{W.one.headlineMiddle(W.one.hit[T.id] ?? T.id, day1(T) < 0 ? 'down' : 'up', said(day1(T)))}</h1>
       {:else}
         <h1 id="verdict">{W.one.headline(W.one.hit[T.id] ?? T.id, clear(T) ? (m < 0 ? 'down' : 'up') : 'level', said(m))}</h1>
       {/if}
-      {#if T.range_24h}<p class="def">{W.under(T.at['24h'].n, v.span, sizeSay(T.range_24h.lo), sizeSay(T.range_24h.hi))}</p>{/if}
+      {#if wide(T)}<p class="def">{W.underMiddle(T.at['24h'].n, v.span)}</p>
+      {:else if T.range_24h}<p class="def">{W.under(T.at['24h'].n, v.span, sizeSay(T.range_24h.lo), sizeSay(T.range_24h.hi))}</p>{/if}
     {/if}
     <RecordLine text={`${W.record(v.from ? longDate(card.from!) : '')} ${card.records?.on_solana ? W.proof : W.proofNot}`} link={card.records?.latest ? { href: memoUrl(card.records.latest.signature, card.cluster), text: W.proofLink } : null} />
   </section>

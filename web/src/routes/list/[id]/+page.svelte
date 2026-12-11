@@ -51,8 +51,10 @@
     const r = t.at[h];
     if (!r) return { text: L.one.notYetKnown, soft: true };
     if (r.status === 'due') return { text: due(t, h), soft: true };
-    return r.change != null ? { text: chg(r.change), soft: false } : { text: L.one.notRead, soft: true };
+    return r.change != null ? { text: chg(r.change), soft: false } : { text: L.one.how[r.how ?? ''] ?? L.one.notRead, soft: true };
   };
+  // a range over 500 points wide is said by the middle token, as on the home page
+  const wide = (p: { range_24h?: { lo: number; hi: number }; at: Record<string, { median?: number }> }) => !!p.range_24h && p.range_24h.hi - p.range_24h.lo > 5 && p.at['24h'].median != null;
   const moneyDay = (t: ListToken) => {
     const r = t.at['24h'];
     if (r?.status === 'due') return { text: due(t, '24h'), soft: true };
@@ -85,13 +87,15 @@
     {:else}
       {@const m = row.at['24h'].mean}
       {@const clear = !!row.range_24h && (row.range_24h.lo > 0 || row.range_24h.hi < 0)}
-      <h1 id="verdict">{L.one.headline(where, clear ? (m < 0 ? 'down' : 'up') : 'level', said(m))}</h1>
-      {#if row.range_24h && card?.from}<p class="def">{L.under(row.at['24h'].n, period(card.from.slice(0, 10), new Date(new Date(card.to).getTime() - 864e5).toISOString().slice(0, 10), true), sizeSay(row.range_24h.lo), sizeSay(row.range_24h.hi))}</p>{/if}
+      {@const mid = row.at['24h'].median ?? 0}
+      <h1 id="verdict">{wide(row) ? L.one.headlineMiddle(where, mid < 0 ? 'down' : 'up', said(mid)) : L.one.headline(where, clear ? (m < 0 ? 'down' : 'up') : 'level', said(m))}</h1>
+      {#if wide(row) && card?.from}<p class="def">{L.underMiddle(row.at['24h'].n, period(card.from.slice(0, 10), new Date(new Date(card.to).getTime() - 864e5).toISOString().slice(0, 10), true))}</p>
+      {:else if row.range_24h && card?.from}<p class="def">{L.under(row.at['24h'].n, period(card.from.slice(0, 10), new Date(new Date(card.to).getTime() - 864e5).toISOString().slice(0, 10), true), sizeSay(row.range_24h.lo), sizeSay(row.range_24h.hi))}</p>{/if}
     {/if}
     {#if id === 'new_pools'}<p class="def">{L.one.noComparison}. {L.ownRandom}.</p>{/if}
     {#if card?.from}<RecordLine text={`${L.record(longDate(card.from))} ${card.records?.on_solana ? L.proof : L.proofNot}`} />{/if}
     <!-- the card exists once the day-later average does -->
-    {#if row && row.at['24h'].n >= (card?.min_tokens ?? 30) && row.range_24h}<ShareCard kind="list" id={id} label={shell.shareH} />{/if}
+    {#if row && row.at['24h'].n >= (card?.min_tokens ?? 30) && row.range_24h && !wide(row)}<ShareCard kind="list" id={id} label={shell.shareH} />{/if}
   </section>
 
   <section class="sec" aria-labelledby="days-h">
@@ -155,6 +159,7 @@
           </tbody>
         </table>
       </div>
+      {#if data.tokens.some((t) => t.kind === 'pool')}<p class="note2">{L.one.howNote}</p>{/if}
       {#if !all && data.tokens.length > CAP}<p><button class="btn quiet" onclick={() => (all = true)}>{L.one.showAll(data.tokens.length)}</button></p>{/if}
     {/if}
     <Credit of={credit} />

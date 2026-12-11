@@ -55,7 +55,7 @@ func runProbeCard(ctx context.Context, cfg Config) error {
 	fmt.Printf("\n%-22s %6s %16s %16s %16s %22s %12s | %6s %16s %8s\n", "row", "tokens", "1h mean (n)", "6h mean (n)", "24h mean (n)", "24h range", "gone", "comp", "comp 24h (n)", "draws")
 	for _, r := range reportcard.Rows {
 		x := in[r]
-		cmp := reportcard.Compare(x.Tokens, x.Controls, 1)
+		cmp := reportcard.Compare(x.Tokens, x.Matched, x.Controls, 1)
 		c := cmp.List
 		cell := func(h reportcard.Horizon) string {
 			if h.N == 0 {

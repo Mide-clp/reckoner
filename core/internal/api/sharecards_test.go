@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mide-clp/reckoner/core/internal/reportcard"
 	"github.com/mide-clp/reckoner/core/internal/testdb"
 )
 
@@ -91,5 +92,21 @@ func TestNarrativeShareCard(t *testing.T) {
 	}
 	if n, bad := noteSay("  Called\n it "); n != "Called it" || bad != "" {
 		t.Errorf("a plain note: %q %q", n, bad)
+	}
+}
+
+// The share said to be counted as total losses is the share of the tokens
+// with a day-later price whose market was no longer there: here 40 of 100
+// counted, 60 still trading -> 40%. The gone share is another count.
+func TestMadeSaySaysTheShareCountedAsLost(t *testing.T) {
+	h := reportcard.Horizon{N: 100, Trading: 60, MedianTrading: -0.08, Typical: 0.2, Up: 20, Down: 40}
+	got := madeSay(h, true)
+	want := " That counts the 40% whose market vanished as total losses. Of those still trading, the typical token was down 8.0%."
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	// a list of coins has no market that can vanish
+	if got := madeSay(reportcard.Horizon{N: 50, Trading: 50, Typical: 0.04, Up: 20}, false); got != " The typical move was 4.0%, up or down: 40% went up." {
+		t.Errorf("coins: got %q", got)
 	}
 }

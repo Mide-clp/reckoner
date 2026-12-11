@@ -93,8 +93,10 @@ export type CardHorizon = { n: number; mean: number; median?: number; too_few: b
 /** One age of a list. Of its n tokens, still_trading had a market at that check; went_up, went_down, middle_still_trading
  *  and typical_move (the middle size of their changes) are over those. stale tokens (no trade, price unchanged) are not in n. */
 export type CardMoves = { still_trading?: number; went_up?: number; went_down?: number; middle_still_trading?: number; typical_move?: number; stale?: number };
-export type CardPart = { tokens: number; at: Record<'1h' | '6h' | '24h', CardHorizon>; gone: { n: number; of: number; share: number }; range_24h?: { lo: number; hi: number } };
-export type CardRow = CardPart & { id: string; comparison: CardPart; draws: Record<string, number>; diff_24h?: number };
+/** empty_at_start: pools left out of every number because they held under $1,000, or an unknown amount, when they first appeared. */
+export type CardPart = { tokens: number; empty_at_start?: number; at: Record<'1h' | '6h' | '24h', CardHorizon>; gone: { n: number; of: number; share: number }; range_24h?: { lo: number; hi: number } };
+/** compared: the listed tokens that got a comparison token, the like to read `comparison` against. */
+export type CardRow = CardPart & { id: string; comparison: CardPart; compared?: CardPart; draws: Record<string, number>; diff_24h?: number };
 export type ListsCard = { from: string | null; to: string; min_tokens: number; gone_rule: string; rows: CardRow[]; records?: { made: number; on_solana: number; latest?: { day: string; signature: string } }; cluster?: string };
 export const listsCard = () => get<ListsCard>('/api/lists/card');
 
@@ -103,7 +105,8 @@ export type FoundPad = { id: string; name: string; venue: string; venue_name: st
 export const venues = () => get<{ launchpads: FoundPad[]; venues_read: string | null }>('/api/venues');
 
 // One list: GET /api/lists/{id}?day=
-export type ListReading = { status: string; change: number | null; money: number | null };
+/** change is the change the list's numbers count (-1 once the pool emptied); how says why a check has none. */
+export type ListReading = { status: string; change: number | null; how?: 'counted' | 'lost' | 'stale' | 'empty_start' | 'wrong' | ''; money: number | null };
 export type ListToken = { member: string; kind: string; name: string | null; symbol: string | null; base_mint: string | null; first_seen_at: string; first_rank: number; price_then: number | null; money_then: number | null; at: Partial<Record<'1h' | '6h' | '24h', ListReading>> };
 export type ListDay = { day: string; tokens: number; sha256: string | null; memo_status: string | null; signature: string | null; written_at: string | null; n_24h: number; mean_24h: number | null; lo_24h: number | null; hi_24h: number | null; gone: number; gone_of: number; gaps?: { from: string; to: string }[] };
 export type OneList = { id: string; days: ListDay[]; day: string; tokens: ListToken[]; cluster?: string; older_days?: number };

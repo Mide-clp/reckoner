@@ -38,7 +38,8 @@ type horizonJSON struct {
 // listsCardHandler is the report card, with a row for each list since the
 // recorder started. A row has the tokens followed and the mean price change
 // at 1, 6 and 24 hours, with the number behind each. It also has the likely
-// range at 24 hours, the share gone, and the comparison group with its draws.
+// range at 24 hours, the share gone, and the comparison group with its draws
+// and the listed tokens it was drawn for.
 // Every mean carries its n. Under reportcard.MinTokens it is marked too few
 // to judge.
 func (s *Server) listsCardHandler(w http.ResponseWriter, r *http.Request) {
@@ -101,7 +102,7 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 			return m
 		}
 		card := func(c reportcard.Card) map[string]any {
-			o := map[string]any{"tokens": c.Tokens, "at": hz(c), "gone": map[string]any{"n": c.Gone, "of": c.GoneOf, "share": c.GoneShare}}
+			o := map[string]any{"tokens": c.Tokens, "empty_at_start": c.Empty, "at": hz(c), "gone": map[string]any{"n": c.Gone, "of": c.GoneOf, "share": c.GoneShare}}
 			if c.HasRange {
 				o["range_24h"] = map[string]float64{"lo": c.Lo24, "hi": c.Hi24}
 			}
@@ -110,11 +111,13 @@ func (s *Server) reportCard(ctx context.Context) (map[string]any, map[string]rep
 		var rows []any
 		for _, id := range reportcard.Rows {
 			x := in[id]
-			cmp := reportcard.Compare(x.Tokens, x.Controls, 1)
+			cmp := reportcard.Compare(x.Tokens, x.Matched, x.Controls, 1)
 			cmps[id] = cmp
 			row := card(cmp.List)
 			row["id"] = id
 			row["comparison"] = card(cmp.Control)
+			// the listed tokens that got a comparison token: the like to set it beside
+			row["compared"] = card(cmp.Matched)
 			row["draws"] = x.Draws
 			if cmp.HasDiff {
 				row["diff_24h"] = cmp.Diff24

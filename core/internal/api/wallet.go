@@ -110,7 +110,7 @@ func (s *Server) matchBuys(r *http.Request, ts []cg.WalletTrade) (map[string]any
 	byID := map[int64]*app{}
 	rows, err := s.DB.Query(ctx, `with t(day, mint) as (select distinct * from unnest($1::date[], $2::text[]))
 		select t.day, t.mint, a.id, case when a.list = 'top_gainers_losers' then a.side else a.list end, a.first_rank, a.first_seen_at,
-			a.price_usd::float8, a.reserve_usd::float8,
+			a.price_usd::float8, a.reserve_usd::float8, a.kind = 'pool',
 			coalesce((select m.name from list_members m where m.member = a.member and m.name is not null limit 1), ''),
 			coalesce((select m.symbol from list_members m where m.member = a.member and m.symbol is not null limit 1), '')
 		from t join list_appearances a on a.day = t.day and a.followed and (
@@ -125,7 +125,7 @@ func (s *Server) matchBuys(r *http.Request, ts []cg.WalletTrade) (map[string]any
 		var d time.Time
 		var m string
 		a := &app{}
-		if err := rows.Scan(&d, &m, &a.id, &a.row, &a.rank, &a.at, &a.tok.Price0, &a.tok.Reserve0, &a.name, &a.symbol); err != nil {
+		if err := rows.Scan(&d, &m, &a.id, &a.row, &a.rank, &a.at, &a.tok.Price0, &a.tok.Reserve0, &a.tok.Pool, &a.name, &a.symbol); err != nil {
 			rows.Close()
 			return nil, err
 		}

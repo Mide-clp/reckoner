@@ -10,6 +10,8 @@ export const lists = {
     down: (pct: string) => `If you bought a token when it hit Solana's trending list, you were down ${pct} a day later, on average.`,
     up: (pct: string) => `If you bought a token when it hit Solana's trending list, you were up ${pct} a day later, on average.`,
     level: "If you bought a token when it hit Solana's trending list, you were about level a day later. Some days up, some days down.",
+    /** a range too wide to read: the headline says the middle token, as the table does */
+    middle: (dir: 'down' | 'up', pct: string) => `If you bought a token when it hit Solana's trending list, the middle token was ${dir} ${pct} a day later.`,
     /** how the average is made: the vanished markets counted as total losses, and the middle token of the rest */
     made: (gone: string, mid: number) =>
       `That counts the ${gone} whose market vanished as total losses. Of those still trading, the typical token was ${Math.abs(mid) < 0.01 ? 'about flat' : chgSay(mid)}.`,
@@ -17,6 +19,9 @@ export const lists = {
   /** "That is the average of 412 tokens that made the list from 4 to 13 December 2026. The true average is probably between 11% down and 3% down." */
   under: (k: number, period: string, lo: string, hi: string) =>
     `That is the average of the ${n(k)} tokens from ${period} with a price a day later. The true average is probably between ${lo} and ${hi}.`,
+  /** under a headline that says the middle token */
+  underMiddle: (k: number, period: string) =>
+    `That is the middle of the ${n(k)} tokens from ${period} with a price a day later. A few tokens' jumps make the average too wide to read.`,
   /** One cell with too few tokens at that age: how many so far, or not yet. */
   cellFew: (k: number) => (k === 0 ? 'Not yet' : `Too few to say (${n(k)} so far)`),
   /** a finished day that never had enough tokens */
@@ -42,6 +47,10 @@ export const lists = {
   coinsH: 'CoinGecko coin lists',
   coinsHow: 'These coins trade in many places, so none vanishes in a day. The average is the plain price change. Ups and downs cancel, so read the typical move too.',
   staleNote: (k: number) => `${n(k)} ${k === 1 ? "token's price" : "tokens' prices"} had not moved a day later because nobody traded. ${k === 1 ? 'It is' : 'They are'} left out, not counted as no change.`,
+  emptyNote: (k: number) => `${n(k)} ${k === 1 ? "token's pool was" : "tokens' pools were"} already empty when ${k === 1 ? 'it' : 'they'} appeared, so nobody could buy at the price shown. ${k === 1 ? 'It is' : 'They are'} left out of every number.`,
+  /** the random tokens are read against the listed tokens that got one, not the whole list */
+  comparedNote: (name: string, k: number, of: number, v: string | null) =>
+    `Only ${n(k)} of the ${n(of)} ${name} tokens were old enough to have a similar token to pick.` + (v ? ` Those ${n(k)} were ${v} a day later, on average. That is the number to set beside the random tokens.` : ''),
   /** "−7% (−11% to −3%)" */
   dayCell: (v: string, lo: string, hi: string) => `${v} (${lo} to ${hi})`,
   rows: { trending_pools: 'Trending on Solana', trending_search_pools: 'Most searched', search_trending: 'Trending on CoinGecko', gainers: 'Biggest gainers', losers: 'Biggest losers', new_pools: 'Newly launched', random: 'Random tokens, for comparison' },
@@ -50,8 +59,8 @@ export const lists = {
     n: 'A token counts once per list per day, the first time it shows up.',
     change: 'The average price change from the moment a token first appeared on the list. Minus means buyers at that moment were losing.',
     range: `The true average is probably inside these two numbers. A wide gap means ${APP} has not seen enough tokens yet.`,
-    gone: "Gone means the token's pool fell under $1,000, or lost 90% of its money, within 24 hours. You could no longer sell for much. Only tokens at least a day old are counted. It is not counted for a list of coins with no single pool to check.",
-    random: `For each listed token, ${APP} picked a similar token that was not on the list, in the same hour. This row shows what happened to those.`,
+    gone: "Gone means the token's pool fell under $1,000, or lost 90% of its money, within 24 hours. You could no longer sell for much. Only tokens at least a day old are counted, and only those whose pool held $1,000 or more when they appeared. It is not counted for a list of coins with no single pool to check.",
+    random: `For each listed token that had one, ${APP} picked a similar token that was not on the list, in the same hour. Most listed tokens are too new to have one. This row shows what happened to the picks.`,
   },
   rowLink: 'See every token on this list, day by day',
   // the strip says "1 in N", as the Launchpads page does
@@ -181,6 +190,10 @@ export const lists = {
    *  with the list's own name ("hit" is kept for every list). */
   one: {
     hit: { trending_pools: "Solana's trending list", trending_search_pools: 'the most searched list', search_trending: "CoinGecko's trending list", gainers: 'the biggest gainers list', losers: 'the biggest losers list', new_pools: 'the newly launched list' } as Record<string, string>,
+    headlineMiddle: (where: string, dir: 'down' | 'up', size: string) => `If you bought a token when it hit ${where}, the middle token was ${dir} ${size} a day later.`,
+    /** a check the list's numbers leave out, in place of a price change */
+    how: { empty_start: 'Pool already empty', stale: 'No trades', wrong: 'Reading left out' } as Record<string, string>,
+    howNote: "A price change is shown as the list counts it. −100% means the pool had emptied. 'Pool already empty' means it held under $1,000 when the token appeared, so the token is left out. 'No trades' means the price had not moved because nobody traded.",
     headline: (where: string, dir: 'down' | 'up' | 'level', size: string) =>
       dir === 'level' ? `If you bought a token when it hit ${where}, you were about level a day later. Some days up, some days down.`
         : `If you bought a token when it hit ${where}, you were ${dir} ${size} a day later, on average.`,

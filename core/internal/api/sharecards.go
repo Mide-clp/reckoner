@@ -106,7 +106,9 @@ func (s *Server) listCard(ctx context.Context, id string) (sharecard.Card, error
 	}
 	c, ok := cmps[id]
 	h := c.List.At["24h"]
-	if !ok || from == nil || h.TooFew || h.N < reportcard.MinTokens || !c.List.HasRange {
+	// a list whose range is too wide to read is said by its middle token on
+	// its page; it has no average to put on a card
+	if !ok || from == nil || h.TooFew || h.N < reportcard.MinTokens || !c.List.HasRange || c.List.Wide() {
 		return sharecard.Card{}, errNoCard
 	}
 	// the last day with a day-later reading: the card's end, less a day
@@ -125,10 +127,13 @@ func (s *Server) listCard(ctx context.Context, id string) (sharecard.Card, error
 		headline, say, trend = "A token bought when it hit this list was about level a day later. Some days up, some days down.", "about level", ""
 	}
 	sub := fmt.Sprintf("From %s tokens. The true average is probably between %s and %s.", commas(h.N), sizeSay(c.List.Lo24), sizeSay(c.List.Hi24))
-	made := madeSay(h, c.List.Gone, c.List.GoneOf)
+	made := madeSay(h, c.List.GoneOf > 0)
 	sub += made
 	rows := []sharecard.Range{{Label: name, Value: h.Mean, Lo: c.List.Lo24, Hi: c.List.Hi24}}
-	if ch := c.Control.At["24h"]; id != "new_pools" && !ch.TooFew && ch.N >= reportcard.MinTokens && c.Control.HasRange {
+	// the random tokens stand beside the list only when most of the list
+	// got one: otherwise they are like a part of the list, not all of it
+	like := c.Matched.Tokens*5 >= c.List.Tokens*4
+	if ch := c.Control.At["24h"]; like && id != "new_pools" && !ch.TooFew && ch.N >= reportcard.MinTokens && c.Control.HasRange {
 		r, _ := trendSay(ch.Mean)
 		// the random tokens are drawn below; they are said in words only when there is room
 		if made == "" {
@@ -241,8 +246,10 @@ func (s *Server) editionCard(ctx context.Context, id string) (sharecard.Card, er
 			say, trend = trendSay(*a.Mean)
 			headline = fmt.Sprintf("Tokens that hit %s on %s were %s a day later, on average.", listNames[r.List], before, say)
 			made = ""
-			if r.Gone != nil && r.GoneOf != nil && *r.GoneOf > 0 && *r.Gone > 0 {
-				made = fmt.Sprintf("That counts the %s whose market vanished as total losses.", pctSay(float64(*r.Gone)/float64(*r.GoneOf)))
+			// the share the average counts as total losses: the tokens with a
+			// day-later reading whose market was no longer there
+			if a.Trading != nil && a.N > *a.Trading {
+				made = fmt.Sprintf("That counts the %s whose market vanished as total losses.", pctSay(float64(a.N-*a.Trading)/float64(a.N)))
 				if a.MedianTrading != nil {
 					typical := "about flat"
 					if math.Abs(*a.MedianTrading) >= 0.01 {
@@ -298,17 +305,20 @@ func (s *Server) editionCard(ctx context.Context, id string) (sharecard.Card, er
 // whose tokens' markets can vanish, the share counted as total losses and
 // the typical token of the rest; for a list of coins, the typical move and
 // how many went up. "" when there is nothing to say.
-func madeSay(h reportcard.Horizon, gone, goneOf int) string {
+func madeSay(h reportcard.Horizon, pools bool) string {
 	if h.Trading == 0 {
 		return ""
 	}
-	if goneOf > 0 && gone > 0 {
+	// the share said is the one the average counts at -100%: the tokens with
+	// a day-later reading whose market was no longer there. The gone share
+	// is another count (it adds pools that lost 90% of their money).
+	if pools && h.N > h.Trading {
 		typical := "about flat"
 		if math.Abs(h.MedianTrading) >= 0.01 {
 			typical, _ = trendSay(h.MedianTrading)
 		}
 		return fmt.Sprintf(" That counts the %s whose market vanished as total losses. Of those still trading, the typical token was %s.",
-			pctSay(float64(gone)/float64(goneOf)), typical)
+			pctSay(float64(h.N-h.Trading)/float64(h.N)), typical)
 	}
 	return fmt.Sprintf(" The typical move was %s, up or down: %s went up.", pctSay(h.Typical), pctSay(float64(h.Up)/float64(h.Trading)))
 }
