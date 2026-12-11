@@ -90,13 +90,15 @@
   const halfLost = (p: CardPart) => (p.at['24h'].median ?? 0) <= -0.995 && lostShare(p) > 0;
   const day1 = (p: CardPart) => (wide(p) ? p.at['24h'].median! : p.at['24h'].mean);
   // the day-later column's shared scale: every row, the random tokens' band and the axis use one domain,
-  // widened in steps of 5 points when a range runs past it
-  const PW = 300;
+  // widened in steps of 5 points when a range runs past it. The plot is PW pixels wide in the heading
+  // and in every row, so a tick, a dot and the "no change" line fall at the same x down the column
+  const PW = 280;
   const dom = $derived.by(() => {
     const rs = (card?.rows ?? []).flatMap((r) => [wide(r) ? undefined : r.range_24h, r.comparison && !wide(r.comparison) ? r.comparison.range_24h : undefined]).filter((x): x is { lo: number; hi: number } => !!x);
     return [Math.min(-0.45, ...rs.map((x) => Math.floor(x.lo * 20) / 20)), Math.max(0.3, ...rs.map((x) => Math.ceil(x.hi * 20) / 20))];
   });
   const fx = (x: number) => 6 + (Math.max(dom[0], Math.min(dom[1], x)) - dom[0]) / (dom[1] - dom[0]) * (PW - 12);
+  const zeroAt = $derived(`${(fx(0) / PW * 100).toFixed(3)}%`);
   const ticks = $derived([-0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8].filter((t) => t > dom[0] && t < dom[1]));
 </script>
 
@@ -108,20 +110,23 @@
   {@const x = p.at[h]}
   {#if x.n >= (card?.min_tokens ?? 30)}
     {#if h === '24h'}
-      <td class="fig" data-label={label}><div class="fp">
+      <td class="fig" data-label={label}><div class="fp"><div class="plot">
+        <span class="zl" style:left={zeroAt} aria-hidden="true"></span>
         <svg viewBox="0 0 {PW} 28" preserveAspectRatio="none" aria-hidden="true">
           {#if band}<rect x={fx(band.lo)} y="1" width={Math.max(1, fx(band.hi) - fx(band.lo))} height="26" class="fp-band" />{/if}
-          <line x1={fx(0)} x2={fx(0)} y1="1" y2="27" class="fp-zero" />
           {#if p.range_24h && wide(p)}
             <line x1={fx(p.range_24h.lo)} x2={PW - 2} y1="14" y2="14" class="fp-range open" /><path d="M{PW - 8} 9 L{PW - 2} 14 L{PW - 8} 19" class="fp-open" />
           {:else if p.range_24h}<line x1={fx(p.range_24h.lo)} x2={fx(p.range_24h.hi)} y1="14" y2="14" class="fp-range" />{/if}
           <circle cx={fx(day1(p))} cy="14" r="4.5" class="fp-dot" />
-        </svg>
+        </svg></div>
         <span class="v">{#if wide(p) && halfLost(p)}<b>{W.halfLost(pct(lostShare(p)))}†</b><small>{W.halfLostOf}</small>{:else if wide(p)}<b>{chg(day1(p))}†</b><small>{W.middle}</small>{:else}<b>{chg(x.mean)}</b>{#if p.range_24h}<small>({chg(p.range_24h.lo)} to {chg(p.range_24h.hi)})</small>{/if}{/if}</span>
       </div></td>
     {:else}
       <td class="r" data-label={label}>{chg(x.mean)}</td>
     {/if}
+  {:else if h === '24h'}
+    <!-- an empty plot keeps the "no change" line going through this row -->
+    <td class="fig few" data-label={label}><div class="fp"><div class="plot"><span class="zl" style:left={zeroAt} aria-hidden="true"></span></div><span class="v">{W.cellFew(x.n)}</span></div></td>
   {:else}
     <td class="r few" data-label={label}>{W.cellFew(x.n)}</td>
   {/if}
@@ -150,7 +155,7 @@
         <th scope="col" class="r">{W.cols.n}<Help key="list-n" label={W.cols.n} tabbable={false} /></th>
         <th scope="col" class="r">{W.cols.h1}<Help key="list-change" label={W.cols.h1} tabbable={false} /></th>
         <th scope="col" class="r">{W.cols.h6}<Help key="list-change" label={W.cols.h6} tabbable={false} /></th>
-        <th scope="col" class="axis">{W.cols.d1}<Help key="list-range" label={W.cols.d1} tabbable={false} /><div class="fp ax"><span class="ax-ticks" aria-hidden="true">{#each ticks as t (t)}<span style:left="{(fx(t) / PW * 100).toFixed(2)}%">{t === 0 ? W.noChange : chg(t).replace('.0%', '%')}</span>{/each}</span><span class="v"></span></div></th>
+        <th scope="col" class="axis">{W.cols.d1}<Help key="list-range" label={W.cols.d1} tabbable={false} /><div class="fp ax"><div class="plot"><span class="ax-ticks" aria-hidden="true">{#each ticks as t (t)}<span style:left="{(fx(t) / PW * 100).toFixed(3)}%">{t === 0 ? W.noChange : chg(t).replace('.0%', '%')}</span>{/each}</span><span class="zl" style:left={zeroAt} aria-hidden="true"></span></div></div></th>
         <th scope="col" class="r">{W.cols.typical}<Help key="list-typical" label={W.cols.typical} tabbable={false} /></th>
         <th scope="col" class="r">{W.cols.updown}<Help key="list-updown" label={W.cols.updown} tabbable={false} /></th>
         {#if gone}<th scope="col" class="r">{W.cols.gone}<Help key="list-gone" label={W.cols.gone} tabbable={false} /></th>{/if}
@@ -256,7 +261,9 @@
 {/if}
 
 <style>
-  table.rc :global(td.fig), table.rc th.axis { width: 34%; min-width: 300px; }
+  /* the "no change" line runs the full height of every cell in the column, so the rows join into one line */
+  table.rc :global(td.fig) { position: relative; overflow: hidden; }
+  table.rc th.axis { position: relative; }
   /* the number columns' headings wrap, so the day-later scale keeps its width */
   table.rc :global(td.r:not(.few)) { white-space: nowrap; }
   table.rc th.r { white-space: normal; min-width: 5.5em; max-width: 8em; line-height: 18px; vertical-align: bottom; }
@@ -264,15 +271,17 @@
   .how { font: 400 14px/21px var(--sans); color: var(--soft); margin: 0 0 12px; max-width: 62em; }
   .made { font: 400 19px/28px var(--sans); color: var(--ink); margin: 0 0 12px; max-width: 34em; }
   table.rc :global(.fp) { display: flex; align-items: center; gap: 14px; }
-  table.rc :global(.fp svg) { flex: 1 1 0; min-width: 280px; width: 0; height: 28px; display: block; }
-  table.rc :global(.fp .v) { flex: none; width: 9.5em; text-align: right; }
+  table.rc :global(.fp .plot) { position: relative; flex: none; width: 280px; }
+  table.rc :global(.fp svg) { width: 100%; height: 28px; display: block; }
+  table.rc :global(.zl) { position: absolute; top: -200px; bottom: -200px; width: 1px; margin-left: -0.5px; pointer-events: none; background: repeating-linear-gradient(to bottom, var(--border-strong) 0 3px, transparent 3px 6px); }
+  table.rc th.axis .zl { top: 100%; bottom: -11px; }
+  table.rc :global(.fp .v) { flex: none; text-align: left; }
   table.rc :global(.fp .v small) { display: block; }
   table.rc :global(.fp .v b), table.rc :global(.fp .v small) { white-space: nowrap; }
   table.rc .fp.ax { margin-top: 4px; }
-  .ax-ticks { flex: 1 1 0; min-width: 280px; position: relative; height: 16px; display: block; }
+  .ax-ticks { position: relative; height: 16px; display: block; }
   .ax-ticks span { position: absolute; top: 0; transform: translateX(-50%); font: 400 12px/16px var(--sans); color: var(--soft); white-space: nowrap; }
   table.rc :global(.fp-band) { fill: var(--ink); opacity: 0.07; }
-  table.rc :global(.fp-zero) { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
   table.rc :global(.fp-range) { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
   table.rc :global(.fp-range.open) { stroke-linecap: butt; }
   table.rc :global(.fp-open) { fill: none; stroke: var(--ink); stroke-width: 1.5; }
@@ -284,7 +293,9 @@
     table.rc :global(td.fig::before) { display: block; max-width: none; margin-bottom: 4px; }
     table.rc .fp.ax { display: none; }
     table.rc :global(.fp) { flex-wrap: wrap; gap: 4px; }
-    table.rc :global(.fp svg) { flex: 1 1 100%; width: 100%; }
+    table.rc :global(.fp .plot) { flex: 1 1 100%; width: 100%; }
+    table.rc :global(td.fig .zl) { top: 0; bottom: 0; }
+    table.rc :global(td.fig.few .plot) { display: none; }
     table.rc :global(.fp .v) { width: auto; text-align: left; }
     table.rc :global(.fp .v small) { display: inline-block; margin-left: 8px; }
   }
