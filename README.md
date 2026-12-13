@@ -4,6 +4,8 @@ Reckoner records what happened after a Solana token was listed, launched or name
 
 **Live:** https://reckoner.35.238.233.75.sslip.io
 
+**Video:** https://www.loom.com/share/9fe3d10be290481cb4d0279f0565d43e
+
 ## Run it
 
 1. Copy the settings file:
